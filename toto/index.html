@@ -417,7 +417,7 @@ const BOSSES=[
  {id:'b2',reco:12,type:'orque',nom:'La Matriarche, orque alpha',x:8000,y:1850,r:95,hp:1200,dmg:26,spd:3.8,xp:700,drop:{p:60,f:40,m:40,mu:12},unlock:'elec'},
  {id:'b3',reco:16,type:'cachalot',nom:'Vieux-Borgne, cachalot alpha',x:11500,y:0,r:130,hp:2400,dmg:32,spd:3.2,xp:1200,drop:{p:80,f:60,m:60,mu:20},unlock:null},
  /* Les alphas des intérieurs : posés sur la lettre `tile` de leur plan. */
- {id:'b4',lieu:'epave',tile:'V',reco:19,type:'veuve',nom:'La Veuve du Léviathan, pieuvre alpha',r:120,hp:3600,dmg:36,spd:2.6,xp:1400,drop:{p:80,f:60,m:60,mu:25},unlock:null,
+ {id:'b4',lieu:'epave',tile:'V',reco:19,arene:.5,type:'veuve',nom:'La Veuve du Léviathan, pieuvre alpha',r:120,hp:3600,dmg:36,spd:2.6,xp:1400,drop:{p:80,f:60,m:60,mu:25},unlock:null,
   dit:"La Veuve s'effondre dans son nid. Sous les œufs, la conduite fendue du Centre crache son mutagène : un passage."},
  {id:'b6',lieu:'labo',tile:'Q',reco:20,type:'specimen',nom:'Le Spécimen Zéro, requin mutante',r:70,hp:5200,dmg:36,spd:4.4,xp:3000,drop:{p:100,f:100,m:100,mu:40,pu:30},unlock:null,
   dit:"Le Spécimen Zéro coule au fond du bassin d'essai. Le Centre n'a plus de secret, plus de chasseurs, plus d'avenir."}];
@@ -1654,26 +1654,34 @@ const VAGUES=[null,
  {nom:'La Veuve',a:['b4'],b:[['poulpe',4]]},
  {nom:"L'élite enragée",b:[['orque',2],['garde',4],['plongeur',4]],rage:1},
  {nom:'Le noir complet',b:[['baudroie',5],['anguille',10],['drone',2]],noir:1},
- {nom:'Quatre orques enragées',b:[['orque',4]],rage:1},
- {nom:'La Matriarche et Vieux-Borgne',a:['b2','b3']},
+ {nom:'Trois orques enragées',b:[['orque',3]],rage:1,pv:.6,dg:.7},
+ {nom:'La Matriarche et Vieux-Borgne',a:['b2','b3'],pv:.6},
  {nom:'Le Spécimen Zéro',a:['b6'],b:[['garde',3]]}];
 const vagueDe=n=>{if(n<VAGUES.length)return{...VAGUES[n],k:1+.06*(n-1)};const tour=Math.floor((n-VAGUES.length)/15)+1,v=VAGUES[11+(n-VAGUES.length)%15];
  return{...v,nom:v.nom+' (tour '+(tour+1)+')',k:1+.06*24+.2*tour,noir:v.noir||n%2===0,rage:v.rage||n%2===1}};
 function vannes(){const I=INT,T=I.T,L=[];for(let j=0;j<I.h;j++)for(let i=0;i<I.w;i++)if(I.map[j][i]==='k')L.push({x:i*T+T/2,y:I.oy+j*T+T/2});return L}
-function lancerVague(){const I=INT,A=I.arene,n=++A.vague,V=vagueDe(n);A.etat='combat';A.aLacher=[];A.k=V.k;A.rage=!!V.rage;I.noir=!!V.noir;
+function lancerVague(){const I=INT,A=I.arene,n=++A.vague,V=vagueDe(n);A.etat='combat';A.aLacher=[];A.k=V.k;A.pv=V.pv||1;A.dg=V.dg||1;A.rage=!!V.rage;I.noir=!!V.noir;
  let d=0;for(const[t,c]of V.b||[])for(let q=0;q<c;q++){A.aLacher.push({t,d});d+=.3}
- for(const id of V.a||[]){const b=BOSSES.find(x=>x.id===id);A.aLacher.push({boss:{...b,id:'spectacle_'+id,nom:b.nom.split(',')[0]+', en spectacle',reco:0,spectacle:true,hp:b.hp*1.3*V.k,dmg:b.dmg*1.2},d:.2})}
+ /* `arene` : la Veuve se bat sans ses bras au Grand Bassin, rien ne l'occupe ; à pleine
+    force elle tuait une requin niveau 20 parfaite avant de tomber (29 s contre 18 s de vie,
+    tools/toto-alphas-arene.mjs). Moitié de vie et sans le bonus de dégâts du spectacle. `pv` d'une vague : même
+    mesure pour la 24e (deux alphas à la fois, 31 s contre 25 s même au 4e niveau). La 23e avait quatre orques enragées : elles tuaient en 10 s une
+    requin entrée avec toute sa vie ; trois désormais. */
+ for(const id of V.a||[]){const b=BOSSES.find(x=>x.id===id);A.aLacher.push({boss:{...b,id:'spectacle_'+id,nom:b.nom.split(',')[0]+', en spectacle',reco:0,spectacle:true,hp:b.hp*1.3*V.k*(b.arene||1)*(V.pv||1),dmg:b.dmg*(b.arene?1:1.2)},d:.2})}
  OBJ.arene[0]='Vague '+n+' : '+V.nom;ftext(P.x,P.y-P.r*2.6,'Vague '+n,'#f5b800',true);shake(6);
  say(V.a?N.vagueAlpha:(V.noir?N.vagueNoir:V.rage?N.vagueRage:N.vague[Math.random()*N.vague.length|0].replace('{n}',n)))}
 function updArene(dt){const I=INT;if(!I||I.id!=='aquarium')return;const A=I.arene||(I.arene={vague:0,etat:'attente',t:4,aLacher:[]});
  if(A.etat==='attente'){A.t-=dt;if(A.t<=0)lancerVague();return}
  const V=vannes();for(const q of A.aLacher){q.d-=dt;if(q.d<=0&&!q.fait){q.fait=true;const v=V[(Math.random()*V.length)|0];
   if(q.boss){const b=q.boss;ents.push(mkEnt(b.type,v.x,v.y,{boss:b,hp:b.hp,maxhp:b.hp,r:b.r*.8,dmg:b.dmg,spd:b.spd,ai:'boss',hx:I.w*I.T/2,hy:I.oy+I.h*I.T/2,mode:'idle',mt:0,arene:1}))}
-  else{const e=mkEnt(q.t,v.x,v.y,{arene:1,hx:v.x,hy:v.y,tir:1.5,encreCd:2});e.hp=e.maxhp=e.maxhp*A.k;e.dmg=(e.dmg||6)*(1+.04*A.vague);if(A.rage)e.spd*=1.3;if(e.ai==='flee'||e.ai==='wander')e.ai='hunt';ents.push(e)}
+  else{const e=mkEnt(q.t,v.x,v.y,{arene:1,hx:v.x,hy:v.y,tir:1.5,encreCd:2});e.hp=e.maxhp=e.maxhp*A.k*(A.pv||1);e.dmg=(e.dmg||6)*(1+.04*A.vague)*(A.dg||1);if(A.rage)e.spd*=1.3;if(e.ai==='flee'||e.ai==='wander')e.ai='hunt';ents.push(e)}
   I.vanne=v;I.vanneT=.6;ring(v.x,v.y,60,'rgba(245,184,0,')}}
  I.vanneT=Math.max(0,(I.vanneT||0)-dt);
  if(A.etat==='combat'&&A.aLacher.every(q=>q.fait)&&!ents.some(e=>e.arene&&!e.dead)){const n=A.vague,gain=2*n;
-  P.nut.pu=(P.nut.pu||0)+gain;P.hp=Math.min(maxHp(),P.hp+maxHp()*.35);exploit('arene',n,true);
+  P.nut.pu=(P.nut.pu||0)+gain;
+  /* Avant une vague d'alpha, la requin repart avec toute sa vie : sinon les vagues 24 et 25
+     se jouaient à moitié morte (robot niveau 20 au maximum mort au Spécimen avec 210 PV sur 500). */
+  P.hp=vagueDe(n+1).a?maxHp():Math.min(maxHp(),P.hp+maxHp()*.35);exploit('arene',n,true);
   ftext(P.x,P.y-P.r*2,'+'+gain+' mutagène pur','#7ee06b');if(n>=25&&!P.evo.mosa){P.evo.mosa=1;say(N.mosaGagne,true)}else say(N.vagueFin);save();A.etat='attente';A.t=6;I.noir=false;I.acclame=3.5}}
 /* ---------- LE GRAND BASSIN, LE DÉCOR ----------
    Le fond (carrelage, marquages, logo, rochers, coraux) est peint une fois dans une

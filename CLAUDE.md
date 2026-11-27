@@ -920,7 +920,7 @@ banc qui le vérifie (tous dans `tools/`).
   qui ouvre un passage est sauvé dans `P.monde.casse`.
 - **Grand Bassin** : `VAGUES` (25 vagues nommées, puis 11 à 25 en boucle),
   `lancerVague`, `updArene`, décor `bassinFond`/`bassinDessus`, public
-  `spectateur`/`drawVitre`. Bancs `toto-arene`, `toto-aquarium`.
+  `spectateur`/`drawVitre`. Un alpha de spectacle se règle par `arene` (BOSSES) ou `pv` (vague). Bancs `toto-arene`, `toto-aquarium`, `toto-alphas-arene` (la requin parfaite doit survivre à chaque alpha), `toto-25-vagues` (tout le Bassin d'affilée, `vagueDe(n+1).a` = vie pleine avant un alpha, `pv`/`dg` d'une vague).
 - **Labo et Spécimen Zéro** : `drawLabo` (cuves `EXPOS`, `CAPTIFS`),
   `alerter`/`gardes`, `updLabo`, `specimen` (3 phases : vitre, miroir de
   l'habit, plafond qui descend et alliés), `updOnde`/`drawOnde`, `finJeu`.
