@@ -7,7 +7,7 @@ import { servir } from "./serveur.mjs";
    - absent des habits avant la 25e vague du Grand Bassin, gagné en la finissant ;
    - ne se choisit que dans une grotte de l'océan (pas dans une poche d'air d'intérieur) ;
    - la brèche de l'épave lui reste fermée (le narrateur dit pourquoi), ouverte à la requin ;
-   - aucun pouvoir : la morsure fait les mêmes dégâts qu'en requin naturelle ;
+   - morsure 4 fois plus forte qu'en requin naturelle (sa seule différence de jeu) ;
    - images/s avec la carte graphique, capture en jeu.
    `node tools/toto-mosa.mjs` ; capture tools/captures/toto-mosa-jeu.png. */
 const CAPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "captures");
@@ -32,11 +32,11 @@ verifie(/mosasaure/i.test(gagne.narr), "le narrateur l'annonce : « " + gagne.na
 verifie(!/Mosasaure/.test(await habits()), "dans une poche d'air d'intérieur : on ne peut pas le choisir");
 await p.evaluate(() => window.__essais.allerA(""));
 const dehors = await habits();
-verifie(/Mosasaure/.test(dehors) && /Aucun pouvoir/.test(dehors), "dans une grotte de l'océan : on peut le choisir (« Aucun pouvoir »)");
+verifie(/Mosasaure/.test(dehors) && /Morsure ×4/.test(dehors), "dans une grotte de l'océan : on peut le choisir (« Morsure ×4 »)");
 
 // aucun pouvoir : la morsure fait les mêmes dégâts
 const morsure = await p.evaluate(() => { const E = window.__essais, P = E.P, r = {}; for (const h of ["", "mosa"]) { P.habit = h; P.evo = { mosa: 1 }; r[h] = E.pDmg(); } return r; });
-verifie(morsure.mosa === morsure[""], `aucun pouvoir : morsure ${morsure.mosa.toFixed(1)} en mosasaure, ${morsure[""].toFixed(1)} en requin`);
+verifie(Math.abs(morsure.mosa - 4 * morsure[""]) < 1e-9, `morsure ×4 : ${morsure.mosa.toFixed(1)} en mosasaure, ${morsure[""].toFixed(1)} en requin`);
 
 // la brèche de l'épave : fermée au mosasaure, ouverte à la requin
 for (const h of ["mosa", ""]) {

@@ -520,7 +520,9 @@ const stage=()=>stageOf(P.lvl);
 const DEBUT_STADE=[1,5,10,15];
 const taille=()=>{const st=stage();return STAGES[st].s*(1+.04*(P.lvl-DEBUT_STADE[st]))};
 const maxHp=()=>100*STAGES[stage()].s*(1+.25*lv('corps'));
-const pDmg=()=>12*STAGES[stage()].s*(1+.35*lv('os'))*(1+(P.lvl-1)*.03);
+/* Le mosasaure, quatre fois plus long que la requin, mord quatre fois plus fort (sa seule
+   différence de jeu ; il ne va jamais dans les intérieurs, où sont les derniers combats). */
+const pDmg=()=>12*STAGES[stage()].s*(1+.35*lv('os'))*(1+(P.lvl-1)*.03)*(habitPorte()==='mosa'?4:1);
 const gateOpen=id=>!!P.gates[id];
 
 function initWorld(){
@@ -647,7 +649,7 @@ function dash(){
 }
 /* Bonus de l'habit porté (en plus des effets des mutations, qui restent actifs quel
    que soit l'habit) : le choix de l'habit compte. */
-const HABIT_BONUS={'':'Faim 25 % plus lente',os:'Cuirasse : dégâts reçus −20 %',ombre:'Vitesse +10 %, sprint 20 % plus fréquent',elec:'Décharge du sprint 50 % plus large et plus forte',feu:'Peau brûlante : ce qui la mord prend feu',mosa:'Aucun pouvoir. Trop gros pour les intérieurs',mutante:'Régénération : 1,5 % de vie par seconde'};
+const HABIT_BONUS={'':'Faim 25 % plus lente',os:'Cuirasse : dégâts reçus −20 %',ombre:'Vitesse +10 %, sprint 20 % plus fréquent',elec:'Décharge du sprint 50 % plus large et plus forte',feu:'Peau brûlante : ce qui la mord prend feu',mosa:'Morsure ×4. Trop gros pour les intérieurs',mutante:'Régénération : 1,5 % de vie par seconde'};
 const habitPorte=()=>lv(P.habit)?P.habit:'';
 const dashMax=()=>1.6/(1+.25*lv('ombre'))*(habitPorte()==='ombre'?.8:1);
 function spd(){return(4.6+.6*stage())*(1+.12*lv('ombre'))*(habitPorte()==='ombre'?1.1:1)*(P.harpon?.55:1)*(P.dodo>0?Math.max(.45,1-.12*P.dodo):1)}
@@ -2314,8 +2316,8 @@ function drawFeu(L,n){const t=time,pl=reduit.matches?.85:.75+.25*Math.sin(t*3),a
 /* Le mosasaure : la forme que prend la requin après les 25 vagues du Grand Bassin.
    Dessiné d'après les images de référence (2026-11-26) : corps d'anguille qui ondule,
    tête de crocodile à la mâchoire profonde, quatre palettes, queue en croissant tourné
-   vers le bas. Aucun pouvoir : il garde le jeu de la requin (mêmes dégâts, même
-   corps pour les collisions), seul le dessin change, 760 de long, la gueule là où
+   vers le bas. Une seule différence de jeu : sa morsure ×4 (`pDmg`). Pour le reste, le
+   jeu de la requin (même corps pour les collisions) ; 760 de long, la gueule là où
    mord la requin. Trop gros pour les intérieurs : il ne se choisit que dans une grotte
    de l'océan et la brèche de l'épave lui reste fermée. Maquette :
    tools/toto-maquette-mosa.mjs. */

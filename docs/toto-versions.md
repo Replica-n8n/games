@@ -53,3 +53,4 @@ l'historique :
 | 1.22.0 | (aucun) | 2026-11-20 | Habit de feu « Sang de lave » : la morsure brûle 3 s (plus fort à chaque niveau), au niveau 4 le feu saute aux bêtes voisines, habit porté : ce qui la mord prend feu ; s'ouvre en battant Vieux-Borgne OU au niveau 20 |
 | 1.22.1 | (aucun) | 2026-11-20 | Une bête qui brûle se voit enfin : halo orange qui pulse, anneau et étincelles (au lieu de bulles orange) |
 | 1.23.0 | (aucun) | 2026-11-26 | Le mosasaure : gagné en finissant la 25e vague du Grand Bassin, il se choisit dans une grotte de l'océan ; aucun pouvoir, trop gros pour les intérieurs (la brèche de l'épave lui reste fermée) |
+| 1.23.1 | (aucun) | 2026-11-26 | Le mosasaure mord 4 fois plus fort que la requin (il est 4 fois plus long) |
