@@ -52,3 +52,4 @@ l'historique :
 | 1.21.2 | (aucun) | 2026-11-13 | Règle de sécurité : la page ne charge que ses propres fichiers et ne contacte aucun autre serveur; le geste retour d'Android en pleine partie met en pause au lieu de ramener à l'arcade (la partie était perdue), un second reprend |
 | 1.22.0 | (aucun) | 2026-11-20 | Habit de feu « Sang de lave » : la morsure brûle 3 s (plus fort à chaque niveau), au niveau 4 le feu saute aux bêtes voisines, habit porté : ce qui la mord prend feu ; s'ouvre en battant Vieux-Borgne OU au niveau 20 |
 | 1.22.1 | (aucun) | 2026-11-20 | Une bête qui brûle se voit enfin : halo orange qui pulse, anneau et étincelles (au lieu de bulles orange) |
+| 1.23.0 | (aucun) | 2026-11-26 | Le mosasaure : gagné en finissant la 25e vague du Grand Bassin, il se choisit dans une grotte de l'océan ; aucun pouvoir, trop gros pour les intérieurs (la brèche de l'épave lui reste fermée) |

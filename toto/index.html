@@ -476,6 +476,8 @@ const N={
  spectacleDown:"L'alpha de spectacle s'effondre. Dans les gradins, on applaudit à tout rompre.",
  carrefour:"Un carrefour. À droite, les bassins publics. En haut, le laboratoire.",
  bientot:["Une grille neuve bloque ce passage. Pour l'instant.","Fermé. Le Centre n'a pas encore ouvert cette aile."],
+ mosaBreche:["Le mosasaure ne passe pas la brèche : il est bien trop gros. Une grotte de l'océan lui rendra sa forme de requin.","Trop gros pour l'épave. Il faut redevenir requin dans une grotte de l'océan."],
+ mosaGagne:"Vingt-cinq vagues. Dans les cuves du Centre, quelque chose d'ancien s'est réveillé en elle : elle peut devenir mosasaure, dans une grotte de l'océan.",
  epaveFermee:["Une épave, là, au fond. Mais Vieux-Borgne ne laisse personne en approcher.","La brèche de l'épave est encombrée. Et Vieux-Borgne veille."],
  saisie:["Un bras la saisit. Un sprint, vite, pour s'arracher.","La Veuve la tient. Un sprint pour se dégager."],
  harpon:["Harponnée ! La corde la retient : mordre le plongeur, ou s'arracher d'un sprint.","Un harpon dans le flanc. Un sprint brise la corde."],
@@ -564,7 +566,7 @@ let narrFile=[];
 /* Le narrateur varie : une réplique tirée au hasard dans la liste du sujet, jamais
    deux fois la même de suite, et un délai par sujet pour ne pas radoter (une
    esquive par charge, le mur qu'on percute). */
-const DELAI={foncer:15,fissure:2,vitreBassin:2,specCogne:8,vitre:5,vitreOs:10,bocal:8,dodo:15,cuve:30,courant:30,toxique:20,grilleOs:10,porteFermee:12,porteElec:12,bientot:15,saisie:15,harpon:20,epaveFermee:20,parois:40,semer:60,semeEnCours:40,g3no:12,g3boss:12,g3choc:8,abysses:8,esquive:25,g1no:12,g2no:12,g1boss:12,g2boss:12,g2os:10,pressure:8,hunger:20,tropPetite:60,lostRank:0,boss:0,mutCle:0,mutReady:0};
+const DELAI={mosaBreche:15,foncer:15,fissure:2,vitreBassin:2,specCogne:8,vitre:5,vitreOs:10,bocal:8,dodo:15,cuve:30,courant:30,toxique:20,grilleOs:10,porteFermee:12,porteElec:12,bientot:15,saisie:15,harpon:20,epaveFermee:20,parois:40,semer:60,semeEnCours:40,g3no:12,g3boss:12,g3choc:8,abysses:8,esquive:25,g1no:12,g2no:12,g1boss:12,g2boss:12,g2os:10,pressure:8,hunger:20,tropPetite:60,lostRank:0,boss:0,mutCle:0,mutReady:0};
 const dejaDit={},dernier={};
 function dire(k,apres){const l=[].concat(N[k]);if(time-(dejaDit[k]??-1e9)<(DELAI[k]||0))return false;dejaDit[k]=time;
  let i=Math.random()*l.length|0;if(l.length>1&&i===dernier[k])i=(i+1)%l.length;dernier[k]=i;(apres?sayApres:say)(l[i]);return true}
@@ -645,7 +647,7 @@ function dash(){
 }
 /* Bonus de l'habit porté (en plus des effets des mutations, qui restent actifs quel
    que soit l'habit) : le choix de l'habit compte. */
-const HABIT_BONUS={'':'Faim 25 % plus lente',os:'Cuirasse : dégâts reçus −20 %',ombre:'Vitesse +10 %, sprint 20 % plus fréquent',elec:'Décharge du sprint 50 % plus large et plus forte',feu:'Peau brûlante : ce qui la mord prend feu',mutante:'Régénération : 1,5 % de vie par seconde'};
+const HABIT_BONUS={'':'Faim 25 % plus lente',os:'Cuirasse : dégâts reçus −20 %',ombre:'Vitesse +10 %, sprint 20 % plus fréquent',elec:'Décharge du sprint 50 % plus large et plus forte',feu:'Peau brûlante : ce qui la mord prend feu',mosa:'Aucun pouvoir. Trop gros pour les intérieurs',mutante:'Régénération : 1,5 % de vie par seconde'};
 const habitPorte=()=>lv(P.habit)?P.habit:'';
 const dashMax=()=>1.6/(1+.25*lv('ombre'))*(habitPorte()==='ombre'?.8:1);
 function spd(){return(4.6+.6*stage())*(1+.12*lv('ombre'))*(habitPorte()==='ombre'?1.1:1)*(P.harpon?.55:1)*(P.dodo>0?Math.max(.45,1-.12*P.dodo):1)}
@@ -731,9 +733,10 @@ function openGrotto(){
 const NUTS=[['p','prot','Protéines'],['f','lip','Lipides'],['m','min','Minéraux'],['mu','mut','Mutagène'],['pu','pur','Mutagène pur']];
 function nutHtml(c,have){return NUTS.filter(([k])=>(c[k]||0)>0||have&&(k!=='pu'||evMax()>3)).map(([k,ic,l])=>{c={...c,[k]:c[k]||0};const manque=have?0:c[k]-(P.nut[k]||0);
  return`<span class="${manque>0?'no':''}" aria-label="${l} ${c[k]}${manque>0?', il en manque '+manque:''}"><svg class="pic"><use href="#i-${ic}"/></svg>${c[k]}${manque>0?`<small>manque ${manque}</small>`:''}</span>`}).join('')}
-const HABITS=[['','Naturel'],['os','Os'],['ombre','Ombre'],['elec','Bio-électrique'],['feu','Feu'],['mutante','Mutante']];
+const HABITS=[['','Naturel'],['os','Os'],['ombre','Ombre'],['elec','Bio-électrique'],['feu','Feu'],['mutante','Mutante'],['mosa','Mosasaure']];
 function renderEvo(){
- const dispo=HABITS.filter(([id])=>!id||lv(id)>0);
+ /* Le mosasaure, trop gros pour les intérieurs, ne se choisit que dans une grotte de l'océan. */
+ const dispo=HABITS.filter(([id])=>!id||lv(id)>0&&!(id==='mosa'&&INT));
  /* Chaque habit est une carte : son nom et, dessous, ce qu'il apporte. Rangées en
     grille (deux par ligne), toutes de la même taille. */
  $('habits').innerHTML=`<h3 class="habitT">Habit porté</h3><div class="habit">${dispo.map(([id,n])=>`<button class="marque" data-h="${id}" aria-pressed="${habitPorte()===id}"><span class="coche"></span><span class="hb"><b>${n}</b><small>${HABIT_BONUS[id]}</small></span></button>`).join('')}</div>`;
@@ -860,7 +863,7 @@ function updPlayer(dt){
   if(lv('os')<1&&INT.id==='labo'){const{bx,by,br}=mouth();if(casesPres(bx,by,br+8,'W').some(([i,j])=>!INT.casse.has(i+','+j)))dire('vitreOs')}
   for(const ch of['X','Y']){const q=PLANS[INT.id].portes[ch];if(q&&!PLANS[q[0]]&&casesPres(P.x,P.y,P.r+30,ch).length)dire('bientot')}}
  else{const fy=floorY(P.x);if(P.y>fy-P.r*.6){P.y=fy-P.r*.6;P.vy=Math.min(P.vy,0)}
-  if(Math.hypot(P.x-BRECHE.x,P.y-BRECHE.y)<60+P.r*.6){if(P.bosses.b3){if(P.porteCd<=0)passerBreche('epave')}else dire('epaveFermee')}}
+  if(Math.hypot(P.x-BRECHE.x,P.y-BRECHE.y)<60+P.r*.6){if(habitPorte()==='mosa')dire('mosaBreche',true);else if(P.bosses.b3){if(P.porteCd<=0)passerBreche('epave')}else dire('epaveFermee')}}
  const g=INT?null:gateBlock(P,px,P.r);
  if(g&&g.id==='g1'&&P.dashT>0&&!g.cd){ if(st>=1&&P.bosses.b0){g.hp--;g.cd=.5;shake(10);ring(g.x,P.y,50,'rgba(180,90,40,');if(g.hp<=0){P.gates.g1=true;say(N.g1ok);save()}}else{g.cd=.5;dire(st>=1?'g1boss':'g1no')} }
  /* La barrière de la plateforme : elle électrocute qui la touche ; la queue
@@ -1669,7 +1672,7 @@ function updArene(dt){const I=INT;if(!I||I.id!=='aquarium')return;const A=I.aren
  I.vanneT=Math.max(0,(I.vanneT||0)-dt);
  if(A.etat==='combat'&&A.aLacher.every(q=>q.fait)&&!ents.some(e=>e.arene&&!e.dead)){const n=A.vague,gain=2*n;
   P.nut.pu=(P.nut.pu||0)+gain;P.hp=Math.min(maxHp(),P.hp+maxHp()*.35);exploit('arene',n,true);
-  ftext(P.x,P.y-P.r*2,'+'+gain+' mutagène pur','#7ee06b');say(N.vagueFin);save();A.etat='attente';A.t=6;I.noir=false;I.acclame=3.5}}
+  ftext(P.x,P.y-P.r*2,'+'+gain+' mutagène pur','#7ee06b');if(n>=25&&!P.evo.mosa){P.evo.mosa=1;say(N.mosaGagne,true)}else say(N.vagueFin);save();A.etat='attente';A.t=6;I.noir=false;I.acclame=3.5}}
 /* ---------- LE GRAND BASSIN, LE DÉCOR ----------
    Le fond (carrelage, marquages, logo, rochers, coraux) est peint une fois dans une
    image à demi-échelle ; par-dessus, à chaque image, les reflets mouvants, les
@@ -2308,7 +2311,87 @@ function drawFeu(L,n){const t=time,pl=reduit.matches?.85:.75+.25*Math.sin(t*3),a
   const hh=r*(2.4+Math.sin(t*23+q.r0*7)*.5),dx=Math.sin(t*17+q.x*.1)*r*.5;
   ctx.fillStyle=`rgba(${col},${.62-u*.5})`;ctx.beginPath();ctx.moveTo(q.x+dx,q.y-hh);ctx.quadraticCurveTo(q.x+r*1.1,q.y-r*.3,q.x,q.y+r);ctx.quadraticCurveTo(q.x-r*1.1,q.y-r*.3,q.x+dx,q.y-hh);ctx.fill()}
 }
+/* Le mosasaure : la forme que prend la requin après les 25 vagues du Grand Bassin.
+   Dessiné d'après les images de référence (2026-11-26) : corps d'anguille qui ondule,
+   tête de crocodile à la mâchoire profonde, quatre palettes, queue en croissant tourné
+   vers le bas. Aucun pouvoir : il garde le jeu de la requin (mêmes dégâts, même
+   corps pour les collisions), seul le dessin change, 760 de long, la gueule là où
+   mord la requin. Trop gros pour les intérieurs : il ne se choisit que dans une grotte
+   de l'océan et la brèche de l'épave lui reste fermée. Maquette :
+   tools/toto-maquette-mosa.mjs. */
+const MOSA_L=760;
+const MOSA = { dos: "#33423f", flanc: "#5d6f62", ventre: "#d8cfb5", gorge: "#cbc2a6", trait: "rgba(10,16,22,.78)" };
+// l'épaisseur du corps, dessus et dessous, le long de la colonne (s = 0 au museau, 1 au bout)
+const EP = [[.15, .046, .04], [.22, .056, .054], [.32, .064, .064], [.44, .065, .066], [.56, .056, .054], [.68, .042, .038], [.8, .028, .024], [.9, .018, .015], [.95, .013, .011]];
+const ep = (s) => { let i = 0; while (i < EP.length - 2 && s > EP[i + 1][0]) i++; const [a, t0, b0] = EP[i], [b, t1, b1] = EP[i + 1], u = Math.min(1, Math.max(0, (s - a) / (b - a))), k = u * u * (3 - 2 * u); return [t0 + (t1 - t0) * k, b0 + (b1 - b0) * k]; };
+function drawMosa(L, t, ouvert) { const lw = Math.max(1.5, L * .005), om = reduit.matches ? 0 : t * 2.4;
+  // la colonne : la tête reste droite, l'ondulation grandit vers la queue
+  const col = (s) => { const A = .05 * Math.pow(Math.max(0, s - .2), 1.5); return [(.5 - s) * L, A * Math.sin(6.5 * s - om) * L]; };
+  const ang = (s) => { const [x0, y0] = col(s - .005), [x1, y1] = col(s + .005); return Math.atan2(y0 - y1, x0 - x1); };
+  const bord = (s, cote) => { const [x, y] = col(s), a = ang(s), [h, b] = ep(s), d = cote < 0 ? -h : b; return [x - Math.sin(a) * d * L, y + Math.cos(a) * d * L]; };
+  const corps = new Path2D(); const N = 46;
+  for (let i = 0; i <= N; i++) { const s = .15 + (.8 * i) / N, [x, y] = bord(s, -1); i ? corps.lineTo(x, y) : corps.moveTo(x, y); }
+  for (let i = N; i >= 0; i--) { const s = .15 + (.8 * i) / N, [x, y] = bord(s, 1); corps.lineTo(x, y); } corps.closePath();
+  // la nageoire de queue : un croissant, le grand lobe vers le bas
+  const [qx, qy] = col(.95), qa = ang(.95), queue = new Path2D();
+  { const c = Math.cos(qa), sn = Math.sin(qa), P = (x, y) => [qx + (x * c - y * sn) * L, qy + (x * sn + y * c) * L];
+    queue.moveTo(...P(.03, -.012)); queue.quadraticCurveTo(...P(-.03, -.03), ...P(-.075, -.065)); queue.quadraticCurveTo(...P(-.05, -.02), ...P(-.045, .0));
+    queue.quadraticCurveTo(...P(-.07, .07), ...P(-.13, .15)); queue.quadraticCurveTo(...P(-.03, .08), ...P(.03, .012)); queue.closePath(); }
+  // les palettes : devant (grandes) et derrière, celle du côté lointain plus sombre et un peu décalée
+  const palette = (s, lon, larg, ph) => { const [x0, y0] = bord(s, 1), [cx0, cy0] = col(s), x = x0 + (cx0 - x0) * .35, y = y0 + (cy0 - y0) * .35, a = ang(s) - .6 + (reduit.matches ? 0 : Math.sin(t * 2.2 + ph) * .28), c = Math.cos(a), sn = Math.sin(a), P = (u, v) => [x + (-u * c - v * sn) * L, y + (-u * sn + v * c) * L];
+    const f = new Path2D(); f.moveTo(...P(-.02, -.01)); f.bezierCurveTo(...P(.03, larg), ...P(lon * .7, larg * 1.1), ...P(lon, larg * .25)); f.bezierCurveTo(...P(lon * .8, -larg * .2), ...P(.04, -larg * .5), ...P(.02, -.015)); f.closePath(); return f; };
+  const pAvLoin = palette(.31, .19, .045, 1.4), pArLoin = palette(.59, .12, .032, 2.6), pAv = palette(.28, .22, .052, 0), pAr = palette(.56, .14, .036, 1.2);
+  // la tête : longue, basse, le crâne plat, l'œil haut et en arrière, la gueule entrouverte
+  const [nx, ny] = col(.17), na = ang(.17), cn = Math.cos(na), snn = Math.sin(na), K = 1.22, H = (x, y) => [nx + (x * cn - y * snn) * L * K, ny + (x * snn + y * cn) * L * K];
+  const crane = new Path2D(); crane.moveTo(...H(-.03, -.052)); crane.bezierCurveTo(...H(.03, -.07), ...H(.09, -.066), ...H(.13, -.05)); crane.bezierCurveTo(...H(.17, -.038), ...H(.22, -.026), ...H(.245, -.012));
+  crane.quadraticCurveTo(...H(.257, -.002), ...H(.246, .006)); crane.lineTo(...H(.06, .014)); crane.quadraticCurveTo(...H(.02, .02), ...H(-.03, .03)); crane.closePath();
+  /* la mâchoire du bas : profonde, articulée sous l'œil, elle s'ouvre lentement (gueule
+     assez grande pour avaler la requin) */
+  const g = ouvert ? .55 : reduit.matches ? .3 : .28 + .08 * Math.sin(t * .9), hx = .035, hy = .018, cg = Math.cos(g), sg = Math.sin(g);
+  const J = (x, y) => H(hx + (x - hx) * cg - (y - hy) * sg, hy + (x - hx) * sg + (y - hy) * cg);
+  const machoire = new Path2D(); machoire.moveTo(...J(.0, .02)); machoire.lineTo(...J(.238, .016)); machoire.quadraticCurveTo(...J(.25, .024), ...J(.236, .034));
+  machoire.bezierCurveTo(...J(.18, .044), ...J(.1, .054), ...J(.03, .064)); machoire.quadraticCurveTo(...J(-.03, .066), ...J(-.05, .04)); machoire.closePath();
+  const gorge = new Path2D(); gorge.moveTo(...J(.1, .052)); gorge.quadraticCurveTo(...H(.02, .1), ...bord(.25, 1)); gorge.lineTo(...bord(.17, 1)); gorge.lineTo(...H(-.03, .03)); gorge.lineTo(...J(-.02, .05)); gorge.closePath();
+  const gueule = new Path2D(); gueule.moveTo(...H(.246, .006)); gueule.lineTo(...H(.06, .014)); gueule.lineTo(...H(hx, hy)); gueule.lineTo(...J(.0, .02)); gueule.lineTo(...J(.238, .016)); gueule.closePath();
+  // 1. le côté lointain, plus sombre, derrière tout
+  ctx.fillStyle = "#26312e"; ctx.fill(pAvLoin); ctx.fill(pArLoin); ctx.strokeStyle = MOSA.trait; ctx.lineWidth = lw; ctx.stroke(pAvLoin); ctx.stroke(pArLoin);
+  // 2. le contour extérieur, puis les masses par-dessus : un seul trait autour de la bête
+  silhouette([queue, corps, crane, machoire, gorge, pAv, pAr], MOSA.trait, lw);
+  ctx.fillStyle = degradeV(-L * .08, L * .05, [[0, MOSA.dos], [1, MOSA.flanc]]); ctx.fill(queue);
+  /* Aucun masque (clip) ici : chacun coûtait cher à la carte graphique (45 images/s au lieu
+     de 57). L'ombre du dos est son propre tracé, la tête est ombrée d'un voile entier. */
+  ctx.fillStyle = "#3a0a0e"; ctx.fill(gueule); ctx.lineCap = "round"; ctx.lineWidth = L * .006; ctx.strokeStyle = "#7c2328"; ctx.beginPath(); ctx.moveTo(...J(.01, .023)); ctx.lineTo(...J(.232, .02)); ctx.stroke(); ctx.strokeStyle = "#6a1c20"; ctx.beginPath(); ctx.moveTo(...H(.065, .011)); ctx.lineTo(...H(.24, .003)); ctx.stroke();
+  const gc = degradeV(-L * .07, L * .07, [[0, MOSA.dos], [.5, MOSA.flanc], [.74, MOSA.ventre], [1, MOSA.ventre]]); ctx.fillStyle = gc; ctx.fill(corps);
+  ctx.fillStyle = MOSA.dos; ctx.globalAlpha = .55; ctx.beginPath(); for (let i = 0; i <= 40; i++) { const [x, y] = bord(.15 + .8 * i / 40, -1); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  for (let i = 40; i >= 0; i--) { const s = .15 + .8 * i / 40, [x, y] = col(s), a = ang(s), d = (.014 + Math.sin(s * 40) * .005) * L; ctx.lineTo(x - Math.sin(a) * d, y + Math.cos(a) * d); } ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1; ctx.fillStyle = gc; ctx.fill(crane); ctx.fillStyle = MOSA.dos; ctx.globalAlpha = .55; ctx.fill(crane); ctx.globalAlpha = 1; ctx.fillStyle = MOSA.ventre; ctx.fill(gorge);
+  ctx.fillStyle = degradeV(J(.1, .02)[1] - L * .01, J(.1, .06)[1], [[0, MOSA.flanc], [.45, MOSA.gorge], [1, MOSA.ventre]]); ctx.fill(machoire);
+  // 3. le dessin du corps : des bandes sombres, des taches, la crête d'écailles
+  ctx.strokeStyle = "rgba(20,28,26,.35)"; ctx.lineCap = "round"; for (let k = 0; k < 11; k++) { const s = .24 + k * .062, [x, y] = bord(s, -1), a = ang(s), l = ep(s)[0] * L * .75; ctx.lineWidth = L * .012 * (1 - k * .05); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.sin(a) * l + Math.cos(a) * L * .012, y + Math.cos(a) * l + Math.sin(a) * L * .012); ctx.stroke(); }
+  ctx.fillStyle = "rgba(225,220,195,.16)"; for (let k = 0; k < 26; k++) { const s = .2 + hash(k * 3.7) * .65, [x, y] = col(s), a = ang(s), d = -(.01 + hash(k * 9.1) * .045) * L; ctx.beginPath(); ctx.ellipse(x - Math.sin(a) * d, y + Math.cos(a) * d, L * .006, L * .004, a, 0, 6.3); ctx.fill(); }
+  ctx.fillStyle = "#28342f"; for (let k = 0; k < 18; k++) { const s = .2 + k * .036, [x, y] = bord(s, -1), a = ang(s), h = L * (.016 - k * .0006); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * L * .01, y + Math.sin(a) * L * .01); ctx.lineTo(x + Math.sin(a) * h - Math.cos(a) * L * .004, y - Math.cos(a) * h - Math.sin(a) * L * .004); ctx.lineTo(x - Math.cos(a) * L * .012, y - Math.sin(a) * L * .012); ctx.fill(); }
+  // les palettes du côté proche, avec leurs « doigts » (les os de la nageoire)
+  for (const [f, s, lon] of [[pAr, .56, .14], [pAv, .28, .22]]) { ctx.fillStyle = degradeV(bord(s, 1)[1], bord(s, 1)[1] + L * lon * .9, [[0, MOSA.flanc], [1, MOSA.dos]]); ctx.fill(f);
+}
+  // 4. la tête : les dents coniques, la narine, l'œil sous son arcade, le pli de la gueule
+  const dent = (x, y, h, bas) => { const T = bas ? J : H, [a, b] = T(x - .008, y), [c, d] = T(x + .002, y + (bas ? -h : h)), [e, f] = T(x + .008, y); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.lineTo(e, f); ctx.closePath(); ctx.fill(); ctx.stroke(); };
+  ctx.fillStyle = "#f2ecd8"; ctx.strokeStyle = "rgba(40,30,20,.45)"; ctx.lineWidth = lw * .5;
+  for (let k = 0; k < 9; k++) { const u = k / 8, x = .228 - u * .155; dent(x, .006 + u * .006, .03 - u * .01 + (k % 3 === 1 ? .006 : 0), false); }
+  for (let k = 0; k < 9; k++) { const u = k / 8, x = .226 - u * .17; dent(x, .016 + u * .004, .026 - u * .008 + (k % 3 === 2 ? .005 : 0), true); }
+  ctx.fillStyle = "rgba(10,14,12,.8)"; ctx.beginPath(); ctx.ellipse(...H(.215, -.02), L * .006, L * .003, na - .2, 0, 6.3); ctx.fill();
+  ctx.strokeStyle = "rgba(15,20,18,.55)"; ctx.lineWidth = lw * 1.3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(...H(.1, -.058)); ctx.quadraticCurveTo(...H(.075, -.066), ...H(.05, -.056)); ctx.stroke();
+  ctx.fillStyle = "#d9a62e"; ctx.beginPath(); ctx.arc(...H(.077, -.044), L * .011, 0, 6.3); ctx.fill(); ctx.strokeStyle = MOSA.trait; ctx.lineWidth = lw * .8; ctx.stroke();
+  ctx.fillStyle = "#0b0d0c"; ctx.beginPath(); ctx.ellipse(...H(.078, -.044), L * .0032, L * .009, na, 0, 6.3); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.arc(...H(.073, -.049), L * .0028, 0, 6.3); ctx.fill();
+  
+  ctx.strokeStyle = "rgba(15,20,18,.28)"; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(...H(-.005 - k * .014, -.03)); ctx.quadraticCurveTo(...H(-.012 - k * .014, .005), ...H(-.005 - k * .014, .035)); ctx.stroke(); }
+}
+function drawMosaJoueur(){const Lr=P.r*2.8;ctx.save();ctx.translate(P.x,P.y);ctx.rotate(P.dang);if(Math.cos(P.dang)<0)ctx.scale(1,-1);
+ if(P.inv>0&&Math.floor(time*20)%2)ctx.globalAlpha=.55;
+ // le bout du museau du mosasaure (.6435 L) à la place de celui de la requin
+ ctx.translate(Lr*.58-MOSA_L*.6435,0);drawMosa(MOSA_L,time,P.biteT>0);ctx.restore()}
 function drawShark(){
+ if(habitPorte()==='mosa')return drawMosaJoueur();
  const L=P.r*2.8,st=stage(),h=lv(P.habit)?P.habit:'',n=h?lv(h):0,C0=HAB[h],C={corps:teinte(C0.corps,n),ventre:teinte(C0.ventre,n),nag:teinte(C0.nag,n),oeil:C0.oeil},es=lv('estomac'),so=lv('sonar'),el=lv('elec');
  ctx.save();ctx.translate(P.x,P.y);ctx.rotate(P.dang);if(Math.cos(P.dang)<0)ctx.scale(1,-1);
  if(P.inv>0&&Math.floor(time*20)%2)ctx.globalAlpha=.55;
@@ -3048,7 +3131,7 @@ function frame(now){
 document.addEventListener('visibilitychange',()=>{last=performance.now();joy=null;if(document.hidden)pause()});
 requestAnimationFrame(frame);
 /* Pour tools/toto-pwa.mjs seulement : lire l'état et poser une proie. */
-window.__essais={allumer,bite,mouth,get braises(){return braises},contact,renderEvo,EVOS,pDmg,get flammes(){return flammes},get mega(){return mega},set megaCd(v){megaCd=v},get megaCd(){return megaCd},POTENCE,dire,get narr(){return document.getElementById("narr").textContent},trophees,dash,get palm(){return palmares},exploit,renderPalm,EXPLOITS,GATES,get shakeA(){return shakeA},shake,get P(){return P},get ents(){return ents},get texts(){return texts},get state(){return state},mkEnt,floorY,objectiveId,taire:taireNarr,get guide(){return __guide},get INT(){return INT},briser,specimen,get shots(){return shots},allerA,PLANS,lancerVague,alerter,BRECHE,passerBreche,spd,dashMax,damagePlayer};
+window.__essais={drawMosa,allumer,bite,mouth,get braises(){return braises},contact,renderEvo,EVOS,pDmg,get flammes(){return flammes},get mega(){return mega},set megaCd(v){megaCd=v},get megaCd(){return megaCd},POTENCE,dire,get narr(){return document.getElementById("narr").textContent},trophees,dash,get palm(){return palmares},exploit,renderPalm,EXPLOITS,GATES,get shakeA(){return shakeA},shake,get P(){return P},get ents(){return ents},get texts(){return texts},get state(){return state},mkEnt,floorY,objectiveId,taire:taireNarr,get guide(){return __guide},get INT(){return INT},briser,specimen,get shots(){return shots},allerA,PLANS,lancerVague,alerter,BRECHE,passerBreche,spd,dashMax,damagePlayer};
 /* Le navigateur ne redemande pas toujours sw.js au rechargement (vérifié) : on lui demande
    s'il y a du neuf au lancement et à chaque retour au premier plan. La nouvelle version
    s'installe en silence et sert au lancement suivant : jamais de rechargement en pleine partie. */

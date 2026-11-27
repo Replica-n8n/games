@@ -900,6 +900,10 @@ banc qui le vérifie (tous dans `tools/`).
   Habit de feu « Sang de lave » : `verrou` (alpha OU niveau `niv`), `allumer`/`bruler`
   (brûlure de 3 s, niveau 4 qui saute aux voisines), `drawFeu` dessiné par-dessus la
   requin. Banc `toto-feu`, maquette `toto-maquette-feu`.
+  Le mosasaure (`mosa`, gagné à la 25e vague, `drawMosa`/`drawMosaJoueur`) : un habit
+  SANS pouvoir, seul le dessin change (760 de long, le museau là où mord la requin) ;
+  jamais en intérieur (absent des poches d'air, brèche fermée : `mosaBreche`). Aucun
+  `clip` dans son dessin : ils coûtaient 12 images/s. Banc `toto-mosa`.
 - **Bêtes et alphas** : `TYPES`, `mkEnt`, `updEnt` puis `bossAI` (cercle,
   élan, charge, étourdi, se débat), `BOSSES` (un alpha d'intérieur a `lieu` et
   `tile`), `hurt`/`kill`, `facteurAlpha`. Une bête plus petite que `.75 × P.r`
