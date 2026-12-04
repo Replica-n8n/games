@@ -758,7 +758,6 @@ function render() {
     // arrivé avant le joueur, le fantôme a quitté la piste : on le devine à peine
     const parti = R.cars[p].fini && !finie(R) && !replay && !revue;
     if (parti) { ctx.save(); ctx.globalAlpha = 0.3; }
-    if (!replay && !revue && !parti) fumeeMoteur(p, pos, ang);
     drawCar(pos, COUL[p], ang, numerote() ? p + 1 : 0);
     if (libre && p === R.turn) badgeVitesse(pos, R.cars[p].v, COUL[p]);
     if (parti) ctx.restore();
@@ -1130,54 +1129,9 @@ function majCompteur(svg, v, lim, alerte) {
   svg.querySelector('.aiguille line').setAttribute('stroke', alerte ? 'var(--encre-rouge)' : 'var(--texte)');
 }
 
-// 1.13.0 : le moteur chaud FUME, pour le voir d'un coup d'œil sur la piste (elle :
-// « il faut que le moteur à 4-5 attire l'œil »). À 4 crans une fumée grise derrière
-// la voiture ; en surchauffe (5) une fumée noire, plus dense, et une lueur rouge.
-// Animations réduites : quelques bouffées immobiles.
-const FUMEES = [];
-function tempMoteur(p) { const j = R && Array.isArray(R.pilote) ? R.pilote[p] : null; return j ? j.temp : 0; }
-function fumeeEnCours() {
-  if (REDUIT || !R || finie(R)) return false;
-  return FUMEES.length > 0 || R.cars.some((c, p) => !c.fini && tempMoteur(p) >= PILOTE_SURCHAUFFE - 1);
-}
-function fumeeMoteur(p, pos, ang) {
-  const t = tempMoteur(p);
-  const x = gx(pos[0]), y = gy(pos[1]), C = cellPx, ux = Math.cos(ang), uy = Math.sin(ang);
-  const bx = x - ux * C * 0.6, by = y - uy * C * 0.6, noire = t >= PILOTE_SURCHAUFFE;
-  if (t >= PILOTE_SURCHAUFFE) {
-    // la lueur rouge sous la voiture, qui pulse
-    const a = 0.42 + 0.2 * Math.sin(performance.now() / 140);
-    const gr = ctx.createRadialGradient(x, y, 0, x, y, C * 1.7);
-    gr.addColorStop(0, `rgba(235,45,30,${a})`); gr.addColorStop(1, 'rgba(235,45,30,0)');
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, C * 1.7, 0, 6.2832); ctx.fill();
-  }
-  if (REDUIT) {
-    if (t < PILOTE_SURCHAUFFE - 1) return;
-    for (let k = 0; k < 3; k++) {
-      ctx.beginPath(); ctx.arc(bx - ux * C * 0.7 * k, by - uy * C * 0.7 * k, C * (0.4 + 0.22 * k), 0, 6.2832);
-      ctx.fillStyle = noire ? 'rgba(40,40,44,.55)' : 'rgba(150,150,155,.5)'; ctx.fill();
-    }
-    return;
-  }
-  // le temps qui passe, voiture par voiture (chacune est dessinée une fois par image)
-  const now = performance.now(), cle = 'prec' + p;
-  const dt = Math.max(0, Math.min(0.05, (now - (FUMEES[cle] || now)) / 1000));
-  FUMEES[cle] = now;
-  // ⚠️ des bouffées GROSSES et qui filent derrière : petites (0,2 case) et lentes,
-  // elles faisaient une tache sous la voiture qu'on ne voyait pas
-  if (t >= PILOTE_SURCHAUFFE - 1 && Math.random() < (noire ? 0.5 : 0.3)) {
-    const k = (Math.random() - 0.5) * C * 1.2;
-    FUMEES.push({ p, x: bx, y: by, vx: -ux * C * 1.8 - uy * k, vy: -uy * C * 1.8 + ux * k, t: 0, noire });
-  }
-  for (let i = FUMEES.length - 1; i >= 0; i--) {
-    const f = FUMEES[i]; if (f.p !== p) continue;
-    f.t += dt * (f.noire ? 0.75 : 0.9); if (f.t >= 1) { FUMEES.splice(i, 1); continue; }
-    f.x += f.vx * dt; f.y += f.vy * dt;
-    ctx.beginPath(); ctx.arc(f.x, f.y, C * (0.3 + f.t * 1.1), 0, 6.2832);
-    ctx.fillStyle = f.noire ? `rgba(30,30,36,${0.3 * (1 - f.t)})` : `rgba(140,140,148,${0.28 * (1 - f.t)})`;   // ⚠️ légère : elle passe sur les points de freinage
-    ctx.fill();
-  }
-}
+// 1.13.1 : plus de fumée sur la piste (1.13.0). Julie : « on dirait vraiment que le
+// moteur a un problème », elle cachait la piste, et l'adversaire, qui n'a pas de
+// cartes, n'en avait jamais. La chaleur se lit dans le tableau de bord (#statMoteur).
 function drawCar(p, col, ang, num) {
   const x = gx(p[0]), y = gy(p[1]);
   dessineVoiture(ctx, x, y, ang, cellPx, col, true);
@@ -1488,7 +1442,6 @@ function tick(now) {
     besoin = true;
   }
   if (!besoin && R && !finie(R) && opts.length && opts.filter(o => o.ok).length <= 3 && !REDUIT) besoin = true;
-  if (!besoin && fumeeEnCours()) besoin = true;   // 1.13.0 : la fumée du moteur chaud
   // la scène vivante bouge tout le temps (sauf animations réduites ou page cachée), mais
   // quand elle est seule à bouger, 30 images par seconde suffisent : la pluie et les
   // nuages n'ont pas besoin de plus, et le téléphone chauffe moins

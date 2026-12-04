@@ -4,7 +4,7 @@
 // ⚠️ VERSION existe aussi dans sw.js : les changer ensemble, un essai les compare.
 // Trois chiffres (docs/paper-race-versions.md). Ici c'est un témoin : ui.js vient du
 // cache, s'il ne dit pas comme le service, le menu propose « Réparer ».
-const VERSION = 'paper-race-1.13.1';
+const VERSION = 'paper-race-1.13.2';
 const BLEU = '#2B4C8C', ROUGE = '#B03A2E', ENCRE = '#1B2430';
 // Les quatre autres voitures sont CALCULÉES (tools/paper-race-couleurs.mjs) :
 // texte blanc lisible dessus, distinctes pour les trois daltonismes. Le numéro
@@ -178,7 +178,7 @@ function renderPilote() {
   j.classList.toggle('chaud', chaud);
   // 1.13.0 : à 4 crans le moteur est chaud, à 5 il est à fond : ça doit sauter aux yeux
   // (elle : « que se passe-t-il quand le moteur est à 5 ? »). La jauge bat, le mot
-  // change, et la voiture fume sur la piste (rendu.js, fumeeMoteur).
+  // change et la case Moteur prend sa couleur (1.13.1 : plus de fumée sur la piste).
   const alerte = !chaud && jeu.temp >= PILOTE_SURCHAUFFE - 1;
   j.classList.toggle('alerte', alerte);
   if (sm) {

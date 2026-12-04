@@ -1405,9 +1405,11 @@ joue encore sans cartes (le relais pr-4 garde les règles d'avant, `REGLES` inta
   Urgence reste permise sans chauffer. `optsBase` garde les 9 points habituels.
   Banc : le Turbo fait gagner des coups, mais 4 cartes de plus diluent la main (sans
   les jouer : +16 %) ; au total +10 % : or à 15 %, argent à 31 %.
-- **Le moteur chaud se voit** : à 4 crans « Chaud ! », jauge qui bat, fumée grise
-  derrière la voiture (`fumeeMoteur`, légère : elle passe sur les points de freinage) ;
-  à 5 « Surchauffe ! », fumée noire et lueur rouge.
+- **Le moteur chaud se voit** : à 4 crans « Chaud ! » et jauge qui bat, à 5
+  « Surchauffe ! ». La fumée sur la piste de la 1.13.0 est retirée en 1.13.2 (Julie :
+  « on dirait que le moteur a un problème », elle prenait de la place, et l'adversaire,
+  sans cartes, n'en avait jamais) : la case Moteur devient une pastille orange à 4
+  crans, rouge qui rougeoie à 5.
 - **La météo dans le ralenti** : `sceneRejeu` dessine le sol (dans le repère de la
   carte, sur la zone du ralenti, avec ses propres toiles de nuit et de chaleur) et
   l'air (`meteoEcran`, dans le repère de l'écran du ralenti).
