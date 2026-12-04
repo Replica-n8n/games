@@ -899,7 +899,10 @@ banc qui le vérifie (tous dans `tools/`).
   `HABIT_BONUS`/`habitPorte`. Bancs `toto-requin`, `toto-bonus`, `toto-niveaux`.
   Habit de feu « Sang de lave » : `verrou` (alpha OU niveau `niv`), `allumer`/`bruler`
   (brûlure de 3 s, niveau 4 qui saute aux voisines), `drawFeu` dessiné par-dessus la
-  requin. Banc `toto-feu`, maquette `toto-maquette-feu`.
+  requin. Une bête qui brûle est TEINTÉE (toile `toileFeu`, source-atop, dans `drawEnt`), à
+  la taille de son dessin (`TOILE_FEU`, en rayons) et au plus six par image (`choisirTeints`) :
+  plus grande ou pour toute la foule, la teinte coûtait 9 images/s. Bancs `toto-feu`,
+  `toto-feu-foule`, maquette `toto-maquette-feu`.
   Le mosasaure (`mosa`, gagné à la 25e vague, `drawMosa`/`drawMosaJoueur`) : un habit
   dont la seule différence de jeu est la morsure ×4 (`pDmg`) (760 de long, le museau là où mord la requin) ;
   jamais en intérieur (absent des poches d'air, brèche fermée : `mosaBreche`). Aucun
@@ -935,9 +938,13 @@ banc qui le vérifie (tous dans `tools/`).
   jamais deux fois de suite, délai par sujet dans `DELAI`), `say`, `sayApres`.
   Objectifs `OBJ` et `objectiveId` (`objectiveId(true)` = l'étape de l'histoire,
   sans « muter », pour le guidage).
-- **Palmarès** : `EXPLOITS`, `exploit`, `TROPHEES`/`drawTrophees`, sauvé à part
-  dans `toto-palmares` : une mort ne l'efface jamais, une NOUVELLE PARTIE si
-  (`nouvellePartie`, après confirmation). Bancs `toto-nouvelle`, `toto-trophees`.
+- **Palmarès et parties** : `EXPLOITS`, `exploit`, `TROPHEES`/`drawTrophees`. Trois
+  parties (`NPARTIES`, `choisirPartie`, panneau `#parties`) : chacune sa sauvegarde
+  (`cleSave`) et son palmarès (`clePalm`) ; la partie 1 garde les clés d'avant
+  `toto-save`/`toto-palmares`, la dernière jouée est dans `toto-partie`. Une mort
+  n'efface rien ; une partie neuve ou effacée ne touche pas aux autres. Bancs
+  `toto-nouvelle`, `toto-trophees`. Les bancs qui veulent repartir de zéro effacent
+  `toto-save` puis cliquent `#bNew` (« Plonger » démarre quand aucune partie n'existe).
 - **Interface** : `updHud`, `renderEvo` (habits en cartes), `onglet`
   (Mutations, Nutriments, Palmarès), `drawMini`. Bancs `toto-ui`,
   `toto-nutriments`, `toto-habits-grotte`.

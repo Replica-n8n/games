@@ -23,7 +23,8 @@ const erreurs = []; p.on("pageerror", (e) => erreurs.push(e.message));
 await p.addInitScript(() => localStorage.setItem("toto-aide", "1"));
 console.log(`robot qui mange ce qui passe, ${DUREE / 1000} s par lieu (la barre part pleine) :`);
 for (const L of LIEUX) {
-  await p.goto(srv.base + "toto/"); await p.click("#bNew"); await p.waitForTimeout(300);
+  await p.goto(srv.base + "toto/"); await p.evaluate(() => { localStorage.removeItem("toto-save"); localStorage.removeItem("toto-palmares"); }); await p.reload(); // une partie neuve par lieu
+  await p.click("#bNew"); await p.waitForTimeout(300);
   const r = await p.evaluate(async ([L, DUREE]) => { const E = window.__essais, P = E.P;
     P.lvl = L.lvl; P.evo = { ...L.evo }; P.habit = L.habit; P.bosses = { b0: 1, b1: 1, b2: 1, b3: 1, b4: 1 }; P.gates = { g1: 1, g2: 1, g3: 1 }; for (const g of E.GATES) g.hp = 0;
     P.epaveVue = true; P.vus = { epave: true, egouts: true, aquarium: true, labo: true }; P.carrefour = true; P.monde = { casse: ["egouts:29,10", "egouts:29,11", "egouts:29,12"], ouvert: ["egouts"] };

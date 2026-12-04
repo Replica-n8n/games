@@ -130,6 +130,14 @@ header .btn{background:#fff;color:var(--encre)}
 h1{font:800 clamp(34px,min(8.5vw,13vh),72px)/.9 var(--stencil);letter-spacing:.02em;text-transform:uppercase;margin:0 0 6px;text-wrap:balance}
 #title .sous{font-weight:700;font-size:15px;margin:0}
 #title .btn.alt{box-shadow:inset 0 0 0 2px var(--encre)}
+#parties .corps{overflow:auto;padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.partie{display:flex;align-items:center;gap:12px;background:#fff;border-radius:6px;padding:8px 10px;box-shadow:inset 0 0 0 2px var(--encre)}
+.partie .num{flex:none;width:40px;height:40px;border-radius:50%;background:var(--encre);color:#fff;display:grid;place-items:center;font:700 20px/1 var(--texte)}
+.partie.libre .num{background:transparent;color:var(--encre);box-shadow:inset 0 0 0 2px var(--encre)}
+.partie .txt{flex:1;min-width:0}.partie .txt b{display:block;font:700 16px/1.2 var(--texte)}
+.partie .txt span{display:block;font:500 14px/1.3 var(--texte);opacity:.8}
+.partie .act{display:flex;gap:8px}.partie .btn{padding:0 14px}.partie .eff{width:44px;padding:0;display:grid;place-items:center}
+#parties .avert{font:600 16px/1.4 var(--texte);margin:4px 2px}
 /* Grotte : les mutations possibles d'abord, les verrouillées en une ligne. */
 #evoNut{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-weight:700;font-size:15px;margin:0 0 6px;font-variant-numeric:tabular-nums}
 .evo{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:8px 0;border-top:1.5px solid rgba(20,38,59,.18)}
@@ -266,6 +274,11 @@ h1{font:800 clamp(34px,min(8.5vw,13vh),72px)/.9 var(--stencil);letter-spacing:.0
   </div>
 </div></div>
 
+<div class="ov" id="parties"><div class="tableau plaque rivets">
+  <header class="h-bleu"><h2 id="partiesT" style="flex:1">Choisir une partie</h2><button class="btn" id="bParRetour">Retour</button></header>
+  <div class="corps" id="partiesL"></div>
+</div></div>
+
 <div class="ov" id="pause"><div class="tableau plaque rivets">
   <header class="h-bleu"><svg class="pic"><use href="#i-info"/></svg><h2>Avis : pause</h2></header>
   <div class="corps">
@@ -364,9 +377,15 @@ const EXPLOITS=[
  {id:'esquives',n:'Toréro',m:'Esquives parfaites',s:[1,10,30],trophee:'casquette',dit:["Une esquive parfaite. Le taureau, c'était l'autre.","Dix esquives. Elle danse ; eux, beaucoup moins.","Trente esquives. La corrida, sans cape et avec des dents."]}];
 const TROPHEES={bouee:'Bouée de sauvetage',planche:'Planche de surf cassée',helice:'Hélice de bateau',aretes:'Montagne d\'arêtes',machoire:"Mâchoire d'alpha",harpon:'Harpon tordu',casquette:'Casquette de chasseur',couronne:'Couronne du Grand Bassin',eclat:'Éclat de verre blindé',dauphin:'Médaille du dauphin'};
 /* Les exploits sont gardés à part des grottes : une mort ne les efface jamais. */
-const PKEY='toto-palmares';
-let palmares={v:1,stats:{},alphas:{},marques:{}};
-try{const t=JSON.parse(localStorage.getItem(PKEY)||'null');if(t&&t.v===1)palmares=Object.assign(palmares,t)}catch(_){}
+/* Trois parties, chacune sa sauvegarde et son palmarès : montrer le jeu à quelqu'un sans
+   toucher sa propre partie. La partie 1 garde les clés d'avant (rien à migrer). */
+const NPARTIES=3,cleSave=n=>n===1?'toto-save':'toto-save-'+n,clePalm=n=>n===1?'toto-palmares':'toto-palmares-'+n;
+let PARTIE=1;try{PARTIE=Math.min(NPARTIES,Math.max(1,+localStorage.getItem('toto-partie')||1))}catch(_){}
+let PKEY=clePalm(PARTIE);
+let palmares;
+const lirePalm=n=>{try{const t=JSON.parse(localStorage.getItem(clePalm(n))||'null');if(t&&t.v===1)return t}catch(_){}return null};
+function chargerPalm(){palmares=Object.assign({v:1,stats:{},alphas:{},marques:{}},lirePalm(PARTIE)||{})}
+chargerPalm();
 function palmSave(){try{localStorage.setItem(PKEY,JSON.stringify(palmares))}catch(_){}}
 const palier=x=>{const v=palmares.stats[x.id]||0;return x.s.filter(t=>v>=t).length};
 /* Un exploit progresse : on note, et on annonce chaque palier franchi. */
@@ -534,9 +553,10 @@ function mkEnt(type,x,y,o){const T=TYPES[type];return Object.assign({kind:'ani',
  t:rand(0,9),wa:rand(0,6.28),wd:Math.random()<.5?-1:1,face:1,atkCd:0,flash:0,dead:false,ram:-1,suit:Math.random()*3|0},o||{})}
 
 /* ---------- SAUVEGARDE ---------- */
-const KEY='toto-save';
+let KEY=cleSave(PARTIE);
 function save(){try{localStorage.setItem(KEY,JSON.stringify({lvl:P.lvl,xp:P.xp,nut:P.nut,evo:P.evo,bosses:P.bosses,gates:P.gates,grotto:P.grotto,rustinDown:P.rustinDown,habit:P.habit,grotLieu:P.grotLieu,epaveVue:P.epaveVue,vus:P.vus,carrefour:P.carrefour,monde:P.monde}))}catch(e){}}
-function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return null}}
+function load(n){try{const s=localStorage.getItem(n?cleSave(n):KEY);return s?JSON.parse(s):null}catch(e){return null}}
+function choisirPartie(n){PARTIE=n;KEY=cleSave(n);PKEY=clePalm(n);try{localStorage.setItem('toto-partie',String(n))}catch(_){}chargerPalm()}
 majTitre();
 
 /* ---------- ENTRÉES ---------- */
@@ -817,15 +837,31 @@ function start(fromSave){
  if(s){if(P.grotLieu)allerA(P.grotLieu);const g=grottes()[P.grotto]||grottes()[0];P.x=g.x;P.y=g.y-100}
  camX=P.x;camY=P.y;lastZone=-1;$('title').classList.remove('on');state='play';say(N.start);narrFile=[];objWas=objectiveId();if(OBJ[objWas][1])narrFile.push(OBJ[objWas][1]);
 }
-/* Une nouvelle partie repart de zéro, palmarès et trophées compris (le jeu « vanille »,
-   pour refaire les objectifs). Quand une partie existe, le bouton le dit, et il faut
-   confirmer d'un second appui : un appui distrait ne doit pas tout effacer. Une mort,
-   elle, n'efface toujours rien. */
-let effacerArme=0;
-function majTitre(){const s=!!load();$('bNew').textContent=s?'Nouvelle partie':'Plonger';$('bNew').classList.remove('danger');$('bCont').style.display=s?'':'none'}
-function nouvellePartie(){try{localStorage.removeItem(KEY)}catch(_){}palmares={v:1,stats:{},alphas:{},marques:{}};palmSave();effacerArme=0;majTitre();start(false)}
-$('bNew').onclick=()=>{if(load()&&Date.now()-effacerArme>4000){effacerArme=Date.now();$('bNew').textContent='Tout effacer et recommencer ?';$('bNew').classList.add('danger');
-  setTimeout(()=>{if(effacerArme&&Date.now()-effacerArme>=4000){effacerArme=0;majTitre()}},4100);return}nouvellePartie()};
+/* L'écran titre : « Continuer » reprend la dernière partie jouée ; « Parties » ouvre les
+   trois emplacements (au tout premier lancement, « Plonger » démarre directement). Une
+   partie neuve repart de zéro, palmarès compris, sans toucher aux deux autres. Effacer
+   une partie se confirme. Une mort n'efface toujours rien. */
+const resumePartie=n=>{const s=load(n);if(!s)return null;const pm=lirePalm(n),al=BOSSES.filter(b=>s.bosses&&s.bosses[b.id]).length,v=pm&&pm.stats&&pm.stats.arene||0,
+ h=HABITS.find(([id])=>id===(s.habit||''));
+ return{t:STAGES[stageOf(s.lvl)].n+', niveau '+s.lvl,d:[al?al+' alpha'+(al>1?'s':'')+' sur '+BOSSES.length:'Aucun alpha',PLANS[s.grotLieu]?"la poche d'air de "+PLANS[s.grotLieu].nom:GNOM[s.grotto||0],v?'Grand Bassin : vague '+v:'',s.habit&&h?'habit '+h[1]:''].filter(Boolean).join(' · ')}};
+function partieVide(){for(let n=1;n<=NPARTIES;n++)if(load(n))return false;return true}
+function majTitre(){const s=!!load();$('bNew').textContent=partieVide()?'Plonger':'Parties';$('bCont').style.display=s?'':'none';$('bCont').textContent=NPARTIES>1&&!partieVide()?'Continuer (partie '+PARTIE+')':'Continuer'}
+function nouvellePartie(n){choisirPartie(n);try{localStorage.removeItem(KEY);localStorage.removeItem(PKEY)}catch(_){}chargerPalm();$('parties').classList.remove('on');majTitre();start(false);save()/* l'emplacement est pris tout de suite */}
+function renderParties(){$('partiesT').textContent='Choisir une partie';let h='';
+ for(let n=1;n<=NPARTIES;n++){const r=resumePartie(n);
+  h+=r?`<div class="partie"><div class="num">${n}</div><div class="txt"><b>${r.t}</b><span>${r.d}</span></div><div class="act"><button class="btn" data-jouer="${n}">Continuer</button><button class="btn alt eff" data-effacer="${n}" aria-label="Effacer la partie ${n}"><svg class="pic"><use href="#i-croix"/></svg></button></div></div>`
+   :`<div class="partie libre"><div class="num">${n}</div><div class="txt"><b>Libre</b><span>Une nouvelle requin, un palmarès vierge</span></div><div class="act"><button class="btn" data-neuve="${n}">Commencer</button></div></div>`}
+ $('partiesL').innerHTML=h}
+function confirmerEffacer(n){const r=resumePartie(n);$('partiesT').textContent='Effacer une partie';
+ $('partiesL').innerHTML=`<p class="avert">Effacer la partie ${n} (${r.t}) ? Sa requin et son palmarès disparaissent pour de bon. Les autres parties ne bougent pas.</p><div class="row"><button class="btn danger" data-oui="${n}">Effacer la partie ${n}</button><button class="btn alt" data-garder="1">Garder</button></div>`}
+$('partiesL').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.jouer){choisirPartie(+d.jouer);$('parties').classList.remove('on');start(true)}
+ else if(d.neuve)nouvellePartie(+d.neuve);
+ else if(d.effacer)confirmerEffacer(+d.effacer);
+ else if(d.oui){const n=+d.oui;try{localStorage.removeItem(cleSave(n));localStorage.removeItem(clePalm(n))}catch(_){}if(n===PARTIE)chargerPalm();renderParties();majTitre()}
+ else if(d.garder)renderParties()};
+$('bParRetour').onclick=()=>{$('parties').classList.remove('on');majTitre()};
+$('bNew').onclick=()=>{if(partieVide())return nouvellePartie(PARTIE);renderParties();$('parties').classList.add('on')};
 $('bCont').onclick=()=>start(true);
 
 /* ---------- PHYSIQUE ---------- */
@@ -2843,6 +2879,14 @@ function drawAlligator(e,r,boss){const Lg=r*3,C=boss?CROC.b:CROC.n,t=e.t,ouvert=
  patte(-.08,0,false);patte(.18,1.6,false);
 }
 const toileFeu=document.createElement('canvas');
+/* Largeur de la toile, en rayons : juste de quoi contenir le dessin (queue de l'anguille à
+   3,5 r, bras du poulpe à 2,2 r, le reste sous 2 r). Plus grande, elle coûtait 9 images/s
+   avec 14 bêtes en feu (tools/toto-feu.mjs). */
+const TOILE_FEU={anguille:7.4,poulpe:4.8,meduse:4.8};
+/* Au plus six bêtes teintes par image, les plus proches de la requin (les autres gardent
+   leurs étincelles) : au feu de niveau 4, une foule entière peut brûler. */
+let feuxTeints=new Set();
+function choisirTeints(x0,x1){feuxTeints=new Set(ents.filter(e=>!e.dead&&e.brule>0&&e.x>x0-300&&e.x<x1+300).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y)).slice(0,6))}
 function drawEnt(e){
  if(e.kind==='boat')return drawBoat(e);
  if(e.type==='specimen')return drawSpecimen(e);
@@ -2859,8 +2903,8 @@ function drawEnt(e){
  const flash=e.flash>0&&!reduit.matches;
  /* Une bête qui brûle : le dessin passe par une toile à part, teintée d'orange qui varie
     (source-atop : la teinte ne couvre QUE la bête, jamais l'eau autour). */
- const feu=e.brule>0,m=feu?ctx.getTransform():null;let c0=null,W=0;
- if(feu){const sc=Math.hypot(m.a,m.b);W=Math.min(1200,Math.ceil(e.r*4.4*sc));const o=toileFeu;if(o.width<W||o.height<W){o.width=o.height=W}
+ const feu=e.brule>0&&feuxTeints.has(e),m=feu?ctx.getTransform():null;let c0=null,W=0;
+ if(feu){const sc=Math.hypot(m.a,m.b);W=Math.min(1400,Math.ceil(e.r*(TOILE_FEU[e.type]||4)*sc));const o=toileFeu;if(o.width<W||o.height<W){o.width=o.height=W}
   c0=ctx;ctx=o.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,o.width,o.height);ctx.setTransform(m.a,m.b,m.c,m.d,W/2+m.e-Math.round(m.e),W/2+m.f-Math.round(m.f))}
  switch(e.type){
   case 'poisson':drawCrapet(e,L);break;
@@ -3104,6 +3148,7 @@ function frame(now){
  ctx.setTransform(DPR*camS,0,0,DPR*camS,DPR*(W/2-camX*camS+sx),DPR*(H/2-camY*camS+sy));
  const x0=camX-hw,x1=camX+hw,y0=camY-hh,y1=camY+hh;
  if(INT)drawInterieur(x0,x1,y0,y1);else drawBg(x0,x1,y0,y1);sprSweep();
+ choisirTeints(x0,x1);
  for(const e of ents)if(!e.dead&&e.x>x0-300&&e.x<x1+300&&e.kind!=='boat')drawEnt(e);
  drawBrulures(x0,x1);
  drawShark();

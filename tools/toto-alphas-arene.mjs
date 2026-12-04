@@ -39,7 +39,7 @@ for (const n of VAGUES) {
   const dpsRecu = r.perdu / Math.max(1, r.tBoss), survie = vieMax / Math.max(.01, dpsRecu);
   console.log(`vague ${n} : alpha ${r.hpB0} PV, ${r.resteB ? "PAS vaincu, reste " + r.resteB + " PV" : "vaincu"} en ${r.tBoss} s ; dégâts reçus ${dpsRecu.toFixed(0)}/s, la requin (${vieMax} PV) tient ${survie.toFixed(0)} s ; morsure ${r.pdmg}`);
   if (r.resteB || survie < .9 * r.tBoss) { echecs++; console.log("ÉCHEC vague " + n + " : la requin meurt avant l'alpha"); }
-  await p.reload(); await p.click("#bNew"); if (await p.isVisible("#title")) await p.click("#bNew"); await p.waitForTimeout(300);
+  await p.evaluate(() => { localStorage.removeItem("toto-save"); localStorage.removeItem("toto-palmares"); }); await p.reload(); await p.click("#bNew"); await p.waitForTimeout(300);
 }
 if (erreurs.length) console.log("erreurs :", erreurs.join(" | "));
 if (erreurs.length) echecs++;
