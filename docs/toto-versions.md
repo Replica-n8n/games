@@ -55,3 +55,4 @@ l'historique :
 | 1.23.0 | (aucun) | 2026-11-26 | Le mosasaure : gagné en finissant la 25e vague du Grand Bassin, il se choisit dans une grotte de l'océan ; aucun pouvoir, trop gros pour les intérieurs (la brèche de l'épave lui reste fermée) |
 | 1.23.1 | (aucun) | 2026-11-26 | Le mosasaure mord 4 fois plus fort que la requin (il est 4 fois plus long) |
 | 1.23.2 | (aucun) | 2026-11-27 | Grand Bassin : la Veuve (vague 20) et le duo Matriarche et Vieux-Borgne (vague 24) tuaient une requin niveau 20 parfaite avant de tomber ; moitié de vie pour la Veuve, 60 % pour le duo ; vie pleine avant chaque vague d'alpha ; vague 23 : trois orques enragées au lieu de quatre, moins solides et moins mordantes. Un robot niveau 20 gagne le mosasaure d'une traite (mutations au 3e niveau comme au 4e) |
+| 1.23.3 | (aucun) | 2026-12-04 | Une bête qui brûle n'a plus d'ovale ni de halo : une teinte orange qui varie, sur la bête seulement (étincelles gardées) |
