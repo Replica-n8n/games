@@ -116,8 +116,8 @@ verifie(morsure.survit, "un poisson derrière la queue n'est pas mordu");
 verifie(morsure.mange && morsure.proteines > 0, "un poisson devant la gueule est mangé sans rien toucher (+" + morsure.proteines + " protéines)");
 
 /* HUD : chaque barre porte son nom à gauche. */
-const noms = await page.$$eval("#stat .jauge > span:first-child", (l) => l.map((x) => x.textContent));
-verifie(noms.join(",") === "Vie,Ventre,Croissance", "barres nommées à gauche : " + noms.join(", "));
+const noms = await page.$$eval("#stat .jauge > span:first-child", (l) => l.map((x) => x.getAttribute("aria-label") + (x.querySelector("svg") ? "" : "?")));
+verifie(noms.join(",") === "Vie,Ventre,Croissance", "barres à pictogramme, nommées pour les lecteurs d'écran : " + noms.join(", "));
 
 /* Montée de niveau : grand « Niveau N ! » et onde qui repousse les bêtes. */
 const niveau = await page.evaluate(async () => {

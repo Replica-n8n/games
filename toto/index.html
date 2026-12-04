@@ -48,21 +48,20 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--deep);color:var(
 .plaque{position:relative;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .plaque::before{content:"";position:absolute;inset:3px;border:1.5px solid currentColor;border-radius:4px;opacity:.55;pointer-events:none}
 .rivets{background-image:radial-gradient(circle at 7px 7px,rgba(20,38,59,.55) 1.6px,transparent 2.2px),radial-gradient(circle at calc(100% - 7px) 7px,rgba(20,38,59,.55) 1.6px,transparent 2.2px),radial-gradient(circle at 7px calc(100% - 7px),rgba(20,38,59,.55) 1.6px,transparent 2.2px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),rgba(20,38,59,.55) 1.6px,transparent 2.2px)}
-#stat{background-color:var(--jaune);color:var(--encre);width:196px;padding:var(--e2) var(--e3) var(--e2)}
-#who{display:flex;align-items:baseline;gap:var(--e2);margin:0 0 2px}
-#stg{font:800 20px/1 var(--stencil);letter-spacing:.04em;text-transform:uppercase}
+/* Panneau d'état réduit (1.25.0) : des pictogrammes à la place des mots, et pas de
+   nutriments pendant le jeu (ils sont dans la grotte ; le badge « Muter » prévient). */
+#stat{background-color:var(--jaune);color:var(--encre);width:150px;padding:5px 9px 6px}
+#who{white-space:nowrap;display:flex;align-items:baseline;gap:var(--e2);margin:0 0 2px}
+#stg{font:800 16px/1 var(--stencil);letter-spacing:.04em;text-transform:uppercase}
 #lvl{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
-.jauge{display:grid;grid-template-columns:74px 1fr;align-items:center;gap:var(--e2);font-weight:700;font-size:14px;line-height:18px}
+.jauge{display:grid;grid-template-columns:18px 1fr;align-items:center;gap:6px;line-height:16px}
+.jauge>span .pic{font-size:16px;display:block}
 .bar{position:relative;height:9px;background:rgba(20,38,59,.22);border-radius:2px;overflow:hidden}
 .bar i{position:absolute;inset:0;transform-origin:left;transform:scaleX(.5);background:var(--rouge);transition:transform .15s}
 .bar.food i{background:var(--encre)}.bar.xp i{background:var(--bleu)}
 /* Au seuil critique, la jauge prend les hachures d'avertissement : l'état s'écrit sur le panneau. */
 .bar.crit i{background:repeating-linear-gradient(-45deg,var(--rouge) 0 5px,var(--encre) 5px 10px)}
-/* Deux colonnes de deux : quatre compteurs en ligne débordaient du panneau dès trois chiffres. */
-#nut{display:grid;grid-template-columns:1fr 1fr;gap:2px var(--e3);margin-top:var(--e1);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
-#nut span{display:flex;align-items:center;gap:3px}
-#nut .pic{font-size:15px}
-#mutok{display:none;align-items:center;gap:6px;margin:6px -4px 0;padding:3px 8px;border-radius:3px;font-weight:700;font-size:14px;color:var(--email);background:var(--encre);text-transform:uppercase;letter-spacing:.03em}
+#mutok{display:none;white-space:nowrap;align-items:center;gap:6px;margin:4px -2px 0;padding:2px 6px;border-radius:3px;font-weight:700;font-size:14px;color:var(--email);background:var(--encre);text-transform:uppercase;letter-spacing:.03em}
 #mutok .pic{font-size:16px}
 /* Le mât de l'infamie : chaque rang hisse un drapeau (jaune, rouge, violet) ; le suivant monte le long du mât. */
 #mat{width:34px;height:118px;flex:none;display:none}
@@ -205,7 +204,7 @@ h1{font:800 clamp(34px,min(8.5vw,13vh),72px)/.9 var(--stencil);letter-spacing:.0
   padding:8px 14px 8px 10px;border-radius:4px;background-color:var(--email);color:var(--bleu);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.04em;pointer-events:none}
 #aide.on{display:flex}
 #aide .pic{font-size:26px}
-@media (max-width:640px){ #stat{width:178px} .jauge{grid-template-columns:70px 1fr} }
+
 @media (prefers-reduced-motion: reduce){ #palmToast{transition:none} .bar i{transition:none} #obj.neuf{animation:none} #narr{transition:none} }
 #charge{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:var(--encre);color:var(--email)}
 #charge.on{display:flex}
@@ -215,6 +214,9 @@ h1{font:800 clamp(34px,min(8.5vw,13vh),72px)/.9 var(--stencil);letter-spacing:.0
 <body>
 <!-- Pictogrammes des panneaux : un seul dessin par idée, réutilisé partout. -->
 <svg width="0" height="0" fill="none" style="position:absolute" aria-hidden="true">
+ <symbol id="i-vie" viewBox="0 0 24 24"><path d="M12 21 3.5 12.6A5 5 0 0 1 12 6a5 5 0 0 1 8.5 6.6Z"/></symbol>
+ <symbol id="i-ventre" viewBox="0 0 24 24"><path d="M3 12c3-5 8-6 12-4l5-3-1 5c2 3 1 7-3 8-5 1-10 0-13-6Z"/><circle cx="16.5" cy="10.5" r="1.3" fill="#fff"/></symbol>
+ <symbol id="i-pousse" viewBox="0 0 24 24"><path d="M12 3 4 12h5v9h6v-9h5Z"/></symbol>
  <symbol id="i-prot" viewBox="0 0 24 24"><ellipse cx="15" cy="9" rx="6.5" ry="5.5" transform="rotate(-40 15 9)"/><path d="M11 13 6.5 17.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="4.6" cy="17.6" r="2.2"/><circle cx="6.4" cy="20.4" r="2.2"/></symbol>
  <symbol id="i-lip" viewBox="0 0 24 24"><path d="M12 2.5S5 10.3 5 15a7 7 0 0 0 14 0c0-4.7-7-12.5-7-12.5Z"/></symbol>
  <symbol id="i-min" viewBox="0 0 24 24"><path d="M12 2 20 8.5 12 22 4 8.5 12 2Zm0 3.3L7.4 9h9.2L12 5.3Z"/></symbol>
@@ -235,16 +237,10 @@ h1{font:800 clamp(34px,min(8.5vw,13vh),72px)/.9 var(--stencil);letter-spacing:.0
 <div id="hud">
   <div id="stat" class="plaque rivets">
     <div id="who"><span id="stg">Bébé</span><span id="lvl">niv. 1</span></div>
-    <div class="jauge"><span>Vie</span><div class="bar" id="jvie"><i id="bhp"></i></div></div>
-    <div class="jauge"><span>Ventre</span><div class="bar food" id="jventre"><i id="bfd"></i></div></div>
-    <div class="jauge"><span>Croissance</span><div class="bar xp"><i id="bxp"></i></div></div>
-    <div id="nut">
-      <span aria-label="Protéines"><svg class="pic"><use href="#i-prot"/></svg><b id="np">0</b></span>
-      <span aria-label="Lipides"><svg class="pic"><use href="#i-lip"/></svg><b id="nf">0</b></span>
-      <span aria-label="Minéraux"><svg class="pic"><use href="#i-min"/></svg><b id="nm">0</b></span>
-      <span aria-label="Mutagène"><svg class="pic"><use href="#i-mut"/></svg><b id="nu">0</b></span>
-    </div>
-    <div id="mutok"><svg class="pic"><use href="#i-mut"/></svg><span id="mutokt">Mutation possible</span></div>
+    <div class="jauge"><span role="img" aria-label="Vie"><svg class="pic"><use href="#i-vie"/></svg></span><div class="bar" id="jvie"><i id="bhp"></i></div></div>
+    <div class="jauge"><span role="img" aria-label="Ventre"><svg class="pic"><use href="#i-ventre"/></svg></span><div class="bar food" id="jventre"><i id="bfd"></i></div></div>
+    <div class="jauge"><span role="img" aria-label="Croissance"><svg class="pic"><use href="#i-pousse"/></svg></span><div class="bar xp"><i id="bxp"></i></div></div>
+    <div id="mutok"><svg class="pic"><use href="#i-mut"/></svg><span id="mutokt">Muter</span></div>
   </div>
   <svg id="mat" viewBox="0 0 34 118" aria-label="Infamie"></svg>
   <div id="droite">
@@ -3111,13 +3107,10 @@ function updHud(){
  const st=stage();$('stg').textContent=STAGES[st].n;$('lvl').textContent='niv. '+P.lvl;
  const vie=clamp(P.hp/maxHp()*100,0,100);const jauge=(id,v)=>$(id).style.transform=`scaleX(${clamp(v,0,100)/100})`;jauge('bhp',vie);jauge('bfd',P.hunger);jauge('bxp',P.lvl>=20?100:P.xp/xpNeed(P.lvl)*100);
  $('jvie').classList.toggle('crit',vie<30);$('jventre').classList.toggle('crit',P.hunger<25);
- /* Au-delà de 999, un compte court (« 1,2k ») : quatre chiffres débordaient du panneau. */
- const court=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+'k':n;
- $('np').textContent=court(P.nut.p);$('nf').textContent=court(P.nut.f);$('nm').textContent=court(P.nut.m);$('nu').textContent=court(P.nut.mu);
  drawMat();
  const oid=objectiveId();$('objt').textContent=OBJ[oid][0];
  if(oid!==objWas){if(objWas!==null&&state==='play'){const o=$('obj');o.classList.remove('neuf');void o.offsetWidth;o.classList.add('neuf');if(OBJ[oid][1])sayApres(OBJ[oid][1])}objWas=oid}
- const mut=canMutate(),cle=canMutate(true);$('mutok').style.display=mut?'flex':'none';$('mutokt').textContent=cle?'Mutation clé possible':'Mutation possible';$('mutok').classList.toggle('cle',cle);
+ const mut=canMutate(),cle=canMutate(true);$('mutok').style.display=mut?'flex':'none';$('mutokt').textContent=cle?'Muter : clé':'Muter';$('mutok').classList.toggle('cle',cle);
  if(mut&&!mutWas&&state==='play')dire(cle?'mutCle':'mutReady',narrPrio);mutWas=mut;
  $('bGrot').classList.toggle('on',P.nearG>=0&&state==='play');
  $('bDash').style.setProperty('--cd',P.dashCd>0?(P.dashCd/dashMax()).toFixed(2):0);

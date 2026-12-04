@@ -945,7 +945,7 @@ banc qui le vérifie (tous dans `tools/`).
   n'efface rien ; une partie neuve ou effacée ne touche pas aux autres. Bancs
   `toto-nouvelle`, `toto-trophees`. Les bancs qui veulent repartir de zéro effacent
   `toto-save` puis cliquent `#bNew` (« Plonger » démarre quand aucune partie n'existe).
-- **Interface** : `updHud`, `renderEvo` (habits en cartes), `onglet`
+- **Interface** : `updHud` (panneau d'état réduit : pictos `i-vie`/`i-ventre`/`i-pousse` nommés par `aria-label`, AUCUN nutriment pendant le jeu, badge « Muter »), `renderEvo` (habits en cartes), `onglet`
   (Mutations, Nutriments, Palmarès), `drawMini`. Bancs `toto-ui`,
   `toto-nutriments`, `toto-habits-grotte`.
 - **La boucle** : `frame` relance `requestAnimationFrame` EN PREMIER (une
