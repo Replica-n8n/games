@@ -930,7 +930,7 @@ const DIG_NIVEAUX = (() => {
     const cellules = []; for (let x = 7; x <= 16; x++) for (let y = 2; y <= 6; y++) for (let z = 18; z <= 25; z++) cellules.push([x, y, z]);
     return {
       id: 'plateau', chaine: 'montreal', nom: 'Rue du Plateau', titre: "C'était une rue du Plateau !", sous: 'Des triplex serrés, des escaliers en fer qui tournent dehors, un dépanneur au coin, des cônes orange. Ta boulangerie tenait le coin d\'en face.',
-      BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.75, azFin: 2.9,
+      BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.75, azFin: 1.95,      // dans l axe de la rue : les deux rangées de façades (de dos avant, vu par Julie)
       parts: ['chaussée', 'trottoirs', 'triplex', 'corniches', 'balcons', 'escaliers', 'dépanneur', 'ruelle', 'érables', 'cônes'], ...neige(10),
       fosse: (x, y, z) => y >= 2 && x >= 6 && x <= 17 && z >= 17 && z <= 26,
       mini: { cellules, pied: [12, 2, 21.67], k: 3 },
@@ -1149,7 +1149,7 @@ const DIG_NIVEAUX = (() => {
     const cellules = []; for (let x = 23; x <= 37; x++) for (let y = 6; y <= 12; y++) for (let z = 9; z <= 20; z++) cellules.push([x, y, z]);
     return {
       id: 'carpates', chaine: 'dracula', nom: 'Carpates', titre: "C'étaient les Carpates, en Transylvanie !", sous: "Des montagnes noires de sapins, une rivière, un village au pied du col, et la calèche qui monte au château. C'est ici que commence le roman de Bram Stoker.",
-      BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.75,
+      BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.75, azFin: 2.36,      // côté village et escalier du château (vu par Julie)
       parts: ['rivière', 'plaine', 'route', 'éperon', 'montagnes', 'cimes', 'sapins', 'village', 'église', 'calèche', 'chevaux', 'arbre mort', 'chauves-souris'], ...TERRE_DRACULA,
       fosse: (x, y, z) => y >= 6 && x >= 22 && x <= 38 && z >= 8 && z <= 21,
       mini: { cellules, pied: [30.33, 6, 15], k: 3 },
@@ -1260,7 +1260,7 @@ const DIG_NIVEAUX = (() => {
     const cellules = []; for (let x = 18; x <= 25; x++) for (let y = 2; y <= 5; y++) for (let z = 22; z <= 29; z++) cellules.push([x, y, z]);
     return {
       id: 'camelot', chaine: 'camelot', nom: 'Château', titre: "C'était le château de Camelot !", sous: "Des remparts blancs, des toits bleus, des fanions, et des douves tout autour. Ta Table ronde était dans la grande salle, au fond de la cour.",
-      BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.7,
+      BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.7, azFin: 3.93,      // côté porte et pont-levis (on le voyait de dos)
       parts: ['douves', 'pont-levis', 'cour', 'remparts', 'créneaux', 'tours', 'toits', 'fanions', 'donjon', 'fenêtres', 'puits', 'pommier', 'mannequin'], ...TERRE_CAMELOT,
       fosse: (x, y, z) => y >= 2 && x >= 17 && x <= 26 && z >= 21 && z <= 30,
       mini: { cellules, pied: [22, 2, 25.75], k: 4 },
@@ -1304,7 +1304,7 @@ const DIG_NIVEAUX = (() => {
     const cellules = []; for (let x = 23; x <= 38; x++) for (let y = 2; y <= 9; y++) for (let z = 30; z <= 43; z++) cellules.push([x, y, z]);
     return {
       id: 'royaume', chaine: 'camelot', nom: 'Royaume', titre: "C'était le royaume de Camelot !", sous: "Le château du roi Arthur, ses champs, son village, les pierres levées, le lac où une main tient une épée, et l'île d'Avalon. Ton château veillait sur tout ça.",
-      BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.75,
+      BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.75, azFin: 2.36,      // côté village et chemins (vu par Julie)
       parts: ['lac', 'Avalon', 'barque', 'Dame du Lac', 'chemins', 'champs', 'prés', 'village', 'forêt', 'pierres levées'], ...TERRE_CAMELOT,
       fosse: (x, y, z) => y >= 2 && x >= 22 && x <= 39 && z >= 29 && z <= 44,
       mini: { cellules, pied: [30.67, 2, 36.67], k: 3 },
@@ -1397,7 +1397,7 @@ const DIG_NIVEAUX = (() => {
     const cellules = []; for (let x = 30; x <= 37; x++) for (let y = 2; y <= 5; y++) for (let z = 20; z <= 27; z++) cellules.push([x, y, z]);
     return {
       id: 'alfama', chaine: 'lisbonne', nom: "Rue de l'Alfama", titre: "C'était une rue de l'Alfama !", sous: "Des maisons étroites de toutes les couleurs, du linge aux fenêtres, et le tram jaune qui passe en grinçant. Ta pâtisserie avait pignon sur rue.",
-      BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.7, azFin: 2.8,
+      BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.7, azFin: 1.95,      // dans l axe de la rue et du tram (de dos avant, vu par Julie)
       parts: ['pavé', 'rails', 'tram', 'maisons', 'toits', 'linge'], ...TERRE_LISBONNE,
       fosse: (x, y, z) => y >= 2 && x >= 29 && x <= 38 && z >= 19 && z <= 28,
       mini: { cellules, pied: [33.75, 2, 22.75], k: 4 },
@@ -1680,7 +1680,7 @@ const DIG_NIVEAUX = (() => {
       boite(11, 16, 2, 3, 9, 12, (x, y) => y === 3 ? 0x8a6a42 : (x === 11 || x === 16) ? 0x6a4a2a : null, 'table');
       const mini = miniDe(prec, 6, [13.5, 4, 10.5], vox);
       return { id: 'archives', chaine: 'uruk', nom: 'Archives', titre: "C'était une salle d'archives !", sous: "Des banquettes chargées de tablettes, des jarres, une table de scribe. On y copiait les grandes histoires, celle de Gilgamesh la première. Ta tablette attendait sur la table.",
-        BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.6, parts: parts(vox), ...T_URUK, fosse: fosseMini(mini), mini, ...RAYONS,
+        BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.6, azFin: 2.36, parts: parts(vox), ...T_URUK, fosse: fosseMini(mini), mini, ...RAYONS,
         intro: ['Elle attendait sur une table', "Ta tablette est toute petite, au fond d'une fosse bien plus grande. Où l'avait-on posée ?"] };
     }
     function remparts(prec) {
@@ -1693,7 +1693,7 @@ const DIG_NIVEAUX = (() => {
       for (const [x0, z0] of [[5, 22], [11, 26], [37, 21], [38, 28], [16, 20]]) boite(x0, x0 + 2, 2, 3, z0, z0 + 2, (x, y, z) => y === 3 ? ARG3 : crue(x, y, z), 'maisons');
       const mini = miniDe(prec, 4, [29.5, 2, 24], vox);
       return { id: 'remparts', chaine: 'uruk', nom: 'Remparts', titre: "C'étaient les remparts d'Uruk !", sous: "« Monte sur les remparts d'Uruk, marche dessus » : c'est ainsi que commence l'épopée. Gilgamesh les aurait bâtis, avec des portes en bois de cèdre rapporté de la forêt de Humbaba.",
-        BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.6, azFin: Math.PI - 0.4, parts: parts(vox), ...T_URUK, fosse: fosseMini(mini), mini, ...RAYONS,
+        BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.6, azFin: 0.6, parts: parts(vox), ...T_URUK, fosse: fosseMini(mini), mini, ...RAYONS,
         intro: ['Elle était à l\'abri de quelque chose', "Ta salle est devenue une maquette au fond de la fosse. Qu'est-ce qui la protégeait ?"] };
     }
     function uruk(prec) {
