@@ -207,7 +207,7 @@ const VERS_DEHORS = [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [1
 function jeter(g) { scene.remove(g); g.traverse((o) => { if (o.material) o.material.dispose(); if (o.geometry && o.geometry !== GEO) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
 function construire(i) {
   if (racine) jeter(racine);
-  iN = i; def = NIV[i]; BX = def.BX; BY = def.BY; BZ = def.BZ;
+  iN = i; def = NIV[i]; BX = def.BX; BY = def.BY; BZ = def.BZ; tDessin = 0;      // le nouveau niveau s'affiche tout de suite, même au ralenti
   M = new Map(); racine = new THREE.Group(); scene.add(racine);
   const fixes = new Set((def.mini ? def.mini.cellules : []).map((c) => cle(...c)));
   /* Le DESSUS du bloc n'est plus une dalle plate percée d'un rectangle (Julie : « trop carré, trop propre ») :
@@ -911,9 +911,30 @@ function montrerDoigt() {
   if (g) doigt.style.translate = g.x + 'px ' + g.y + 'px';
   if (etat !== doigtVu) { doigtVu = etat; doigt.classList.toggle('on', !!g); doigt.classList.toggle('lave', etat === 'lave'); }
 }
-let tPrec = performance.now();
+/* Combien d'images dessiner (Julie, 2026-12-07 : « ma batterie diminue beaucoup ») : avant, 60 par seconde sur tous les écrans,
+   120 sur un écran rapide, même derrière l'accueil qui cache tout. Mesuré par tools/dig-batterie.mjs.
+   - accueil et galerie : rien, la scène est cachée (fond plein) ;
+   - quelque chose bouge (doigt, outil, éclats, chute, dézoom, sortie, caméra qui glisse) : 60 au plus ;
+   - vitrine, scène vivante, fin qui tourne : 30, le mouvement est lent ;
+   - rien ne bouge (carte « Creuser », fouille doigt levé) : 4, au cas où. */
+function cadence() {
+  if (!$('etagere').hidden) return Infinity;
+  const bouge = geste || tourneBtn || dezoom || enRoute || retour || anims.length || coulees.size || glissants.size || secousse > 0 || phase === 'lavage' || phase === 'sortie'
+    || (sortie && sortie < 3) || Math.abs(distVoulue - dist) > 0.01 || E.some((e) => e.vie > 0);
+  if (bouge) return 1000 / 60;
+  if (vitrine || vie || phase === 'vivante' || (phase === 'fin' && !$('fin').hidden)) return 1000 / 30;
+  return 250;
+}
+let tPrec = performance.now(), tDessin = 0, cachee = false;
+const redessiner = () => { tDessin = 0; };      // un écran qui change, un toucher : l'image suit tout de suite
+addEventListener('pointerdown', redessiner, true);
 function image(t) {
   requestAnimationFrame(image);
+  const c = cadence();
+  if (c === Infinity) { tPrec = t; cachee = true; return; }
+  if (cachee) { cachee = false; tDessin = 0; }
+  if (t - tDessin < c - 3) return;      // -3 ms : un écran à 60 Hz ne doit pas sauter une image sur deux
+  tDessin = t;
   const dt = Math.min(0.05, (t - tPrec) / 1000); tPrec = t;
   if (geste && geste.type === 'lave' && phase === 'lavage' && !vitrine) laver(dt); else jet.visible = false;
   if (geste && geste.type === 'creuse' && t - dernierCoup > (outil === 'pioche' ? 200 : 110)) { const h = viser(geste.x, geste.y); if (h) frapper(h, geste.x, geste.y); dernierCoup = t; }
