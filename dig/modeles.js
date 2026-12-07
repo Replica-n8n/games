@@ -1683,15 +1683,19 @@ const DIG_NIVEAUX = (() => {
         BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.6, azFin: 2.36, parts: parts(vox), ...T_URUK, fosse: fosseMini(mini), mini, ...RAYONS,
         intro: ['Elle attendait sur une table', "Ta tablette est toute petite, au fond d'une fosse bien plus grande. Où l'avait-on posée ?"] };
     }
+    /* Un morceau de la muraille nord d'Uruk, avec sa porte : posé au 1/4 DANS la muraille de la ville (Julie : « la porte peut être
+       la porte d'entrée de la ville »). 44 x 32 = 11 x 8 cases pile ; le mur (z 13 à 16) tombe sur la case du mur de la ville,
+       haut de 8 (2 cases, comme lui), merlons de 4 sur 4 aux mêmes cases que les siens ; champs et canal dehors, cour dedans. */
     function remparts(prec) {
-      const BX = 44, BY = 18, BZ = 34, { vox, v } = fab(), boite = boiteDans(v);
-      for (let x = 1; x <= 42; x++) for (let z = 1; z <= 32; z++) v(x, 1, z, z < 11 ? (z === 5 || z === 6 ? 0x3a7aa0 : (x + z) % 4 ? 0x7a9a4a : 0x6a8a3a) : bruit(x, z) > 0.5 ? 0xd8c090 : 0xc8b080, z < 11 ? (z === 5 || z === 6 ? 'canal' : 'champs') : 'cour');
-      boite(2, 41, 2, 10, 13, 16, (x, y) => x >= 19 && x <= 24 && y <= 8 ? null : crue(x, y, 0), 'remparts');
-      for (let x = 2; x <= 41; x += 2) v(x, 11, 13, ARG3, 'remparts');
-      for (const xt of [5, 13, 30, 38]) for (let dx = -2; dx <= 2; dx++) for (let dz = 0; dz <= 2; dz++) if (dx * dx + dz * dz <= 5) for (let y = 2; y <= 12; y++) v(xt + dx, y, 12 - dz, (y === 12 && (dx + dz) % 2) ? ARG3 : crue(xt + dx, y, dz), 'tours');
-      boite(19, 24, 2, 8, 14, 14, (x, y) => y === 8 || x === 19 || x === 24 ? 0x6a3a22 : (x + y) % 2 ? 0x8a4a2a : 0x7a4026, 'portes de cèdre');
-      for (const [x0, z0] of [[5, 22], [11, 26], [37, 21], [38, 28], [16, 20]]) boite(x0, x0 + 2, 2, 3, z0, z0 + 2, (x, y, z) => y === 3 ? ARG3 : crue(x, y, z), 'maisons');
-      const mini = miniDe(prec, 4, [29.5, 2, 24], vox);
+      const BX = 46, BY = 18, BZ = 34, { vox, v } = fab(), boite = boiteDans(v);
+      const voie = (x) => x >= 20 && x <= 25;
+      for (let x = 1; x <= 44; x++) for (let z = 1; z <= 32; z++) v(x, 1, z, z <= 8 ? (z <= 2 ? 0x3a7aa0 : (x + z) % 4 ? 0x7a9a4a : 0x6a8a3a) : voie(x) ? ((x + z) % 2 ? 0xe0cca0 : 0xd4c094) : bruit(x, z) > 0.5 ? 0xd8c090 : 0xc8b080, z <= 8 ? (z <= 2 ? 'canal' : 'champs') : voie(x) ? 'voie' : 'cour');
+      boite(1, 44, 2, 9, 13, 16, (x, y) => voie(x) && y <= 8 ? null : crue(x, y, 0), 'remparts');
+      for (let x = 1; x <= 44; x++) if (Math.floor((x - 1) / 4) % 3 === 1) boite(x, x, 10, 13, 13, 16, ARG3, 'remparts');      // un merlon par case, une case sur trois, comme la muraille de la ville
+      for (const xt of [6, 14, 31, 39]) for (let dx = -2; dx <= 2; dx++) for (let dz = 0; dz <= 2; dz++) if (dx * dx + dz * dz <= 5) for (let y = 2; y <= 13; y++) v(xt + dx, y, 12 - dz, (y === 13 && (dx + dz) % 2) ? ARG3 : crue(xt + dx, y, dz), 'tours');
+      boite(20, 25, 2, 8, 14, 14, (x, y) => y === 8 || x === 20 || x === 25 ? 0x6a3a22 : (x + y) % 2 ? 0x8a4a2a : 0x7a4026, 'portes de cèdre');
+      for (const [x0, z0] of [[5, 22], [11, 26], [37, 21], [38, 28], [14, 19]]) boite(x0, x0 + 2, 2, 3, z0, z0 + 2, (x, y, z) => y === 3 ? ARG3 : crue(x, y, z), 'maisons');
+      const mini = miniDe(prec, 4, [30.5, 2, 24], vox);
       return { id: 'remparts', chaine: 'uruk', nom: 'Remparts', titre: "C'étaient les remparts d'Uruk !", sous: "« Monte sur les remparts d'Uruk, marche dessus » : c'est ainsi que commence l'épopée. Gilgamesh les aurait bâtis, avec des portes en bois de cèdre rapporté de la forêt de Humbaba.",
         BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.6, azFin: 0.6, parts: parts(vox), ...T_URUK, fosse: fosseMini(mini), mini, ...RAYONS,
         intro: ['Elle était à l\'abri de quelque chose', "Ta salle est devenue une maquette au fond de la fosse. Qu'est-ce qui la protégeait ?"] };
@@ -1703,18 +1707,27 @@ const DIG_NIVEAUX = (() => {
         v(x, 1, z, fleuve(x, z) ? (bruit(x, z) > 0.5 ? 0x3a7aa0 : 0x2f6a90) : champ ? ((x >> 2) % 2 ? 0x7a9a4a : 0xc8b050) : bruit(x, z) > 0.5 ? 0xd8c090 : 0xc8b080, fleuve(x, z) ? 'Euphrate' : champ ? 'champs' : 'ville'); }
       for (let x = 2; x <= 57; x += 6) for (let z = 9; z <= 15; z++) if (!fleuve(x, z)) v(x, 1, z, 0x3a7aa0, 'canaux');
       // la ziggourat d'Eanna, et le temple blanc tout en haut
-      for (let k = 0; k < 3; k++) boite(30 + k * 3, 44 - k * 3, 2 + k * 3, 4 + k * 3, 28 + k * 3, 42 - k * 3, (x, y, z) => crue(x, y, z), 'ziggourat');
-      boite(37, 41, 11, 13, 35, 39, (x, y, z) => y === 13 ? 0xd8d0c0 : 0xf0ece0, 'temple blanc');
-      for (let y = 2; y <= 10; y++) v(37, y, 27 - Math.floor((y - 2) / 3), ARG3, 'ziggourat');
+      // trois étages centrés (x 30 à 44, z 28 à 42), le dernier assez large pour porter le temple (Julie : « la ziggourat est cassée »)
+      // la terrasse d'Anu : pas une tour à étages comme à Babylone, une seule haute terrasse aux murs à peine penchés,
+      // rayés de niches (le décor des façades d'Uruk), avec un grand dessus plat où le temple blanc a de la place autour de lui
+      for (let y = 2; y <= 10; y++) { const r = y <= 5 ? 0 : y <= 8 ? 1 : 2, x0 = 30 + r, x1 = 44 - r, z0 = 28 + r, z1 = 42 - r;
+        boite(x0, x1, y, y, z0, z1, (x, yy, z) => y === 10 ? (x === x0 || x === x1 || z === z0 || z === z1 ? ARG3 : (x + z) % 2 ? 0xd8c8a0 : 0xd0bc94)
+          : ((x === x0 || x === x1) ? z : x) % 3 === 0 ? 0x8a6040 : crue(x, y, z), 'ziggourat'); }
+      // le grand escalier, de la voie jusqu'au dernier étage, face à l'Euphrate et à la porte nord (Julie)
+      for (let s = 0; s <= 8; s++) boite(36, 38, 2, 2 + s, 24 + s, 24 + s, (x, y) => x === 37 ? ARG3 : ARG2, 'ziggourat');
+      for (let z = 22; z <= 23; z++) for (let x = 36; x <= 38; x++) v(x, 1, z, (x + z) % 2 ? 0xe0cca0 : 0xd4c094, 'voie');      // la voie, de la porte à l'escalier
+      // le temple blanc, posé au milieu du dernier étage : murs blanchis à niches, une porte face à l'escalier
+      boite(35, 39, 11, 13, 33, 37, (x, y, z) => y === 13 ? ((x + z) % 2 ? 0xe8e2d4 : 0xd8d0c0) : x === 37 && z === 33 && y <= 12 ? 0x4a3020 : (x + z) % 2 ? 0xf0ece0 : 0xd8d2c4, 'temple blanc');
       // les remparts en anneau, les maisons, les palmeraies, et la forêt des cèdres au loin
       for (let x = 4; x <= 55; x++) for (const z of [17, 48]) { v(x, 2, z, CRUE[x % 3], 'remparts'); v(x, 3, z, CRUE[(x + 1) % 3], 'remparts'); if (x % 3 === 0) v(x, 4, z, ARG3, 'remparts'); }
       for (let z = 17; z <= 48; z++) for (const x of [4, 55]) { v(x, 2, z, CRUE[z % 3], 'remparts'); v(x, 3, z, CRUE[(z + 1) % 3], 'remparts'); if (z % 3 === 0) v(x, 4, z, ARG3, 'remparts'); }
-      for (let x = 7; x <= 52; x += 3) for (let z = 20; z <= 45; z += 3) { if ((x >= 28 && x <= 46 && z >= 26 && z <= 44) || (x >= 8 && x <= 24 && z >= 19 && z <= 31) || bruit(x, z) > 0.7) continue; boite(x, x + 1, 2, 2 + (bruit(x, z + 3) > 0.7 ? 1 : 0), z, z + 1, (a, y, b) => y > 2 ? ARG3 : crue(a, y, b), 'maisons'); }
+      for (let x = 7; x <= 52; x += 3) for (let z = 20; z <= 45; z += 3) { if ((x >= 28 && x <= 46 && z >= 26) || (x >= 33 && x <= 39 && z >= 19) || (x >= 31 && x <= 43 && z <= 22) || (x >= 46 && z >= 39) || bruit(x, z) > 0.7) continue; boite(x, x + 1, 2, 2 + (bruit(x, z + 3) > 0.7 ? 1 : 0), z, z + 1, (a, y, b) => y > 2 ? ARG3 : crue(a, y, b), 'maisons'); }
       for (let x = 3; x <= 57; x += 4) for (const z of [10, 13]) { if (fleuve(x, z) || bruit(x, z) > 0.6) continue; v(x, 2, z, 0x7a5a36, 'palmiers'); v(x, 3, z, 0x7a5a36, 'palmiers'); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]) v(x + a, 4, z + b, 0x3f7a3a, 'palmiers'); }
-      for (let x = 48; x <= 57; x += 2) for (let z = 41; z <= 47; z += 2) if (bruit(x, z) < 0.7 && (x < 54 || z < 47)) { v(x, 2, z, 0x5a4030, 'cèdres'); v(x, 3, z, 0x1f4a2e, 'cèdres'); v(x, 4, z, 0x2a5a3a, 'cèdres'); v(x, 5, z, 0x1f4a2e, 'cèdres'); }
-      const mini = miniDe(prec, 3, [16, 2, 25], vox);
+      for (let x = 48; x <= 53; x++) for (let z = 41; z <= 46; z++) if ((x + z) % 2 === 0 && bruit(x, z) < 0.75)      // le bois sacré, à l'abri du rempart (une partie dépassait dehors, vu par Julie)
+        { v(x, 2, z, 0x5a4030, 'cèdres'); v(x, 3, z, 0x1f4a2e, 'cèdres'); v(x, 4, z, 0x2a5a3a, 'cèdres'); v(x, 5, z, 0x1f4a2e, 'cèdres'); }
+      const mini = miniDe(prec, 4, [37.5, 1.75, 18], vox);      // la porte nord : son mur sur la case z 17 de la muraille (cases x 32 à 42), sa porte face à l'escalier
       return { id: 'uruk', chaine: 'uruk', nom: 'Uruk', titre: "C'était Uruk, la ville de Gilgamesh !", sous: "Une des toutes premières villes du monde, au bord de l'Euphrate : des champs et des canaux, des palmeraies, et la ziggourat d'Eanna avec son temple blanc. Tes remparts l'entouraient.",
-        BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.75, parts: parts(vox), ...T_URUK, fosse: fosseMini(mini), mini, ...RAYONS,
+        BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.75, azFin: 2.55, parts: parts(vox), ...T_URUK, fosse: fosseMini(mini), mini, ...RAYONS,
         intro: ['Ils entouraient une ville', "Tes remparts ne sont plus qu'un trait au fond de la fosse. Quelle ville protégeaient-ils ?"],
         fin: { plonge: 'La ville, les remparts, les archives…', depart: 'Tout est parti de cette tablette.', vivant: "Uruk, il y a cinq mille ans." }, vivant: { ciel: 'soir', lumieres: (e) => e.part === 'maisons', neons: (e) => e.part === 'temple blanc' } };
     }
