@@ -1479,7 +1479,7 @@ const DIG_NIVEAUX = (() => {
     // la trouvaille précédente, posée en petit : ses cases réservées, et la place libérée dans la nouvelle
     const miniDe = (prec, k, pied, vox) => {
       let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const e of prec.vox.values()) { a = [Math.min(a[0], e.x), Math.min(a[1], e.y), Math.min(a[2], e.z)]; b = [Math.max(b[0], e.x + 1), Math.max(b[1], e.y + 1), Math.max(b[2], e.z + 1)]; }
-      const o = pied.map((p, i) => p - prec.base[i] / k), lo = a.map((q, i) => Math.floor(o[i] + q / k)), hi = b.map((q, i) => Math.ceil(o[i] + q / k) - 1), cellules = [];
+      const o = pied.map((p, i) => p - prec.base[i] / k), lo = a.map((q, i) => Math.floor(o[i] + q / k + 1e-6)), hi = b.map((q, i) => Math.ceil(o[i] + q / k - 1e-6) - 1), cellules = [];
       for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { cellules.push([x, y, z]); vox.delete(cle(x, y, z)); }
       return { cellules, pied, k, lo, hi };
     };
@@ -1502,12 +1502,12 @@ const DIG_NIVEAUX = (() => {
         intro: ["Une coiffe d'or", "Un éventail d'or, en trois pointes, dépasse de la terre noire. Qu'est-ce que c'est ?"] };
     }
     function lac(prec) {
-      const BX = 30, BY = 14, BZ = 30, C = 14.5, { vox, v } = fab(), boite = boiteDans(v);
-      const haut = (x, z) => { if (x < 1 || x > 28 || z < 1 || z > 28) return 0; const r = Math.hypot(x - C, z - C); return r < 9.5 ? 0 : Math.min(5, Math.round((r - 9.5) * 0.9) + 1); };
-      for (let x = 1; x <= 28; x++) for (let z = 1; z <= 28; z++) { const h = haut(x, z);
+      const BX = 29, BY = 14, BZ = 29, C = 14, { vox, v } = fab(), boite = boiteDans(v);      // 27 cases utiles : 9 cases pile dans la vallée
+      const haut = (x, z) => { if (x < 1 || x > 27 || z < 1 || z > 27) return 0; const r = Math.hypot(x - C, z - C); return r < 9.5 ? 0 : Math.min(3, Math.round((r - 9.5) * 0.9) + 1); };      // la rive s'arrête à 3, plate jusqu'au bord : dans la vallée, elle affleure le pré
+      for (let x = 1; x <= 27; x++) for (let z = 1; z <= 27; z++) { const h = haut(x, z);
         if (!h) { v(x, 1, z, bruit(x, z) > 0.5 ? EAU : EAU2, 'lac'); continue; }
         for (let y = 1; y <= h; y++) if (y === h || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => haut(x + a, z + b) < y)) v(x, y, z, y === h ? (bruit(x, z) > 0.5 ? HERBE : HERBE2) : 0x7a5a3a, 'rives'); }
-      for (let x = 1; x <= 28; x++) for (let z = 1; z <= 28; z++) { const r = Math.hypot(x - C, z - C); if (r > 9 && r < 10.5 && bruit(x * 3, z) < 0.3) v(x, 2, z, 0x7a9a4a, 'roseaux'); }
+      for (let x = 1; x <= 27; x++) for (let z = 1; z <= 27; z++) { const r = Math.hypot(x - C, z - C); if (r > 9 && r < 10.5 && bruit(x * 3, z) < 0.3) v(x, 2, z, 0x7a9a4a, 'roseaux'); }
       // les huttes rondes au toit de paille, et les feux de la cérémonie
       for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.6, x0 = Math.round(C + Math.cos(a) * 12.5), z0 = Math.round(C + Math.sin(a) * 12.5), y0 = haut(x0, z0) + 1;
         for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { if (dx && dz) continue; v(x0 + dx, y0, z0 + dz, BOIS, 'huttes'); v(x0 + dx, y0 + 1, z0 + dz, PAILLE, 'huttes'); } v(x0, y0 + 2, z0, PAILLE, 'huttes'); }
@@ -1517,29 +1517,49 @@ const DIG_NIVEAUX = (() => {
         BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.75, parts: parts(vox), ...T_ELDO, fosse: fosseMini(mini), mini, ...RAYONS,
         intro: ['Il flottait sur quelque chose', "Ton radeau est tout petit, au fond d'une fosse bien plus grande. Il est posé sur de l'eau. Où était-il ?"] };
     }
+    /* La cité d'or est cachée dans les montagnes. La vallée (sa maquette, au sud-ouest) se raccorde sans bord :
+       autour d'elle, le terrain prend la hauteur du bord de la vallée (divisée par 3), puis rejoint peu à peu le relief de la cité.
+       Le chemin de la vallée sort par le nord et devient la chaussée d'or qui monte jusqu'à la porte de la ville. */
     function citeOr(prec) {
       const BX = 56, BY = 22, BZ = 50, { vox, v } = fab(), boite = boiteDans(v);
-      const lacP = (x, z) => ((x - 14) / 11) ** 2 + ((z - 32) / 14) ** 2 <= 1;
-      for (let x = 1; x <= 54; x++) for (let z = 1; z <= 48; z++) v(x, 1, z, lacP(x, z) ? (bruit(x, z) > 0.5 ? EAU : EAU2) : z > 44 || x < 3 ? 0x2f6a34 : bruit(x, z) > 0.5 ? 0x3f7a3a : 0x4f8a44, lacP(x, z) ? 'lac Parime' : 'jungle');
-      // la grande pyramide d'or, et la ville aux toits d'or tout autour
-      for (let k = 0; k < 4; k++) boite(30 + k * 2, 46 - k * 2, 2 + k * 2, 3 + k * 2, 22 + k * 2, 38 - k * 2, (x, y, z) => (y % 2) ? OR : OR2, 'pyramide');
-      boite(37, 39, 10, 12, 29, 31, OR3, 'pyramide'); v(38, 13, 30, 0xfff0b0, 'pyramide');      // le temple du sommet posé sur le dernier gradin (il flottait)
-      for (let x = 27; x <= 52; x += 3) for (let z = 17; z <= 44; z += 3) { if (x >= 29 && x <= 47 && z >= 21 && z <= 39) continue; if (bruit(x, z) > 0.7) continue;
-        boite(x, x + 1, 2, 3, z, z + 1, 0xe8dcc0, 'maisons'); boite(x, x + 1, 4, 4, z, z + 1, bruit(x + 1, z) > 0.3 ? OR : OR3, 'toits d\'or'); }
-      // un mur d'or, la chaussée vers le lac, des arbres de la jungle
-      for (let x = 25; x <= 53; x++) for (const z of [15, 46]) { v(x, 2, z, OR2, 'murailles'); if (x % 2) v(x, 3, z, OR, 'murailles'); }
-      for (let z = 15; z <= 46; z++) for (const x of [25, 53]) { v(x, 2, z, OR2, 'murailles'); if (z % 2) v(x, 3, z, OR, 'murailles'); }
-      for (let x = 22; x <= 25; x++) for (let z = 29; z <= 31; z++) v(x, 1, z, OR3, 'chaussée');
-      for (let x = 2; x <= 53; x += 3) for (let z = 2; z <= 47; z += 3) { if (lacP(x, z) || (x >= 24 && z >= 14) || (x >= 30 && z <= 14 && x <= 48) || bruit(x, z) > 0.55) continue; v(x, 2, z, BOIS, 'jungle'); boite(x - 1, x + 1, 3, 4, z - 1, z + 1, (a, y, b) => (a + b + y) % 2 ? 0x2f6a34 : 0x3f8a3a, 'jungle'); }
-      const mini = miniDe(prec, 3, [40, 2, 7], vox);
-      return { id: 'citeor', chaine: 'eldorado', nom: "Cité d'or", titre: "C'était l'Eldorado, la cité d'or !", sous: "Celle de la légende, que les explorateurs ont cherchée pendant trois siècles : une pyramide d'or, des toits d'or, au bord du lac Parime. Personne ne l'a jamais trouvée… jusqu'à toi.",
+      const O = [17 / 3, 4 / 3, 110 / 3], X0 = 6, X1 = 20, Z0 = 37, Z1 = 48;      // la maquette couvre x 6 à 19, z 37 à 47 ; son pré (haut 2) affleure le sol
+      const murs = (x, z) => x >= 24 && x <= 52 && z >= 4 && z <= 30;
+      const propre = (x, z) => { let m = Math.round(5 * lisse((14 - x) / 9));                          // les montagnes à l'ouest
+        if (x >= 18) m = Math.max(m, Math.round(4 * lisse((z - 33) / 10)));                              // au sud, la crête prolonge celle de la vallée
+        if (z <= 2 || x >= 54) m = Math.max(m, 1);
+        return m > 0 ? m + (bruit(x >> 1, z >> 1) > 0.6 ? 1 : 0) : 0; };
+      const hc = (x, z) => { if (x < 1 || x > 54 || z < 1 || z > 48) return -1; if (x >= X0 && x < X1 && z >= Z0 && z < Z1) return 0;
+        const px = Math.min(X1, Math.max(X0, x + 0.5)), pz = Math.min(Z1, Math.max(Z0, z + 0.5)), d = Math.hypot(x + 0.5 - px, z + 0.5 - pz);
+        const vx = Math.min(42, Math.max(1, Math.floor((px - O[0]) * 3))), vz = Math.min(33, Math.max(1, Math.floor((pz - O[2]) * 3)));
+        const w = lisse(d / 7); return Math.round(hVallee(vx, vz) / 3 * (1 - w) + propre(x, z) * w); };
+      const chaussee = (x, z) => (x === 13 && z >= 33 && z <= 36) || (z === 33 && x >= 13 && x <= 38) || (x === 38 && z >= 31 && z <= 32) || (x === 38 && z >= 27 && z <= 29);
+      solide(v, BX, BY, BZ, (x, y, z) => { const h = hc(x, z); return h >= 0 && y <= 1 + h; },
+        (x, y, z) => { const h = hc(x, z); if (y < 1 + h) return 0x7a5a3a; if (h) return bruit(x, z) > 0.4 ? 0x2f6a34 : 0x3f7a3a; if (chaussee(x, z)) return OR3; if (murs(x, z)) return (x + z) % 2 ? 0xd8c8a0 : 0xccbc94; return bruit(x, z) > 0.5 ? HERBE : HERBE2; },
+        (x, y, z) => { const h = hc(x, z); return h ? 'montagnes' : chaussee(x, z) ? 'chaussée' : murs(x, z) ? 'pavés' : 'jungle'; });
+      // la grande pyramide d'or au milieu de la ville, et les maisons aux toits d'or tout autour
+      for (let k = 0; k < 4; k++) boite(30 + k * 2, 46 - k * 2, 2 + k * 2, 3 + k * 2, 10 + k * 2, 26 - k * 2, (x, y, z) => (y % 2) ? OR : OR2, 'pyramide');
+      boite(37, 39, 10, 12, 17, 19, OR3, 'pyramide'); v(38, 13, 18, 0xfff0b0, 'pyramide');      // le temple du sommet posé sur le dernier gradin
+      for (let x = 27; x <= 50; x += 3) for (let z = 6; z <= 28; z += 3) { if (x >= 28 && x <= 47 && z >= 8 && z <= 27) continue; if (x >= 36 && x <= 39) continue; if (bruit(x, z) > 0.8) continue;
+        boite(x, x + 1, 2, 3, z, z + 1, 0xe8dcc0, 'maisons'); boite(x, x + 1, 4, 4, z, z + 1, bruit(x + 1, z) > 0.3 ? OR : OR3, "toits d'or"); }
+      // le mur d'or, ouvert au sud sur la chaussée
+      for (let x = 24; x <= 52; x++) for (const z of [4, 30]) { if (z === 30 && x >= 37 && x <= 39) continue; v(x, 2, z, OR2, 'murailles'); if (x % 2) v(x, 3, z, OR, 'murailles'); }
+      for (let z = 4; z <= 30; z++) for (const x of [24, 52]) { v(x, 2, z, OR2, 'murailles'); if (z % 2) v(x, 3, z, OR, 'murailles'); }
+      for (const x of [36, 40]) { v(x, 2, 30, OR2, 'murailles'); v(x, 3, 30, OR2, 'murailles'); v(x, 4, 30, OR, 'murailles'); }
+      // la forêt sur les montagnes, quelques arbres dans le pré : petits, pour ne pas écraser la vallée (Julie la voit à la même échelle)
+      for (let x = 2; x <= 53; x += 2) for (let z = 2; z <= 47; z += 2) { const h = hc(x, z), r = bruit(x * 3, z);
+        if (murs(x, z) || (x >= 22 && x <= 54 && z >= 2 && z <= 32) || chaussee(x, z) || chaussee(x + 1, z) || chaussee(x - 1, z) || chaussee(x, z + 1) || chaussee(x, z - 1)) continue;
+        if (x >= X0 - 3 && x < X1 + 3 && z >= Z0 - 3) continue;
+        if (h ? r > 0.5 : r > 0.12) continue;
+        const y = 2 + h; v(x, y, z, BOIS, 'jungle'); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]) v(x + a, y + 1, z + b, (x + z + a) % 2 ? 0x2f6a34 : 0x3f8a3a, 'jungle'); v(x, y + 2, z, 0x3f8a3a, 'jungle'); }
+      const mini = miniDe(prec, 3, [O[0] + 22 / 3, O[1] + 1 / 3, O[2] + 6], vox);
+      return { id: 'citeor', chaine: 'eldorado', nom: "Cité d'or", titre: "C'était l'Eldorado, la cité d'or !", sous: "Celle de la légende, que les explorateurs ont cherchée pendant trois siècles : une pyramide d'or et des toits d'or, cachés dans les montagnes, au bout du chemin de la vallée. Personne ne l'a jamais trouvée… jusqu'à toi.",
         BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.75, parts: parts(vox), ...T_ELDO, fosse: fosseMini(mini), mini, ...RAYONS,
         intro: ['Elle menait plus loin', "Ta vallée n'est plus qu'une maquette au fond de la fosse. Où menait le chemin ?"],
         fin: { plonge: 'La cité, la vallée, le lac…', depart: 'Tout est parti de ce radeau.', vivant: "L'Eldorado, au soleil couchant." }, vivant: { ciel: 'soir', neons: (e) => e.part === 'pyramide' && e.y >= 10, lumieres: (e) => e.part === 'maisons' } };
     }
 
     /* =========================== BABYLONE =========================== */
-    const BLEU = 0x1f4fa0, BLEU2 = 0x2a62b8, BLEU3 = 0x173c80, JAUNE = 0xe8b830, JAUNE2 = 0xc89820, BRIQ = 0xc8a070, BRIQ2 = 0xb89060, PALME = 0x3f7a3a;
+    const SOLB = 0xd8c090, SOLB2 = 0xc8b080, BLEU = 0x1f4fa0, BLEU2 = 0x2a62b8, BLEU3 = 0x173c80, JAUNE = 0xe8b830, JAUNE2 = 0xc89820, BRIQ = 0xc8a070, BRIQ2 = 0xb89060, PALME = 0x3f7a3a;
     const T_BABY = { couches: (yy) => yy <= 4 ? 'argile' : yy <= 9 ? 'limon' : 'sable', caillou: 'bitume', surface: 'desert' };      // le limon de l'Euphrate, et le bitume dont on jointait les briques
     const emaille = (x, y) => (x + y * 3) % 7 === 0 ? BLEU3 : (x + y) % 2 ? BLEU : BLEU2;
     function lion() {
@@ -1552,31 +1572,49 @@ const DIG_NIVEAUX = (() => {
         fosse: (x, y, z) => (y >= 11 && x >= 7 && x <= 11 && z >= 1 && z <= 5), piocheR: 2.0, pinceauR: 1.6, jetR: 2.6,
         intro: ['Du bleu, sous le sable', "Une rangée de briques d'un bleu profond, bordée d'or, dépasse au fond de la fosse. Qu'est-ce que c'est ?"] };
     }
+    /* La porte d'Ishtar : posée au 1/4 dans le mur nord du palais. Sol de 32 x 12 (8 x 3 cases), voie de 8 de large (2 cases),
+       mur z 5 à 8 (1 case) haut jusqu'à 13 : son sommet affleure celui du mur de la ville. */
     function porte(prec) {
-      const BX = 34, BY = 22, BZ = 16, { vox, v } = fab(), boite = boiteDans(v);
-      for (let x = 1; x <= 32; x++) for (let z = 1; z <= 14; z++) v(x, 1, z, x >= 14 && x <= 19 ? ((x + z) % 2 ? 0xd8c8a8 : 0xc8b898) : bruit(x, z) > 0.5 ? BRIQ : BRIQ2, x >= 14 && x <= 19 ? 'voie sacrée' : 'sol');
+      const BX = 34, BY = 22, BZ = 14, { vox, v } = fab(), boite = boiteDans(v);
+      for (let x = 1; x <= 32; x++) for (let z = 1; z <= 12; z++) v(x, 1, z, x >= 13 && x <= 20 ? ((x + z) % 2 ? 0xd8c8a8 : 0xc8b898) : bruit(x, z) > 0.5 ? SOLB : SOLB2, x >= 13 && x <= 20 ? 'voie sacrée' : 'sol');
       const deco = (x, y) => (y === 5 || y === 9 || y === 13) && x % 3 === 0 ? JAUNE : emaille(x, y);
-      boite(2, 31, 2, 11, 7, 10, (x, y) => x >= 14 && x <= 19 && y <= 9 ? (y === 9 || (y === 8 && (x === 14 || x === 19)) ? JAUNE : null) : deco(x, y), 'murs');
-      for (const x0 of [9, 20]) boite(x0, x0 + 4, 2, 16, 6, 11, (x, y) => deco(x, y), 'tours');
-      for (let x = 2; x <= 31; x++) { const h = x >= 9 && x <= 13 || x >= 20 && x <= 24 ? 17 : 12; if (x % 2 === 0) { v(x, h, 7, 0xf2efe6, 'créneaux'); v(x, h + 1, 7, BLEU2, 'créneaux'); } }
+      boite(2, 31, 2, 13, 5, 8, (x, y) => x >= 13 && x <= 20 && y <= 9 ? (y === 9 || (y === 8 && (x === 13 || x === 20)) ? JAUNE : null) : deco(x, y), 'murs');
+      for (const x0 of [8, 21]) boite(x0, x0 + 4, 2, 18, 4, 9, (x, y) => deco(x, y), 'tours');
+      for (let x = 2; x <= 31; x++) { const h = x >= 8 && x <= 12 || x >= 21 && x <= 25 ? 19 : 14; if (x % 2 === 0) { v(x, h, 5, 0xf2efe6, 'créneaux'); v(x, h + 1, 5, BLEU2, 'créneaux'); } }
       const mini = miniDe(prec, 4, [16.5, 2, 3], vox);
       return { id: 'ishtar', chaine: 'babylone', nom: "Porte d'Ishtar", titre: "C'était la porte d'Ishtar !", sous: "L'entrée nord de Babylone, toute de briques bleues, couverte de taureaux et de dragons d'or. Ton lion gardait la voie sacrée qui y menait.",
         BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.45, azFin: Math.PI + 0.4, parts: parts(vox), ...T_BABY, fosse: fosseMini(mini), mini, ...RAYONS,
         intro: ['Il bordait un chemin', "Ton lion est tout petit, au fond d'une fosse bien plus grande. Où menait sa voie ?"] };
     }
+    /* Le palais, juste derrière la porte (sa maquette au 1/4 est DANS le mur nord de la ville, x 19 à 26),
+       à l'ouest de la voie sacrée ; les jardins suspendus dans son coin nord-est, au bord de la voie (là où les cherchait Koldewey).
+       36 x 33 cases utiles : 12 x 11 cases pile dans Babylone. */
     function jardins(prec) {
-      const BX = 40, BY = 24, BZ = 34, { vox, v } = fab(), boite = boiteDans(v);
-      for (let x = 1; x <= 38; x++) for (let z = 1; z <= 32; z++) v(x, 1, z, bruit(x, z) > 0.5 ? BRIQ : BRIQ2, 'sol');
-      for (let k = 0; k < 4; k++) { const x0 = 6 + k * 3, x1 = 33 - k * 3, z0 = 10 + k * 3, z1 = 31 - k * 3, y0 = 2 + k * 4, y1 = y0 + 3;
-        boite(x0, x1, y0, y1, z0, z1, (x, y, z) => { const bord = x === x0 || x === x1 || z === z0 || z === z1; if (!bord && y < y1) return null; if (bord && y < y1 && y > y0 && (x + z) % 4 === 0 && z === z0) return 0x3a2a20; return y === y1 ? (bruit(x, z) > 0.4 ? 0x5f9a4a : 0x4f8a3a) : (x + y) % 5 ? BRIQ : BRIQ2; }, 'terrasses');
-        for (let x = x0; x <= x1; x++) if (bruit(x, k) > 0.55) for (let y = y1 - 1; y >= y1 - 2 - Math.floor(bruit(x + 9, k) * 2); y--) v(x, y, z0 - 1, 0x3f8a3a, 'lianes');
-        for (let x = x0 + 1; x < x1; x += 3) for (let z = z0 + 1; z < z1; z += 3) { if (bruit(x + k, z) > 0.45) continue; const palme = bruit(x, z + k) > 0.5; v(x, y1 + 1, z, palme ? 0x7a5a36 : 0x2f6a34, 'arbres'); v(x, y1 + 2, z, palme ? 0x7a5a36 : 0x2f6a34, 'arbres');
-          if (palme) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]) v(x + a, y1 + 3, z + b, PALME, 'arbres'); else v(x, y1 + 3, z, 0x2f6a34, 'arbres'); }
-        for (let x = x0 + 2; x < x1; x += 5) if (bruit(x, 5 + k) > 0.4) v(x, y1 + 1, z0 + 1, [0xd8433a, 0xf2c744, 0xb08af0][x % 3], 'fleurs'); }
-      // la cascade, tombée d'en haut sur un côté
-      for (let y = 2; y <= 17; y++) { const x = 19 + (y % 2); v(x, y, 9 + Math.floor((y - 2) / 4) * 3 - 1, y % 3 ? 0x6ab8e0 : 0xbfe6f2, 'cascade'); }
-      const mini = miniDe(prec, 4, [20, 2, 3.5], vox);
-      return { id: 'jardins', chaine: 'babylone', nom: 'Jardins suspendus', titre: "C'étaient les jardins suspendus !", sous: "Des terrasses de briques couvertes d'arbres et de fleurs, arrosées jour et nuit par l'eau qu'on montait du fleuve. Une des sept merveilles du monde, et personne ne sait où ils étaient vraiment.",
+      const BX = 38, BY = 24, BZ = 35, { vox, v } = fab(), boite = boiteDans(v);
+      const voie = (x) => x === 22 || x === 23, palais = (x, z) => x >= 2 && x <= 20 && z >= 6 && z <= 31;
+      for (let x = 1; x <= 36; x++) for (let z = 1; z <= 33; z++) v(x, 1, z, voie(x) ? ((x + z) % 2 ? 0xd8c8a8 : 0xc8b898) : palais(x, z) ? ((x + z) % 2 ? 0xe8dcc0 : 0xdcd0b4) : bruit(x, z) > 0.5 ? SOLB : SOLB2, voie(x) ? 'voie sacrée' : palais(x, z) ? 'cours' : 'ville');
+      // le mur de la ville, où s'ouvre la porte
+      for (let x = 1; x <= 36; x++) { boite(x, x, 2, 4, 4, 4, BRIQ2, 'murailles'); if (x % 2) v(x, 5, 4, BRIQ, 'murailles'); }
+      // le palais : ses murs, ses cours, la salle du trône aux briques bleues
+      const mur = (x, y) => (x + y) % 3 ? BRIQ : BRIQ2;
+      for (let x = 2; x <= 20; x++) for (const z of [6, 31]) boite(x, x, 2, 4, z, z, mur, 'palais');
+      for (let z = 6; z <= 31; z++) for (const x of [2, 20]) if (!(x === 20 && (z === 24 || z === 25))) boite(x, x, 2, 4, z, z, mur, 'palais');
+      for (let z = 6; z <= 31; z++) if (z !== 12 && z !== 25) boite(7, 7, 2, 3, z, z, mur, 'palais');
+      for (let x = 7; x <= 20; x++) if (x !== 13 && x !== 14) boite(x, x, 2, 3, 19, 19, mur, 'palais');
+      boite(9, 18, 2, 5, 31, 31, (x, y) => y === 5 ? JAUNE : emaille(x, y), 'salle du trône');
+      // les jardins suspendus : trois terrasses plantées, des lianes, une cascade
+      for (let k = 0; k < 3; k++) { const x0 = 8 + k * 2, x1 = 18 - k * 2, z0 = 8 + k * 2, z1 = 18 - k * 2, y0 = 2 + k * 3, y1 = y0 + 2;
+        boite(x0, x1, y0, y1, z0, z1, (x, y, z) => { const bord = x === x0 || x === x1 || z === z0 || z === z1; if (!bord && y < y1) return null; if (bord && y < y1 && y > y0 && (x + z) % 4 === 0 && x === x1) return 0x3a2a20; return y === y1 ? (bruit(x, z) > 0.4 ? 0x5f9a4a : 0x4f8a3a) : (x + y) % 5 ? BRIQ : BRIQ2; }, 'terrasses');
+        for (let z = z0; z <= z1; z++) if (bruit(k, z) > 0.55) for (let y = y1 - 1; y >= y1 - 2; y--) v(x1 + 1, y, z, 0x3f8a3a, 'lianes');
+        for (let x = x0 + 1; x < x1; x += 2) for (let z = z0 + 1; z < z1; z += 2) { if (bruit(x + k, z) > 0.5) continue; const palme = bruit(x, z + k) > 0.5; v(x, y1 + 1, z, palme ? 0x7a5a36 : 0x2f6a34, 'arbres');
+          if (palme) { v(x, y1 + 2, z, 0x7a5a36, 'arbres'); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]) v(x + a, y1 + 3, z + b, PALME, 'arbres'); } else v(x, y1 + 2, z, 0x2f6a34, 'arbres'); }
+        for (let z = z0 + 1; z < z1; z += 3) if (bruit(5 + k, z) > 0.4) v(x0 + 1, y1 + 1, z, [0xd8433a, 0xf2c744, 0xb08af0][z % 3], 'fleurs'); }
+      for (let y = 2; y <= 10; y++) { const k = Math.min(2, Math.floor((y - 2) / 3)); v(19 - k * 2, y, 13 + (y % 2), y % 3 ? 0x6ab8e0 : 0xbfe6f2, 'cascade'); }
+      // les maisons de l'autre côté de la voie, quelques palmiers devant le mur
+      for (let x = 26; x <= 34; x += 3) for (let z = 7; z <= 31; z += 3) { if (bruit(x, z) > 0.75) continue; boite(x, x + 1, 2, 2 + (bruit(x + 2, z) > 0.6 ? 1 : 0), z, z + 1, (a, y, b) => (a + b) % 2 ? 0xe8dcc0 : 0xd8ccb0, 'maisons'); }
+      for (const x of [4, 11, 16, 30, 34]) { v(x, 2, 2, 0x7a5a36, 'palmiers'); v(x, 3, 2, 0x7a5a36, 'palmiers'); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]) v(x + a, 4, 2 + b, PALME, 'palmiers'); }
+      const mini = miniDe(prec, 4, [23, 1.75, 4.5], vox);      // le sol de la porte affleure la rue, son mur prolonge celui de la ville, sa voie tombe sur la voie
+      return { id: 'jardins', chaine: 'babylone', nom: 'Palais et jardins', titre: "C'était le palais, et ses jardins suspendus !", sous: "Juste derrière la porte, le long de la voie sacrée : le palais du roi, ses cours, sa salle du trône aux briques bleues. Dans un coin, les jardins suspendus, une des sept merveilles du monde.",
         BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.55, azFin: Math.PI - 0.5, parts: parts(vox), ...T_BABY, fosse: fosseMini(mini), mini, ...RAYONS,
         intro: ['Elle gardait quelque chose', "Ta porte est devenue une maquette au fond de la fosse. Qu'y avait-il derrière ?"] };
     }
@@ -1586,19 +1624,20 @@ const DIG_NIVEAUX = (() => {
       for (let x = 1; x <= 58; x++) for (let z = 1; z <= 50; z++) v(x, 1, z, fleuve(x, z) ? (bruit(x, z) > 0.5 ? 0x3a7aa0 : 0x2f6a90) : bruit(x, z) > 0.5 ? 0xd8c090 : 0xc8b080, fleuve(x, z) ? 'Euphrate' : 'ville');
       // la ziggourat aux sept étages : la tour de Babel
       for (let k = 0; k < 7; k++) boite(40 + k, 52 - k, 2 + k * 2, 3 + k * 2, 30 + k, 42 - k, k === 6 ? BLEU2 : (k % 2 ? BRIQ : BRIQ2), 'ziggourat');
-      for (let y = 2; y <= 13; y++) { v(46, y, 29 - Math.floor((y - 2) / 2) + 0, 0xe8dcc0, 'ziggourat'); }
+      for (let s2 = 0; s2 < 12; s2++) boite(45, 47, 2, 2 + s2, 24 + s2, 24 + s2, 0xe8dcc0, 'escalier');      // le grand escalier monte vers la face nord, jusqu'au 6e étage
+      for (let z = 13; z <= 23; z++) v(46, 1, z, z % 2 ? 0xd8c8a8 : 0xc8b898, 'voie sacrée');      // la voie sacrée, du palais à la tour
       // les murailles doubles, les maisons, les palmeraies
-      for (let x = 3; x <= 56; x++) for (const z of [3, 48]) if (!fleuve(x, z)) { v(x, 2, z, BRIQ2, 'murailles'); v(x, 3, z, BRIQ2, 'murailles'); if (x % 2) v(x, 4, z, BRIQ, 'murailles'); }
-      for (let z = 3; z <= 48; z++) for (const x of [3, 56]) { v(x, 2, z, BRIQ2, 'murailles'); v(x, 3, z, BRIQ2, 'murailles'); if (z % 2) v(x, 4, z, BRIQ, 'murailles'); }
-      for (let x = 6; x <= 54; x += 3) for (let z = 6; z <= 46; z += 3) { if (fleuve(x, z) || fleuve(x + 1, z) || (x >= 38 && x <= 54 && z >= 28 && z <= 44) || (x <= 22 && z <= 20) || bruit(x, z) > 0.75) continue;
+      for (let x = 3; x <= 56; x++) for (const z of [3, 48]) if (!fleuve(x, z)) { v(x, 2, z, BRIQ2, 'murailles'); if (x % 2) v(x, 3, z, BRIQ, 'murailles'); }      // à la hauteur du mur du palais
+      for (let z = 3; z <= 48; z++) for (const x of [3, 56]) { v(x, 2, z, BRIQ2, 'murailles'); if (z % 2) v(x, 3, z, BRIQ, 'murailles'); }
+      for (let x = 6; x <= 54; x += 3) for (let z = 6; z <= 46; z += 3) { if (fleuve(x, z) || fleuve(x + 1, z) || (x >= 38 && x <= 54 && z >= 22 && z <= 44) || (x >= 37 && x <= 51 && z <= 14) || (x >= 44 && x <= 47 && z <= 24) || bruit(x, z) > 0.75) continue;
         if (bruit(x, z + 7) > 0.8) { v(x, 2, z, 0x7a5a36, 'palmiers'); v(x, 3, z, 0x7a5a36, 'palmiers'); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]) v(x + a, 4, z + b, PALME, 'palmiers'); continue; }
         boite(x, x + 1, 2, 2 + (bruit(x + 2, z) > 0.6 ? 1 : 0), z, z + 1, (a, y, b) => (a + b) % 2 ? 0xe8dcc0 : 0xd8ccb0, 'maisons'); }
       for (let z = 4; z <= 47; z += 9) for (let x = 26; x <= 36; x++) if (fleuve(x, z)) v(x, 2, z, BRIQ2, 'ponts');
-      const mini = miniDe(prec, 3, [13, 2, 11], vox);
-      return { id: 'babylone', chaine: 'babylone', nom: 'Babylone', titre: "C'était Babylone !", sous: "L'Euphrate en plein milieu, des murailles si larges qu'un char y faisait demi-tour, et la grande ziggourat aux sept étages : la tour de Babel. Tes jardins étaient près du palais.",
+      const mini = miniDe(prec, 3, [45, 5 / 3, 7.5], vox);      // le palais contre la muraille nord (cases x 39 à 50, z 2 à 12), à l'est du fleuve, sa voie sur x 46
+      return { id: 'babylone', chaine: 'babylone', nom: 'Babylone', titre: "C'était Babylone !", sous: "L'Euphrate en plein milieu, des murailles si larges qu'un char y faisait demi-tour, et la grande ziggourat aux sept étages : la tour de Babel. Ton palais était juste derrière la porte nord, sur la voie sacrée qui mène à la tour.",
         BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.75, parts: parts(vox), ...T_BABY, fosse: fosseMini(mini), mini, ...RAYONS,
-        intro: ['Ils fleurissaient au milieu de quelque chose', "Tes jardins ne sont plus qu'une maquette au fond de la fosse. Dans quelle ville étaient-ils ?"],
-        fin: { plonge: 'La ville, les jardins, la porte…', depart: 'Tout est parti de ce lion.', vivant: 'Babylone, au bord de l\'Euphrate.' }, vivant: { ciel: 'soir', lumieres: (e) => e.part === 'maisons' } };
+        intro: ['Il se dressait au milieu de quelque chose', "Ton palais n'est plus qu'une maquette au fond de la fosse. Dans quelle ville était-il ?"],
+        fin: { plonge: 'La ville, le palais, la porte…', depart: 'Tout est parti de ce lion.', vivant: 'Babylone, au bord de l\'Euphrate.' }, vivant: { ciel: 'soir', lumieres: (e) => e.part === 'maisons' } };
     }
 
     /* =========================== PÉTRA =========================== */
@@ -1686,22 +1725,25 @@ const DIG_NIVEAUX = (() => {
       if (!occ(x, y, z)) continue; if (V6.some(([a, b, c]) => !occ(x + a, y + b, z + c))) v(x, y, z, col(x, y, z), part(x, y, z)); } };
     const lisse = (t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 
+    /* Le relief de la vallée, à part : la cité d'or le prolonge autour de sa maquette.
+       42 x 33 cases utiles, soit 14 x 11 cases pile dans la cité. Le lac (9 x 9) se pose à plat, x 17 à 25, z 8 à 16 : plus de talus carré. */
+    const hVallee = (x, z) => { if (x < 1 || x > 42 || z < 1 || z > 33) return -1;
+      if (Math.hypot(x - 21, z - 12) < 8.5) return 0;
+      let m = Math.round(8 * lisse((z - 18) / 14));
+      for (const [cx, cz, r, hh] of [[5, 12, 9, 5], [39, 10, 8, 4], [12, 30, 10, 9], [33, 31, 11, 8]]) { const d = Math.hypot(x - cx, z - cz); if (d < r) m = Math.max(m, Math.round(hh * Math.cos(d / r * Math.PI / 2))); }
+      return m > 0 ? m + Math.round(bruit(x >> 1, z >> 1) * 1.4) : 0; };
+
     /* La vallée de Guatavita : des collines vertes et boisées derrière, les champs en terrasses, le lac au creux (plus de cuvette fermée) */
     function vallee(prec) {
-      const BX = 44, BY = 16, BZ = 36, { vox, v } = fab();
-      const h = (x, z) => { if (x < 1 || x > 42 || z < 1 || z > 34) return -1;
-        const talus = Math.max(Math.abs(x - 21), Math.abs(z - 12)); if (talus >= 5 && talus <= 6) return 1; if (talus < 5) return 0; if (Math.hypot(x - 21, z - 12) < 8.5) return 0;      // un talus d'herbe autour du lac : son bord rejoint le terrain
-        let m = Math.round(8 * lisse((z - 18) / 14));
-        for (const [cx, cz, r, hh] of [[5, 12, 9, 5], [39, 10, 8, 4], [12, 30, 10, 9], [33, 31, 11, 8]]) { const d = Math.hypot(x - cx, z - cz); if (d < r) m = Math.max(m, Math.round(hh * Math.cos(d / r * Math.PI / 2))); }
-        return m > 0 ? m + Math.round(bruit(x >> 1, z >> 1) * 1.4) : 0; };
+      const BX = 44, BY = 16, BZ = 36, { vox, v } = fab(), h = hVallee;
       solide(v, BX, BY, BZ, (x, y, z) => { const hh = h(x, z); return hh >= 0 && y <= 1 + hh; },
         (x, y, z) => { const hh = h(x, z); if (y < 1 + hh) return 0x7a5a3a; return hh === 0 ? (bruit(x, z) > 0.5 ? HERBE : HERBE2) : hh <= 3 ? [0xc8b050, 0x7fae4f, 0xa8c060][hh % 3] : bruit(x, z) > 0.4 ? 0x2f6a34 : 0x3f7a3a; },
         (x, y, z) => { const hh = h(x, z); return hh === 0 ? 'vallée' : hh <= 3 ? 'terrasses' : 'collines boisées'; });
       // la forêt sur les hauteurs
       for (let x = 2; x <= 41; x += 2) for (let z = 2; z <= 33; z += 2) { const hh = h(x, z); if (hh < 4 || bruit(x * 3, z) > 0.45) continue; v(x, 2 + hh, z, 0x5a4030, 'forêt'); v(x, 3 + hh, z, 0x2f6a34, 'forêt'); v(x, 4 + hh, z, 0x3f8a3a, 'forêt'); }
       for (const [x0, z0] of [[11, 6], [9, 17], [31, 6], [32, 17], [16, 22], [27, 22]]) { for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { if (dx && dz) continue; v(x0 + dx, 2, z0 + dz, BOIS, 'village'); v(x0 + dx, 3, z0 + dz, PAILLE, 'village'); } v(x0, 4, z0, PAILLE, 'village'); }
-      for (let z = 2; z <= 33; z++) { const x = 21 + Math.round(3 * Math.sin(z * 0.2)); if (Math.hypot(x - 21, z - 12) > 6) v(x, 1 + Math.max(0, h(x, z)), z, 0xa88a62, 'chemin'); }
-      const mini = miniDe(prec, 3, [21.5, 1, 12.5], vox);      // posé AU NIVEAU du sol, dans un talus (posé dessus, il semblait flotter, vu par Julie)
+      for (let z = 1; z <= 33; z++) { const x = 21 + Math.round(3 * Math.sin(z * 0.2)); if (x < 17 || x > 25 || z < 8 || z > 16) v(x, 1 + Math.max(0, h(x, z)), z, 0xa88a62, 'chemin'); }
+      const mini = miniDe(prec, 3, [21.5, 1, 12.5], vox);      // la rive du lac (hauteur 3) affleure le pré : ni talus ni cadre (Julie : « un lac carré »)
       return { id: 'vallee', chaine: 'eldorado', nom: 'Vallée', titre: "C'était la vallée des Muiscas !", sous: "Des collines boisées, des champs en terrasses jaunes et vertes, des villages de huttes. Ton lac en était le cœur sacré, au creux de la vallée.",
         BX, BY, BZ, vox, base: [BX / 2, 1, BZ / 2], leve: 2, elFin: 0.6, azFin: 2.6, parts: parts(vox), ...T_ELDO, fosse: fosseMini(mini), mini, ...RAYONS,
         intro: ['Il était niché quelque part', "Ton lac est devenu une maquette au fond de la fosse. Qu'y avait-il autour ?"] };
