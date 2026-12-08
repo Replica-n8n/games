@@ -741,15 +741,39 @@ $('finEtagere').addEventListener('click', () => ouvrirEtagere());
 
 /* ================= L'étagère et la vitrine ================= */
 let vitrine = null, enVitrine = -1;
+/* Une vignette = une image 3D de la trouvaille. UN seul moteur de rendu pour toutes : en créer un par vignette (un
+   contexte WebGL chacun) coûtait près de 80 ms pièce, et le menu attendait les 60 avant de changer d'écran (Julie :
+   « 5-6 secondes »). */
+let rendVig = null;
 function vignette(i) {
   const d = NIV[i]; if (d.img) return d.img;
-  const r2 = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r2.setSize(320, 292); r2.setPixelRatio(1);
-  const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xfff6e8, 0x7a6248, 0.8)); const l = new THREE.DirectionalLight(0xfff0d8, 0.8); l.position.set(-30, 60, 40); s.add(l, objetPropre(i));
+  if (!rendVig) { rendVig = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rendVig.setSize(320, 292); rendVig.setPixelRatio(1); rendVig.setClearColor(0, 0); }
+  const s = new THREE.Scene(), obj = objetPropre(i); s.add(new THREE.HemisphereLight(0xfff6e8, 0x7a6248, 0.8)); const l = new THREE.DirectionalLight(0xfff0d8, 0.8); l.position.set(-30, 60, 40); s.add(l, obj);
   const b = d.boite, c = new THREE.Vector3((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2), g = Math.max(b.x1 - b.x0, (b.y1 - b.y0) * 1.1, b.z1 - b.z0);
   const c2 = new THREE.PerspectiveCamera(35, 320 / 292, 0.5, 600); const az = d.azFin ?? Math.atan2(1.2, 1.5);      // le côté choisi pour la vitrine (la boulangerie était vue de dos, vu par Julie)
   c2.position.set(c.x + g * 1.92 * Math.sin(az), c.y + g * (d.elFin < 0.6 ? 0.5 : 1.1), c.z + g * 1.92 * Math.cos(az)); c2.lookAt(c);
-  r2.render(s, c2); d.img = r2.domElement.toDataURL('image/png'); r2.dispose(); if (r2.forceContextLoss) r2.forceContextLoss();
+  rendVig.clear(); rendVig.render(s, c2); d.img = rendVig.domElement.toDataURL('image/png');
+  obj.traverse((o) => { if (o.isInstancedMesh) { o.material.dispose(); o.dispose && o.dispose(); } });      // GEO est partagée : on ne la jette pas
   return d.img;
+}
+/* Le menu change d'écran TOUT DE SUITE : une vignette pas encore faite est une case vide (`data-v`), remplie ensuite une
+   par une, celles de la vue ouverte d'abord, sans jamais bloquer plus de ~40 ms d'affilée. Le travail s'arrête dès que
+   le menu se ferme (une fouille lancée ne partage pas le processeur avec lui) et reprend à la prochaine ouverture. */
+const imgVig = (i) => NIV[i].img ? `<img alt="" src="${NIV[i].img}">` : `<img alt="" data-v="${i}">`;
+let filVig = 0;
+function remplirVignettes() {
+  clearTimeout(filVig);
+  const pas = () => {
+    const menu = $('etagere'); if (menu.hidden) return;
+    const vue = menu.querySelector('section:not([hidden])'), t0 = performance.now();
+    let im;
+    while ((im = (vue && vue.querySelector('img[data-v]')) || menu.querySelector('img[data-v]'))) {
+      const i = +im.dataset.v, src = vignette(i);
+      for (const x of menu.querySelectorAll(`img[data-v="${i}"]`)) { x.src = src; x.removeAttribute('data-v'); }
+      if (performance.now() - t0 > 40) { filVig = setTimeout(pas, 0); return; }
+    }
+  };
+  filVig = setTimeout(pas, 0);
 }
 /* Le menu : l'accueil, les chaînes, les fouilles libres, l'étagère. Une seule vue à la fois, par-dessus tout le reste
    (outils compris). La galerie (dite « étagère » dans le code) ne montre que ce qui est TROUVÉ : on y admire, ou on rejoue. */
@@ -770,7 +794,7 @@ function suiteChaine() {
 const aFaire = () => { const c = suiteChaine(); return c ? prochaine(c) : NIV.findIndex((d, i) => d.libre && !trouvee(i)); };
 function ouvrirEtagere(vue = 'etagere') {
   fermerVitrine(); quitterScene(); desarmer();
-  const pleine = (i) => `<button class="case" data-i="${i}" aria-label="${NIV[i].nom}"><img alt="" src="${vignette(i)}"><b>${NIV[i].nom}</b></button>`;
+  const pleine = (i) => `<button class="case" data-i="${i}" aria-label="${NIV[i].nom}">${imgVig(i)}<b>${NIV[i].nom}</b></button>`;
   const trouves = NIV.filter((d, i) => trouvee(i)).length, nLibres = NIV.filter((d) => d.libre).length, nChaines = NIV.length - nLibres;
   const dansChaines = CHAINES.reduce((n, c) => n + fait[c], 0);
   // l'accueil : trois entrées, et tout en bas, sous le pouce, de quoi creuser tout de suite
@@ -780,14 +804,14 @@ function ouvrirEtagere(vue = 'etagere') {
   const i0 = aFaire(), d0 = i0 >= 0 ? NIV[i0] : null;
   $('continuer').textContent = partie ? 'Reprendre la fouille' : !d0 ? 'Tout est trouvé : la galerie' : d0.libre ? 'Creuser une fouille libre'
     : fait[d0.chaine] ? `Continuer : ${nomExp(d0.chaine)} (${fait[d0.chaine] + 1} sur ${longueur(d0.chaine)})` : `Commencer : ${nomExp(d0.chaine)}`;
-  // les chaînes, les libres, la galerie : leurs vignettes se dessinent une par une (une image 3D chacune). On ne les
-  // fabrique que quand on ouvre ces vues : à l'accueil, elles retardaient le démarrage de plusieurs secondes (Julie).
+  // les chaînes, les libres, la galerie : leurs vignettes (une image 3D chacune) ne se dessinent qu'après l'ouverture
+  // de ces vues (`remplirVignettes`) : à l'accueil elles retardaient le démarrage, ailleurs le changement d'écran (Julie).
   if (vue !== 'accueil') {
   // les chaînes : quatre cases par chaîne, et le bouton pour la suite
   let h = '';
   for (const c of CHAINES) { const p = prochaine(c);
     h += `<div class="rayon"><h2>${nomExp(c)}<small>${fait[c]} sur ${longueur(c)}</small></h2><div class="cases quatre">`;
-    NIV.forEach((d, i) => { if (d.chaine === c) h += trouvee(i) ? `<button class="case" data-i="${i}" aria-label="${d.nom}"><img alt="" src="${vignette(i)}"></button>` : `<div class="case ${i === p ? 'prochaine' : 'vide'}" aria-label="Pas encore trouvée">?</div>`; });
+    NIV.forEach((d, i) => { if (d.chaine === c) h += trouvee(i) ? `<button class="case" data-i="${i}" aria-label="${d.nom}">${imgVig(i)}</button>` : `<div class="case ${i === p ? 'prochaine' : 'vide'}" aria-label="Pas encore trouvée">?</div>`; });
     h += '</div>' + (p >= 0 ? `<button class="aller" data-creuser="${p}">${fait[c] ? 'Continuer' : 'Commencer'}</button>` : `<p class="fini">Expédition terminée (sur le terrain : ${DIG_TERRAINS[c]})</p>`) + '</div>'; }
   $('rayons').innerHTML = h;
   let l = ''; NIV.forEach((d, i) => { if (d.libre) l += trouvee(i) ? pleine(i) : `<button class="case creuser" data-creuser="${i}" aria-label="Creuser une fouille inconnue"><span>?</span><b>Creuser</b></button>`; });
@@ -801,6 +825,7 @@ function ouvrirEtagere(vue = 'etagere') {
   }
   for (const v of $('etagere').querySelectorAll('section')) v.hidden = v.dataset.vue !== vue;
   $('fin').hidden = true; $('etagere').hidden = false; $('etagere').querySelector('.dedans').scrollTop = 0; majInstaller();
+  if (vue !== 'accueil') remplirVignettes();
 }
 const fermerMenu = () => { $('etagere').hidden = true; if (phase === 'fin') $('fin').hidden = false; };
 $('etagere').addEventListener('click', (ev) => {
