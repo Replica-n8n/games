@@ -1560,7 +1560,7 @@ const DIG_NIVEAUX = (() => {
 
     /* =========================== BABYLONE =========================== */
     const SOLB = 0xd8c090, SOLB2 = 0xc8b080, BLEU = 0x1f4fa0, BLEU2 = 0x2a62b8, BLEU3 = 0x173c80, JAUNE = 0xe8b830, JAUNE2 = 0xc89820, BRIQ = 0xc8a070, BRIQ2 = 0xb89060, PALME = 0x3f7a3a;
-    const T_BABY = { couches: (yy) => yy <= 4 ? 'argile' : yy <= 9 ? 'limon' : 'sable', caillou: 'bitume', surface: 'desert' };      // le limon de l'Euphrate, et le bitume dont on jointait les briques
+    const T_BABY = { couches: (yy) => yy <= 4 ? 'argile' : yy <= 9 ? 'limon' : 'dune', caillou: 'bitume', surface: 'dunes', coule: true };      // le limon de l'Euphrate, et le bitume dont on jointait les briques
     const emaille = (x, y) => (x + y * 3) % 7 === 0 ? BLEU3 : (x + y) % 2 ? BLEU : BLEU2;
     function lion() {
       const BX = 19, BY = 14, BZ = 7, { vox, v } = fab(), boite = boiteDans(v);
@@ -1570,7 +1570,7 @@ const DIG_NIVEAUX = (() => {
       return { id: 'lion', chaine: 'babylone', nom: 'Lion', titre: "C'était un lion en briques émaillées !", sous: "Bleu, or et blanc : des briques cuites, puis vernies au feu. Cent vingt lions comme lui bordaient la voie sacrée de Babylone.",
         BX, BY, BZ, vox, base: [BX / 2, 1, 3.5], leve: 2, elFin: 0.3, azFin: Math.PI, recul: 1.2, parts: parts(vox), ...T_BABY,
         fosse: (x, y, z) => (y >= 11 && x >= 7 && x <= 11 && z >= 1 && z <= 5), piocheR: 2.0, pinceauR: 1.6, jetR: 2.6,
-        intro: ['Du bleu, sous le sable', "Une rangée de briques d'un bleu profond, bordée d'or, dépasse au fond de la fosse. Qu'est-ce que c'est ?"] };
+        intro: ['Du bleu, sous le sable', "Une rangée de briques d'un bleu profond, bordée d'or, dépasse au fond de la fosse. Attention : le sable du désert coule dès qu'on creuse dessous. Qu'est-ce que c'est ?"] };
     }
     /* La porte d'Ishtar : posée au 1/4 dans le mur nord du palais. Sol de 32 x 12 (8 x 3 cases), voie de 8 de large (2 cases),
        mur z 5 à 8 (1 case) haut jusqu'à 13 : son sommet affleure celui du mur de la ville. */
@@ -1643,7 +1643,7 @@ const DIG_NIVEAUX = (() => {
     /* =========================== PÉTRA =========================== */
     const ROSE = [0xb8604a, 0xa8503e, 0xc87058, 0x984636, 0xb0584a], SOMBRE = 0x2a1d1a, SABLE = 0xe0b888;
     const strate = (x, y, z) => ROSE[(y + Math.floor(bruit(x * 0.3 | 0, z * 0.3 | 0) * 2)) % ROSE.length];
-    const T_PETRA = { couches: (yy) => yy <= 3 ? 'roche' : yy % 2 ? 'gres' : 'gresr', caillou: 'roche', surface: 'desert' };      // le grès en couches roses et rouges
+    const T_PETRA = { couches: (yy) => yy <= 3 ? 'roche' : yy <= 5 ? (yy % 2 ? 'gres' : 'gresr') : 'duner', caillou: 'roche', surface: 'dunesr', coule: true };      // le grès en couches roses et rouges
     function lampe() {
       const BX = 14, BY = 8, BZ = 11, { vox, v } = fab();
       for (let x = 2; x <= 11; x++) for (let z = 2; z <= 8; z++) for (let y = 1; y <= 3; y++) { const e = ((x - 6.5) / 4.2) ** 2 + ((z - 5) / 3.2) ** 2 + ((y - 1.6) / 2) ** 2; if (e > 1) continue;
@@ -1653,11 +1653,11 @@ const DIG_NIVEAUX = (() => {
       return { id: 'lampe', chaine: 'petra', nom: 'Lampe', titre: "C'était une lampe à huile nabatéenne !", sous: "En terre cuite, décorée de rayons. Une mèche dans le bec, de l'huile d'olive dedans, et la nuit s'éclairait.",
         BX, BY, BZ, vox, base: [6.5, 1, 5.5], leve: 3, elFin: 0.6, recul: 1.5, parts: parts(vox), ...T_PETRA,
         fosse: (x, y, z) => (y >= 4 && x >= 10 && z >= 3 && z <= 7) || (y >= 6 && x >= 7 && z >= 2 && z <= 8), piocheR: 1.9, pinceauR: 1.5, jetR: 2.8,
-        intro: ['Une petite flamme', "Une flamme orange dépasse du sable, au bout d'un bec de terre cuite. Qu'est-ce que c'est ?"] };
+        intro: ['Une petite flamme', "Une flamme orange dépasse du sable, au bout d'un bec de terre cuite. Attention : ce sable coule dès qu'on creuse dessous. Qu'est-ce que c'est ?"] };
     }
     /* =========================== GILGAMESH (URUK) =========================== */
     const ARG = 0xc8a070, ARG2 = 0xb08858, ARG3 = 0xd8b888, CUNE = 0x6a4a30, CRUE = [0xc0a078, 0xa88a60, 0xb8986c];
-    const T_URUK = { couches: (yy) => yy <= 4 ? 'argile' : yy <= 9 ? 'limon' : 'crue', caillou: 'cone', surface: 'desert' };      // la brique crue fondue, et les cônes d'argile des mosaïques d'Uruk
+    const T_URUK = { couches: (yy) => yy <= 4 ? 'argile' : yy <= 9 ? 'limon' : 'dune', caillou: 'cone', surface: 'dunes', coule: true };      // la brique crue fondue, et les cônes d'argile des mosaïques d'Uruk
     const crue = (x, y, z) => CRUE[(x + y * 2 + z) % 3];
     function tablette() {
       const BX = 13, BY = 16, BZ = 9, { vox, v } = fab(), boite = boiteDans(v);
@@ -1667,7 +1667,7 @@ const DIG_NIVEAUX = (() => {
       return { id: 'tablette', chaine: 'uruk', nom: 'Tablette', titre: "C'était une tablette d'argile !", sous: "Couverte d'écriture cunéiforme, des coins pressés dans l'argile avec un roseau. Celle-ci raconte le Déluge : c'est la onzième tablette de l'épopée de Gilgamesh.",
         BX, BY, BZ, vox, base: [6.5, 1, 4.5], leve: 3, elFin: 0.3, azFin: Math.PI, parts: parts(vox), ...T_URUK,
         fosse: (x, y, z) => (y >= 12 && x >= 3 && x <= 9 && z >= 2 && z <= 6), piocheR: 2.0, pinceauR: 1.6, jetR: 2.6,
-        intro: ["Un coin d'argile", "Un bord d'argile cuite, plat et lisse, dépasse au fond de la fosse. Dessous, on devine de petites entailles. Qu'est-ce que c'est ?"] };
+        intro: ["Un coin d'argile", "Un bord d'argile cuite, plat et lisse, dépasse au fond de la fosse. Dessous, on devine de petites entailles. Attention : le sable du désert coule dès qu'on creuse dessous. Qu'est-ce que c'est ?"] };
     }
     function salle(prec) {
       const BX = 28, BY = 15, BZ = 22, { vox, v } = fab(), boite = boiteDans(v);

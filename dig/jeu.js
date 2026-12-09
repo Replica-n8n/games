@@ -57,6 +57,11 @@ const SOLS = {
   // l'Eldorado : la terre noire des Andes, des pépites d'or (dures) ; Babylone : le limon du fleuve, le bitume des briques ;
   // Pétra : le grès en couches roses et rouges ; Uruk : la brique crue fondue, et les cônes d'argile de ses mosaïques
   terrenoire: { c: 0x2e241e, pv: 1, doux: true }, pepite: { c: 0xe0b030, pv: 3, doux: false }, limon: { c: 0xb8a888, pv: 1, doux: true }, bitume: { c: 0x1e1a1c, pv: 2, doux: false },
+  // le sable du désert, qui coule comme celui de l'Atlantide (Julie, 2026-12-09 : « ok pour les expéditions avec du sable ») :
+  // doré en Mésopotamie (Babylone, Uruk), rosé autour de Pétra ; ce qui pousse ou traîne dessus coule avec lui
+  dune: { c: 0xe2c28a, pv: 1, doux: true, coule: true }, dune_t: { c: 0xcfa86e, pv: 1, doux: true, coule: true },
+  duner: { c: 0xe6a982, pv: 1, doux: true, coule: true }, duner_t: { c: 0xd08e68, pv: 1, doux: true, coule: true },
+  touffe_d: { c: 0x7f8f4a, pv: 1, doux: true, coule: true }, galet_d: { c: 0x9a9488, pv: 1, doux: true, coule: true },
   gres: { c: 0xd88a6a, pv: 1, doux: true }, gresr: { c: 0xb8604a, pv: 1, doux: true }, crue: { c: 0xc8a878, pv: 1, doux: true }, cone: { c: 0x8a3a2a, pv: 3, doux: false },
   socle:  { c: 0x5a4f48, pv: 99, doux: false },
 };
@@ -69,6 +74,8 @@ const SURFACES = {
   plage:    { dessus: 'sablefin', tache: ['flaque', 1.05], deco: [['roseau', 0.04], ['coquille', 0.03]] },
   neige:    { dessus: 'neige', tache: ['trace', 0.95], deco: [['congere', 0.09]] },
   desert:   { dessus: 'sable', tache: ['terre', 0.9], deco: [['touffe_s', 0.03], ['galet', 0.03]] },
+  dunes:    { dessus: 'dune', tache: ['dune_t', 0.9], deco: [['touffe_d', 0.03], ['galet_d', 0.03]] },
+  dunesr:   { dessus: 'duner', tache: ['duner_t', 0.9], deco: [['touffe_d', 0.02], ['galet_d', 0.03]] },
   calcada:  { dessus: 'paveb', vagues: 'paven', deco: [['touffe', 0.02], ['galet', 0.01]] },
   sousbois: { dessus: 'humus', tache: ['mousse', 0.6], deco: [['fougere', 0.07], ['feuille', 0.08], ['champi', 0.015], ['galet', 0.015]] },
 };
@@ -246,7 +253,7 @@ function construire(i) {
     let s = y === H[x][z] && y > 0 ? dessus(x, z) : solEn(x, y, z);
     if (s !== 'socle' && y !== H[x][z]) {      // des cailloux durs, plus souvent contre la trouvaille
       const pres = V6.some(([a, b, c]) => def.vox.has(cle(x + a, y + b, z + c)));
-      if (hasard() < (pres ? 0.12 : 0.04)) s = def.caillou;
+      if (hasard() < (pres ? 0.12 : 0.04) && (!SOLS[s].coule || SOLS[def.caillou].coule)) s = def.caillou;      // pas de caillou fixe dans un sable qui coule : il resterait en l'air
     }
     M.set(k, { x, y, z, t: 'sol', s, pv: SOLS[s].pv });
   }

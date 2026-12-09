@@ -1,5 +1,6 @@
 // DIG : le sable fin de l'Atlantide. Creusé par-dessous, il tombe ; au bord d'un trou, il glisse. Rien ne reste en l'air.
-// node tools/dig-sable.mjs
+// Depuis 1.20.0 aussi le sable du désert de Babylone, d'Uruk et de Pétra.
+// node tools/dig-sable.mjs [id,id,...]
 import { chromium, devices } from "playwright";
 import { servir } from "./serveur.mjs";
 const srv = await servir(); const nav = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'] });
@@ -10,7 +11,8 @@ await p.goto(srv.base + 'dig/'); await p.waitForFunction(() => window.__essais);
 const etat = () => p.evaluate(() => { const sol = [...M.values()].filter((e) => e.t === 'sol');
   return { terre: sol.length, corailEnLAir: sol.filter((e) => e.s === 'corail' && e.y >= 2 && !M.has(cle(e.x, e.y - 1, e.z))).length, enLAir: sol.filter((e) => SOLS[e.s].coule && e.y >= 2 && !M.has(cle(e.x, e.y - 1, e.z))).length, malDessines: sol.filter((e) => !!e.montre !== aLAir(e)).length,
     cles: sol.filter((e) => M.get(cle(e.x, e.y, e.z)) !== e).length, attente: coulees.size, hauteur: Math.max(...sol.map((e) => e.y)) }; });
-for (const id of ['trident', 'ile']) {
+const ids = process.argv[2] ? process.argv[2].split(',') : ['trident', 'ile', 'lion', 'babylone', 'tablette', 'uruk', 'lampe', 'tresor', 'petra'];
+for (const id of ids) {
   await p.evaluate((id) => { lancer(NIV.findIndex((d) => d.id === id)); document.getElementById('go').click(); document.getElementById('indice').hidden = true; document.getElementById('pioche').click(); }, id); await p.waitForTimeout(600);
   const avant = await etat(); await p.screenshot({ path: `tools/captures/dig/sable-${id}-1.png` });
   // creuser par le CÔTÉ, en bas du bloc : le sable du dessus doit descendre

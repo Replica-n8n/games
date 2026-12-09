@@ -832,7 +832,9 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   sautant de case en case il se lisait comme un bug (banc `dig-sable-fluide.mjs`, zéro
   téléportation) ; un cube déplacé passe par `deplacer`,
   qui tient à jour la grille ET ce qui est dessiné. Un caillou dur posé dans du
-  sable doit couler aussi, sinon il reste en l'air. Le pavé de Lisbonne (`calcada`) dessine des
+  sable doit couler aussi, sinon il reste en l'air. Depuis 1.20.0, Babylone, Uruk et Pétra ont aussi un sable qui
+  coule (`dune`, `duner` rosé, surfaces `dunes`/`dunesr`) : `construire` n'y met AUCUN caillou fixe (`def.caillou`
+  non `coule`), et `dig-sable.mjs` vérifie les neuf fouilles de sable. Le pavé de Lisbonne (`calcada`) dessine des
   vagues : une surface peut donner `vagues` (la matière des bandes) au lieu de
   `tache`. Montréal se creuse dans la
   neige : `couches` y rend `glace` (dure, 3 coups) pour UNE hauteur, ce qui fait
