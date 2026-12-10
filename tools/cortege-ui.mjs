@@ -57,6 +57,12 @@ verifie("le focus clavier est sur la première amélioration", await p.evaluate(
 await photo("3-amelioration");
 await p.keyboard.press("Enter");
 await p.waitForTimeout(300);
+// Une recrue reste à l'écran pour montrer sa place (et sa fusion) : « Reprendre » a le focus.
+if (await p.isVisible("#upGo")) {
+  verifie("après une recrue, « Reprendre » a le focus clavier", await p.evaluate(() => document.activeElement?.id === "upGo"));
+  await p.keyboard.press("Enter");
+  await p.waitForTimeout(300);
+}
 verifie("Entrée choisit l'amélioration et relance la partie", await p.evaluate(() => __cortege.mode === "play" && __cortege.S.phase === "play"));
 
 // Virage au clavier : il entre dans la file tout de suite. La logique est figée
