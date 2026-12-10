@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Cortège : trois nouvelles directions</title>
+<style>
+@font-face { font-family: "Unbounded"; src: url("../../../polices/unbounded-latin.woff2") format("woff2"); font-weight: 200 900; }
+@font-face { font-family: "Outfit"; src: url("../../../polices/outfit-latin.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("../../../conviction/polices/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("../../../conviction/polices/atkinson-hyperlegible-400.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("../../../conviction/polices/atkinson-hyperlegible-700.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "Baloo 2"; src: url("../../../petit-plus-minus/polices/baloo2-800-latin.woff2") format("woff2"); font-weight: 800; }
+@font-face { font-family: "Nunito"; src: url("../../../petit-plus-minus/polices/nunito-latin.woff2") format("woff2"); font-weight: 200 1000; }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #eceae4; color: #23211d; font: 16px/1.4 "Outfit", system-ui, sans-serif; }
+.planche { padding: 36px 40px 48px; width: max-content; }
+.planche > h1 { font-weight: 700; font-size: 30px; margin: 0 0 4px; }
+.planche > p { margin: 0 0 28px; color: #55524b; }
+.rang { display: flex; gap: 48px; align-items: flex-start; }
+.col { width: 384px; }
+.tel { width: 384px; height: 756px; padding: 12px; border-radius: 52px; background: linear-gradient(160deg, #fbfaf7, #dcd9d1); box-shadow: inset 0 0 0 1.5px #c9c5bb, inset 0 2px 0 #fff, 0 24px 48px -20px #0004; }
+.ecran { position: relative; width: 360px; height: 732px; border-radius: 40px; overflow: hidden; display: flex; flex-direction: column; }
+.ecran canvas { display: block; }
+.hud { display: flex; align-items: center; gap: 8px; padding: 30px 14px 8px; }
+.titre { margin-right: auto; }
+.bt { width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
+.arene { margin: 8px auto 0; position: relative; }
+.file { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 12px 14px 0; }
+.file div { height: 48px; display: grid; place-items: center; }
+.syn { display: flex; gap: 6px; padding: 10px 12px 18px; margin-top: auto; }
+.A .titre { font-size: 22px; } .A .hud { gap: 6px; padding-left: 12px; padding-right: 12px; } .A .stat { padding: 4px 8px; } .A .stat b { font-size: 16px; }
+.chip { flex: 1; height: 52px; text-align: center; display: grid; place-content: center; line-height: 1.05; }
+.legende { margin-top: 18px; display: grid; grid-template-columns: 52px 1fr; column-gap: 12px; }
+.legende .l { font: 700 48px/1 "Outfit"; }
+.legende h2 { margin: 2px 0 4px; font-size: 21px; line-height: 1.15; }
+.legende p { margin: 0; font-size: 15px; color: #47443d; }
+.legende p + p { margin-top: 4px; }
+.legende small { display: block; font-size: 14px; color: #5a564d; margin: 14px 0 6px; grid-column: 1 / -1; }
+.carte { grid-column: 1 / -1; }
+
+/* ============ A. Jour de défilé ============ */
+.A { background: linear-gradient(180deg, #8fd3ff 0%, #c7ecff 26%, #fff6e2 26.2%); color: #1d2340; font-family: "Outfit"; }
+.A .fanions { position: absolute; left: 0; right: 0; top: 0; height: 40px; }
+.A .titre { font: 800 27px/1 "Unbounded"; letter-spacing: -.02em; color: #1d2340; }
+.A .stat { white-space: nowrap; background: #fff; border-radius: 14px; padding: 4px 10px; box-shadow: 0 3px 0 #1d234022; line-height: 1; text-align: center; }
+.A .stat i { display: block; font-style: normal; font-size: 14px; color: #4a5070; }
+.A .stat b { font: 800 18px/1.1 "Unbounded"; }
+.A .bt { border-radius: 50%; background: #ff5a4e; color: #fff; box-shadow: 0 3px 0 #b8322a; }
+.A .arene { border-radius: 22px; border: 3px solid #1d2340; box-shadow: 0 5px 0 #1d2340; overflow: hidden; }
+.A .chip { border-radius: 16px; background: #fff; border: 2.5px solid #1d2340; }
+.A .chip b { font: 700 14px/1.1 "Outfit"; } .A .chip span { font: 800 18px/1.1 "Unbounded"; }
+.A .chip.on { background: #ffd23f; }
+.carteA { width: 320px; display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: #fff; border: 3px solid #1d2340; border-radius: 20px; box-shadow: 0 5px 0 #1d2340; color: #1d2340; }
+.carteA .ic { width: 50px; height: 50px; border-radius: 50%; background: #ffd23f; border: 2.5px solid #1d2340; display: grid; place-items: center; flex: none; }
+.carteA b { display: block; font: 800 19px/1.1 "Unbounded"; }
+.carteA em { font: 600 16px "Outfit"; font-style: normal; color: #4a5070; }
+
+/* ============ B. Blasons ============ */
+.B { background: #f4efe4; color: #1b1712; font-family: "Atkinson Hyperlegible"; }
+.B .titre { font: 800 30px/1 "Bricolage Grotesque"; font-stretch: 80%; letter-spacing: -.01em; text-transform: uppercase; }
+.B .stat { white-space: nowrap; line-height: 1; text-align: right; padding: 0 4px; }
+.B .stat + .stat { border-left: 3px solid #1b1712; padding-left: 10px; }
+.B .stat i { display: block; font-style: normal; font: 700 14px "Atkinson Hyperlegible"; color: #5a5246; }
+.B .stat b { font: 800 22px/1 "Bricolage Grotesque"; }
+.B .bt { background: #1b1712; color: #f4efe4; clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); }
+.B .arene { border: 4px solid #1b1712; }
+.B .chip { background: #fff; border: 3px solid #1b1712; clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%); padding-bottom: 6px; }
+.B .chip b { font: 700 14px/1.1 "Atkinson Hyperlegible"; } .B .chip span { font: 800 20px/1 "Bricolage Grotesque"; }
+.B .chip.on { background: #f2b51d; }
+.carteB { width: 320px; display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: #fff; border: 3px solid #1b1712; color: #1b1712; }
+.carteB .ic { width: 48px; height: 56px; flex: none; background: #c8312b; clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); display: grid; place-items: center; padding-bottom: 10px; }
+.carteB b { display: block; font: 800 22px/1.05 "Bricolage Grotesque"; font-stretch: 80%; text-transform: uppercase; }
+.carteB em { font: 700 16px "Atkinson Hyperlegible"; font-style: normal; color: #5a5246; }
+
+/* ============ C. Figurines sur table ============ */
+.C { background: radial-gradient(130% 80% at 50% 30%, #fbefe0, #e9d2b6); color: #3b2414; font-family: "Nunito"; }
+.C .titre { font: 800 30px/1 "Baloo 2"; color: #3b2414; }
+.C .stat { white-space: nowrap; background: #fff8ee; border-radius: 999px; padding: 5px 12px; box-shadow: 0 4px 10px -4px #7a4a2a66, inset 0 -3px 0 #e8d3bb; font: 800 18px "Baloo 2"; line-height: 1.1; }
+.C .stat i { font: 700 14px "Nunito"; font-style: normal; color: #7a5a3e; margin-right: 4px; }
+.C .bt { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7fd6c8, #2a9d8f 60%, #1d7a6e); color: #fff; box-shadow: 0 5px 10px -3px #1d7a6e99; }
+.C .arene { border-radius: 26px; box-shadow: 0 14px 24px -10px #7a4a2a88, inset 0 0 0 6px #ffffff55; overflow: hidden; }
+.C .chip { border-radius: 18px; background: #fff8ee; box-shadow: 0 5px 10px -5px #7a4a2a77, inset 0 -4px 0 #e8d3bb; }
+.C .chip b { font: 700 14px/1.1 "Nunito"; } .C .chip span { font: 800 19px/1.1 "Baloo 2"; }
+.C .chip.on { background: radial-gradient(circle at 40% 25%, #ffe9a8, #ffc94a); box-shadow: 0 5px 12px -4px #c98a1a, inset 0 -4px 0 #e0a42a; }
+.carteC { width: 320px; display: flex; gap: 12px; align-items: center; padding: 12px 16px; background: #fff8ee; border-radius: 24px; box-shadow: 0 10px 18px -8px #7a4a2a88, inset 0 -5px 0 #e8d3bb; color: #3b2414; }
+.carteC .ic { width: 52px; height: 52px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #ffe9a8, #ffc94a 60%, #e0a42a); display: grid; place-items: center; }
+.carteC b { display: block; font: 800 22px/1 "Baloo 2"; }
+.carteC em { font: 700 16px "Nunito"; font-style: normal; color: #7a5a3e; }
+</style>
+</head>
+<body>
+<div class="planche">
+  <h1>Cortège · trois nouvelles directions</h1>
+  <p>Même partie : vague 7, score 2 340, sept héros, cinq monstres. Toutes en clair, toutes loin de Ghostel (nuit violette, pixels, néon) et de Crownfall (gothique).</p>
+  <div class="rang">
+    <div class="col">
+      <div class="tel" id="telA"><div class="ecran A">
+        <canvas class="fanions" id="fanA" width="360" height="40"></canvas>
+        <div class="hud" style="padding-top:42px"><div class="titre">Cortège</div><div class="stat"><i>vague</i><b>7</b></div><div class="stat"><i>score</i><b>2 340</b></div><div class="bt"><svg width="18" height="18" viewBox="0 0 10 10"><path fill="#fff" d="M2 1h2v8H2zM6 1h2v8H6z"/></svg></div></div>
+        <div class="arene"><canvas id="arA"></canvas></div>
+        <div class="syn"><div class="chip on"><b>Paladin</b><span>×3</span></div><div class="chip"><b>Archère</b><span>×2</span></div><div class="chip"><b>Mage</b><span>×1</span></div><div class="chip"><b>Clerc</b><span>×1</span></div></div>
+      </div></div>
+      <div class="legende"><div class="l">A</div><div>
+        <h2>Jour de défilé</h2>
+        <p>Une fête en plein jour : ciel, place pavée, guirlande de fanions. Héros en aplats ronds cernés d'encre marine, gros contrastes. Unbounded pour les titres, Outfit pour lire.</p>
+        <p>Signature : la guirlande du haut, un fanion par héros de la file, qui s'agite quand ils fusionnent.</p>
+      </div>
+      <small>Carte d'amélioration</small>
+      <div class="carte"><div class="carteA"><div class="ic"><svg width="26" height="26" viewBox="0 0 7 7" shape-rendering="crispEdges"><path fill="#1d2340" d="M6 0h1v1H6zM5 1h2v1H5zM4 2h2v1H4zM3 3h2v1H3zM1 3h1v1H1zM2 4h2v1H2zM1 5h1v1H1zM3 5h1v1H3zM0 6h1v1H0z"/></svg></div><div><b>Lames affûtées</b><em>+20 % de dégâts</em></div></div></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="tel" id="telB"><div class="ecran B">
+        <div class="hud" style="padding-top:34px"><div class="titre">Cortège</div><div class="stat"><i>Vague</i><b>7</b></div><div class="stat"><i>Score</i><b>2 340</b></div><div class="bt"><svg width="16" height="16" viewBox="0 0 10 10"><path fill="#f4efe4" d="M2 1h2v8H2zM6 1h2v8H6z"/></svg></div></div>
+        <div class="arene"><canvas id="arB"></canvas></div>
+        <div class="syn"><div class="chip on"><b>Paladin</b><span>×3</span></div><div class="chip"><b>Archère</b><span>×2</span></div><div class="chip"><b>Mage</b><span>×1</span></div><div class="chip"><b>Clerc</b><span>×1</span></div></div>
+      </div></div>
+      <div class="legende"><div class="l">B</div><div>
+        <h2>Blasons</h2>
+        <p>Un armorial moderne : aplats francs des émaux (gueules, azur, sinople, or), champ pâle quadrillé en losanges. Chaque héros est un écu qui porte son symbole. Bricolage Grotesque étroit pour les titres, Atkinson Hyperlegible pour lire.</p>
+        <p>Signature : la forme d'écu partout (héros, pastilles, boutons) ; une fusion couronne l'écu.</p>
+      </div>
+      <small>Carte d'amélioration</small>
+      <div class="carte"><div class="carteB"><div class="ic"><svg width="24" height="24" viewBox="0 0 7 7" shape-rendering="crispEdges"><path fill="#fff" d="M6 0h1v1H6zM5 1h2v1H5zM4 2h2v1H4zM3 3h2v1H3zM1 3h1v1H1zM2 4h2v1H2zM1 5h1v1H1zM3 5h1v1H3zM0 6h1v1H0z"/></svg></div><div><b>Lames affûtées</b><em>+20 % de dégâts</em></div></div></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="tel" id="telC"><div class="ecran C">
+        <div class="hud" style="padding-top:34px"><div class="titre">Cortège</div><div class="stat"><i>vague</i>7</div><div class="stat">2 340</div><div class="bt"><svg width="16" height="16" viewBox="0 0 10 10"><path fill="#fff" d="M2 1h2v8H2zM6 1h2v8H6z"/></svg></div></div>
+        <div class="arene"><canvas id="arC"></canvas></div>
+        <div class="syn"><div class="chip on"><b>Paladin</b><span>×3</span></div><div class="chip"><b>Archère</b><span>×2</span></div><div class="chip"><b>Mage</b><span>×1</span></div><div class="chip"><b>Clerc</b><span>×1</span></div></div>
+      </div></div>
+      <div class="legende"><div class="l">C</div><div>
+        <h2>Figurines sur la table</h2>
+        <p>Des jouets posés sur un plateau de feutre, sur une table de bois clair : volumes ronds, reflets, ombres douces. Baloo 2 rond pour les titres, Nunito pour lire. (La C de la première planche, retravaillée.)</p>
+        <p>Signature : le plateau en relief, et les héros qui sautillent en avançant.</p>
+      </div>
+      <small>Carte d'amélioration</small>
+      <div class="carte"><div class="carteC"><div class="ic"><svg width="26" height="26" viewBox="0 0 7 7" shape-rendering="crispEdges"><path fill="#7a3d10" d="M6 0h1v1H6zM5 1h2v1H5zM4 2h2v1H4zM3 3h2v1H3zM1 3h1v1H1zM2 4h2v1H2zM1 5h1v1H1zM3 5h1v1H3zM0 6h1v1H0z"/></svg></div><div><b>Lames affûtées</b><em>+20 % de dégâts</em></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// La même scène pour les trois : grille de 12 × 16, sept héros, cinq monstres, une bannière.
+// Dessiné en cases de 26, affiché en cases de 30 (comme le jeu sur un Pixel 9).
+const COLS = 11, ROWS = 17, T = 26, W = COLS * T, H = ROWS * T, K = 30 / 26;
+const HEROS = [['knight', 5, 5, 2], ['knight', 5, 6, 1], ['archer', 5, 7, 1], ['mage', 5, 8, 1], ['cleric', 6, 8, 1], ['archer', 7, 8, 1], ['knight', 7, 9, 1]];
+const MONSTRES = [['slime', 4, 2], ['bat', 9, 4], ['orc', 2, 9], ['slime', 9, 11], ['frog', 4, 13]];
+const BANNIERE = [10, 14];
+
+function toile(id) {
+  const c = document.getElementById(id), d = 2;
+  c.width = W * d * K; c.height = H * d * K; c.style.width = W * K + 'px'; c.style.height = H * K + 'px';
+  const g = c.getContext('2d'); g.scale(d * K, d * K); return g;
+}
+const cx = (x) => (x + 0.5) * T, cy = (y) => (y + 0.5) * T;
+function rond(g, x, y, r, f, s, lw) { g.beginPath(); g.arc(x, y, r, 0, 7); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.lineWidth = lw || 2; g.strokeStyle = s; g.stroke(); } }
+function ecu(g, x, y, w, h) { g.beginPath(); g.moveTo(x - w / 2, y - h / 2); g.lineTo(x + w / 2, y - h / 2); g.lineTo(x + w / 2, y + h * 0.1); g.quadraticCurveTo(x + w / 2, y + h * 0.4, x, y + h / 2); g.quadraticCurveTo(x - w / 2, y + h * 0.4, x - w / 2, y + h * 0.1); g.closePath(); }
+
+// Le dessin attend les polices (les chiffres de dégâts sont écrits sur la toile).
+Promise.all(["800 17px Unbounded","800 19px \"Bricolage Grotesque\"","800 20px \"Baloo 2\""].map((x)=>document.fonts.load(x))).then(() => {
+// ---------- A. Jour de défilé ----------
+(function () {
+  const f = document.getElementById('fanA'), gf = f.getContext('2d');
+  f.width = 720; f.height = 80; f.style.width = '360px'; f.style.height = '40px'; gf.scale(2, 2);
+  gf.strokeStyle = '#1d2340'; gf.lineWidth = 2; gf.beginPath(); gf.moveTo(0, 8); gf.quadraticCurveTo(180, 22, 360, 8); gf.stroke();
+  const cols = ['#ff5a4e', '#3f7cff', '#ffd23f', '#2fbf71', '#a66bff', '#ff5a4e', '#3f7cff', '#ffd23f', '#2fbf71', '#a66bff', '#ff5a4e', '#3f7cff'];
+  for (let i = 0; i < 12; i++) { const x = 12 + i * 30, y = 8 + 14 * (1 - ((x - 180) / 180) ** 2) * 0.98; gf.fillStyle = cols[i]; gf.beginPath(); gf.moveTo(x - 9, y); gf.lineTo(x + 9, y); gf.lineTo(x, y + 20); gf.closePath(); gf.fill(); gf.stroke(); }
+
+  const g = toile('arA');
+  g.fillStyle = '#f6e7c8'; g.fillRect(0, 0, W, H);
+  // Pavés ronds de la place.
+  for (let y = 0; y < ROWS * 2; y++) for (let x = 0; x < COLS * 2; x++) {
+    const px = x * 13 + (y % 2 ? 6.5 : 0) + 6.5, py = y * 13 + 6.5;
+    g.fillStyle = (x * 7 + y * 3) % 5 ? '#efdcb7' : '#e9d3a8'; g.beginPath(); g.ellipse(px, py, 5.6, 5, 0, 0, 7); g.fill();
+  }
+  const CL = { knight: ['#3f7cff', '#c9d3e6'], archer: ['#2fbf71', '#8a5a2c'], mage: ['#a66bff', '#ffd23f'], cleric: ['#ffffff', '#ffd23f'] };
+  const ink = '#1d2340';
+  for (const [k, x, y, tier] of HEROS) {
+    const X = cx(x), Y = cy(y);
+    rond(g, X, Y + 9, 9, '#1d234022');
+    g.fillStyle = CL[k][0]; g.beginPath(); g.moveTo(X - 9, Y + 9); g.lineTo(X + 9, Y + 9); g.lineTo(X + 6, Y - 2); g.lineTo(X - 6, Y - 2); g.closePath(); g.fill(); g.lineWidth = 2; g.strokeStyle = ink; g.stroke();
+    rond(g, X, Y - 5, 6.5, '#ffd9b5', ink, 2);
+    g.fillStyle = ink; g.fillRect(X - 3, Y - 6, 1.8, 2.2); g.fillRect(X + 1.4, Y - 6, 1.8, 2.2);
+    if (k === 'knight') { g.fillStyle = CL.knight[1]; g.beginPath(); g.arc(X, Y - 7, 7, Math.PI, 0); g.fill(); g.stroke(); }
+    if (k === 'archer') { g.fillStyle = '#2fbf71'; g.beginPath(); g.moveTo(X - 8, Y - 8); g.lineTo(X + 8, Y - 8); g.lineTo(X + 2, Y - 16); g.closePath(); g.fill(); g.stroke(); }
+    if (k === 'mage') { g.fillStyle = '#a66bff'; g.beginPath(); g.moveTo(X - 8, Y - 8); g.lineTo(X + 8, Y - 8); g.lineTo(X, Y - 21); g.closePath(); g.fill(); g.stroke(); rond(g, X + 1, Y - 13, 1.6, '#ffd23f'); }
+    if (k === 'cleric') { rond(g, X, Y - 15, 4.5, null, '#ffd23f', 2.5); g.fillStyle = '#ffd23f'; g.fillRect(X - 1.2, Y + 0, 2.4, 7); g.fillRect(X - 3.5, Y + 2.5, 7, 2.4); }
+    if (tier > 1) { g.fillStyle = '#ffd23f'; g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X - 6, Y - 17); g.lineTo(X - 6, Y - 22); g.lineTo(X - 3, Y - 19); g.lineTo(X, Y - 23); g.lineTo(X + 3, Y - 19); g.lineTo(X + 6, Y - 22); g.lineTo(X + 6, Y - 17); g.closePath(); g.fill(); g.stroke(); }
+  }
+  const MC = { slime: '#ff5a4e', bat: '#7a5ad8', orc: '#6aa83a', frog: '#2fbf71' };
+  for (const [k, x, y] of MONSTRES) {
+    const X = cx(x), Y = cy(y);
+    rond(g, X, Y + 9, 8, '#1d234022');
+    if (k === 'bat') { g.fillStyle = MC.bat; g.beginPath(); g.moveTo(X - 13, Y - 4); g.quadraticCurveTo(X - 6, Y + 6, X, Y + 1); g.quadraticCurveTo(X + 6, Y + 6, X + 13, Y - 4); g.quadraticCurveTo(X, Y - 2, X - 13, Y - 4); g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke(); rond(g, X, Y - 1, 5, MC.bat, ink, 2); }
+    else { g.fillStyle = MC[k]; g.beginPath(); g.ellipse(X, Y + 2, k === 'orc' ? 10 : 9, k === 'orc' ? 10 : 7.5, 0, 0, 7); g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke(); }
+    rond(g, X - 3, Y, 2.2, '#fff', ink, 1.2); rond(g, X + 3, Y, 2.2, '#fff', ink, 1.2);
+  }
+  // Bannière de recrue
+  const [bx, by] = BANNIERE; g.strokeStyle = ink; g.lineWidth = 2.5; g.beginPath(); g.moveTo(cx(bx) - 6, cy(by) + 11); g.lineTo(cx(bx) - 6, cy(by) - 12); g.stroke();
+  g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(cx(bx) - 6, cy(by) - 12); g.lineTo(cx(bx) + 10, cy(by) - 7); g.lineTo(cx(bx) - 6, cy(by) - 1); g.closePath(); g.fill(); g.lineWidth = 2; g.stroke();
+  // Dégâts
+  g.font = '800 17px Unbounded'; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText('-18', cx(9) - 14, cy(3) - 6); g.fillStyle = '#e0332a'; g.fillText('-18', cx(9) - 14, cy(3) - 6);
+})();
+
+// ---------- B. Blasons ----------
+(function () {
+  const g = toile('arB');
+  g.fillStyle = '#dfe9d3'; g.fillRect(0, 0, W, H);
+  // Champ diapré : losanges fins.
+  g.strokeStyle = '#c7d6b8'; g.lineWidth = 1;
+  for (let i = -H; i < W + H; i += 26) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + H, H); g.stroke(); g.beginPath(); g.moveTo(i, H); g.lineTo(i + H, 0); g.stroke(); }
+  const EM = { knight: '#2453a6', archer: '#2a8a4a', mage: '#6b3fa0', cleric: '#c8312b' };
+  const ink = '#1b1712';
+  const charge = (k, X, Y) => {
+    g.fillStyle = '#fff';
+    if (k === 'knight') { g.fillRect(X - 1.5, Y - 7, 3, 12); g.fillRect(X - 5, Y - 1, 10, 2.6); }
+    if (k === 'archer') { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X - 3, Y - 1, 7, -1.1, 1.1); g.stroke(); g.beginPath(); g.moveTo(X - 3, Y - 1); g.lineTo(X + 6, Y - 1); g.stroke(); }
+    if (k === 'mage') { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.8 : 7; g.lineTo(X + Math.cos(a) * r, Y - 1 + Math.sin(a) * r); } g.fill(); }
+    if (k === 'cleric') { g.fillRect(X - 1.6, Y - 7, 3.2, 12); g.fillRect(X - 5.5, Y - 3, 11, 3.2); }
+  };
+  for (const [k, x, y, tier] of HEROS) {
+    const X = cx(x), Y = cy(y);
+    g.fillStyle = '#1b171230'; ecu(g, X + 2, Y + 3, 21, 24); g.fill();
+    ecu(g, X, Y, 21, 24); g.fillStyle = EM[k]; g.fill(); g.lineWidth = 2.5; g.strokeStyle = ink; g.stroke();
+    charge(k, X, Y);
+    if (tier > 1) { g.fillStyle = '#f2b51d'; g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X - 8, Y - 13); g.lineTo(X - 8, Y - 20); g.lineTo(X - 4, Y - 16); g.lineTo(X, Y - 21); g.lineTo(X + 4, Y - 16); g.lineTo(X + 8, Y - 20); g.lineTo(X + 8, Y - 13); g.closePath(); g.fill(); g.stroke(); }
+  }
+  for (const [k, x, y] of MONSTRES) {
+    const X = cx(x), Y = cy(y);
+    g.fillStyle = ink;
+    if (k === 'bat') { g.beginPath(); g.moveTo(X - 13, Y - 5); g.lineTo(X - 8, Y + 4); g.lineTo(X - 4, Y); g.lineTo(X, Y + 5); g.lineTo(X + 4, Y); g.lineTo(X + 8, Y + 4); g.lineTo(X + 13, Y - 5); g.lineTo(X, Y - 2); g.closePath(); g.fill(); }
+    else if (k === 'orc') { g.beginPath(); g.moveTo(X - 10, Y + 10); g.lineTo(X - 10, Y - 4); g.lineTo(X - 6, Y - 10); g.lineTo(X + 6, Y - 10); g.lineTo(X + 10, Y - 4); g.lineTo(X + 10, Y + 10); g.closePath(); g.fill(); }
+    else { g.beginPath(); g.ellipse(X, Y + 2, 10, 8, 0, Math.PI, 0); g.lineTo(X + 10, Y + 8); g.lineTo(X - 10, Y + 8); g.closePath(); g.fill(); }
+    g.fillStyle = '#e8302a'; g.fillRect(X - 5, Y - 1, 3.4, 3.4); g.fillRect(X + 1.6, Y - 1, 3.4, 3.4);
+  }
+  const [bx, by] = BANNIERE; g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.moveTo(cx(bx) - 7, cy(by) + 12); g.lineTo(cx(bx) - 7, cy(by) - 13); g.stroke();
+  g.fillStyle = '#f2b51d'; g.fillRect(cx(bx) - 6, cy(by) - 13, 16, 12); g.lineWidth = 2; g.strokeRect(cx(bx) - 6, cy(by) - 13, 16, 12);
+  g.font = '800 19px "Bricolage Grotesque"'; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText('-18', cx(9) - 14, cy(3) - 6); g.fillStyle = '#c8312b'; g.fillText('-18', cx(9) - 14, cy(3) - 6);
+})();
+
+// ---------- C. Figurines sur la table ----------
+(function () {
+  const g = toile('arC');
+  const fe = g.createLinearGradient(0, 0, 0, H); fe.addColorStop(0, '#4fb38a'); fe.addColorStop(1, '#3a9a74'); g.fillStyle = fe; g.fillRect(0, 0, W, H);
+  // Grain du feutre.
+  for (let i = 0; i < 900; i++) { const x = (i * 97) % W, y = (i * 61 + (i * i) % 37) % H; g.fillStyle = i % 2 ? '#ffffff12' : '#00000010'; g.fillRect(x, y, 1.5, 1.5); }
+  const boule = (X, Y, r, c1, c2) => { const gr = g.createRadialGradient(X - r * 0.35, Y - r * 0.4, r * 0.1, X, Y, r); gr.addColorStop(0, c1); gr.addColorStop(1, c2); rond(g, X, Y, r, gr); };
+  const CC = { knight: ['#b9d4ff', '#2f5fc4'], archer: ['#a8ecb8', '#228a45'], mage: ['#dcc2ff', '#6a3ac0'], cleric: ['#ffffff', '#cfc3ae'] };
+  for (const [k, x, y, tier] of HEROS) {
+    const X = cx(x), Y = cy(y);
+    g.fillStyle = '#00000033'; g.beginPath(); g.ellipse(X + 2, Y + 10, 9, 4, 0, 0, 7); g.fill();
+    boule(X, Y + 3, 9, CC[k][0], CC[k][1]);
+    boule(X, Y - 8, 6.5, '#ffe8d2', '#e0a476');
+    g.fillStyle = '#3b2414'; rond(g, X - 2.3, Y - 8, 1.2, '#3b2414'); rond(g, X + 2.3, Y - 8, 1.2, '#3b2414');
+    if (k === 'knight') boule(X, Y - 12, 6.8, '#eef2f8', '#8a96aa');
+    if (k === 'mage') { g.fillStyle = '#6a3ac0'; g.beginPath(); g.moveTo(X - 7, Y - 11); g.lineTo(X + 7, Y - 11); g.lineTo(X + 1, Y - 24); g.closePath(); g.fill(); }
+    if (k === 'archer') { g.fillStyle = '#228a45'; g.beginPath(); g.ellipse(X, Y - 13, 7.5, 3.5, 0, Math.PI, 0); g.fill(); }
+    if (k === 'cleric') rond(g, X, Y - 17, 4, null, '#ffc94a', 2.2);
+    if (tier > 1) boule(X + 9, Y - 12, 4, '#fff3c4', '#e0a42a');
+  }
+  const MC = { slime: ['#ffb0a8', '#e0453a'], bat: ['#cbb8ff', '#5a3ab0'], orc: ['#c8e89a', '#5a8a2a'], frog: ['#b6f0b0', '#2a9a4a'] };
+  for (const [k, x, y] of MONSTRES) {
+    const X = cx(x), Y = cy(y);
+    g.fillStyle = '#00000033'; g.beginPath(); g.ellipse(X + 2, Y + 9, 9, 4, 0, 0, 7); g.fill();
+    if (k === 'bat') { g.fillStyle = MC.bat[1]; g.beginPath(); g.ellipse(X - 8, Y - 2, 7, 3.5, -0.4, 0, 7); g.ellipse(X + 8, Y - 2, 7, 3.5, 0.4, 0, 7); g.fill(); }
+    boule(X, Y + 1, k === 'orc' ? 10 : 8.5, MC[k][0], MC[k][1]);
+    rond(g, X - 3, Y - 1, 2.4, '#fff'); rond(g, X + 3, Y - 1, 2.4, '#fff'); rond(g, X - 3, Y - 0.5, 1.1, '#3b2414'); rond(g, X + 3, Y - 0.5, 1.1, '#3b2414');
+  }
+  const [bx, by] = BANNIERE; g.strokeStyle = '#8a5a2c'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx(bx) - 6, cy(by) + 11); g.lineTo(cx(bx) - 6, cy(by) - 12); g.stroke();
+  g.fillStyle = '#ffc94a'; g.beginPath(); g.moveTo(cx(bx) - 6, cy(by) - 12); g.quadraticCurveTo(cx(bx) + 4, cy(by) - 14, cx(bx) + 10, cy(by) - 7); g.quadraticCurveTo(cx(bx) + 2, cy(by) - 4, cx(bx) - 6, cy(by) - 1); g.fill();
+  g.font = '800 20px "Baloo 2"'; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(cx(9) - 18, cy(3) - 24, 40, 24, 12); g.fill(); g.fillStyle = '#e0453a'; g.fillText('-18', cx(9) - 13, cy(3) - 6);
+})();
+
+document.fonts.ready.then(() => { document.body.dataset.pret = '1'; });
+});
+</script>
+</body>
+</html>
