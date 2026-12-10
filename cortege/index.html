@@ -9,6 +9,13 @@
 <title>Cortège</title>
 <meta name="description" content="Mène une file de héros en pixel art à travers des vagues de monstres. Un snake qui se bat tout seul : recrute, combine les classes, choisis une amélioration entre les vagues.">
 <meta name="theme-color" content="#151026">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cortège">
 <link rel="preload" href="fonts/pixelify-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -26,12 +33,15 @@
 
     <div class="ov show" id="menu"><div class="card">
       <h1>Cortège</h1>
+      <div class="maj" id="maj" role="status" hidden>Nouvelle version disponible. <button class="lien" id="recharger">Recharger</button></div>
       <p>Mène ta file de héros à travers les vagues de monstres. Passe sur les bannières dorées pour recruter, évite les murs et ta propre queue.</p>
       <button class="btn" id="bPlay">Jouer</button>
       <button class="btn alt" id="bDaily">Défi du jour</button>
       <div class="rec" id="recs"></div>
       <div class="help">Balaye l'écran ou utilise les flèches, ZQSD ou WASD. Espace : pause.<br>2 héros de la même classe : +30 % de dégâts. 3 : pouvoir spécial.</div>
-      <div class="tag">Univers et personnages originaux</div>
+      <button class="btn alt" id="installer" hidden>Installer le jeu</button>
+      <p class="aide" id="aide-installer" hidden></p>
+      <div class="tag">Univers et personnages originaux · <span id="version"></span></div>
     </div></div>
 
     <div class="ov" id="up" role="dialog" aria-labelledby="upT"><div class="card">

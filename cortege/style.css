@@ -71,3 +71,6 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .rec { font-size: 14px; color: var(--dim); margin-top: 12px; }
 .big { font-size: 56px; color: var(--gold); line-height: 1; margin: 10px 0 4px; font-weight: 700; }
 .tag { font-size: 14px; color: #8d82a8; margin-top: 10px; }
+.maj { margin: 4px 0 10px; padding: 8px 10px; border: 2px solid var(--gold); border-radius: 8px; font-size: 14px; color: var(--ink); }
+.lien { background: none; border: 0; padding: 0 4px; min-height: 44px; color: var(--gold); font-weight: 700; text-decoration: underline; }
+.card .aide { font-size: 14px; color: var(--ink); margin: 8px 0 0; }

@@ -167,8 +167,70 @@ sb.addEventListener('click', () => {
   beep(660, 0.06);
 });
 
+// ---------- Gestes du navigateur ----------
+// Pas de zoom par double appui ni par pincement (iPhone) dans un jeu tactile.
+document.addEventListener('dblclick', (e) => e.preventDefault());
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+// Le geste retour d'Android pendant une partie ouvre la pause, un second la referme
+// (même bloc que les autres jeux, chercher « geste retour »). Deux entrées
+// d'historique « gardes » posées sur un TOUCHER, jamais dans popstate : Chrome
+// saute au retour une entrée posée sans geste. Hors partie, retour = quitter.
+{
+  const enPartie = () => mode === 'play' || mode === 'pause' || mode === 'up';
+  const niveau = () => (history.state && history.state.garde) || 0;
+  let dernier = niveau();
+  const poser = () => { if (!enPartie()) return; while (niveau() < 2) history.pushState({ garde: niveau() + 1 }, ''); dernier = 2; };
+  addEventListener('pointerdown', poser, true);
+  addEventListener('keydown', poser, true);
+  addEventListener('popstate', () => {
+    const n = niveau(), recule = n < dernier;
+    dernier = n;
+    if (!recule) return;
+    if (!enPartie()) { history.go(-(n + 1)); return; }
+    if (mode === 'play' || mode === 'pause') togglePause();
+  });
+}
+
+// ---------- Hors ligne et mises à jour ----------
+// Un rechargement ne redemande pas sw.js : update() à l'ouverture et à chaque retour
+// sur l'onglet. Une nouvelle version ne recharge JAMAIS la page d'elle-même : le
+// bandeau du menu propose de recharger, entre deux parties.
+if ('serviceWorker' in navigator) {
+  const avait = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (avait) $('maj').hidden = false; });
+  navigator.serviceWorker.register('./sw.js').then((reg) => {
+    const maj = () => { reg.update().catch(() => {}); };
+    maj();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) maj(); });
+  }).catch(() => {});
+  navigator.serviceWorker.ready.then((reg) => {
+    if (!reg.active) return;
+    const canal = new MessageChannel();
+    canal.port1.onmessage = (e) => { $('version').textContent = 'Version ' + String(e.data).replace('cortege-', ''); };
+    reg.active.postMessage('version', [canal.port2]);
+  }).catch(() => {});
+}
+$('recharger').addEventListener('click', () => location.reload());
+
+// ---------- Installer : sur le menu tant que le jeu n'est pas installé ----------
+/** @type {any} */
+let invitation = null;
+const installe = () => matchMedia('(display-mode: standalone)').matches || /** @type {any} */ (navigator).standalone === true;
+const majInstaller = () => { $('installer').hidden = installe(); if (installe()) $('aide-installer').hidden = true; };
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitation = e; majInstaller(); });
+addEventListener('appinstalled', () => { invitation = null; majInstaller(); });
+$('installer').addEventListener('click', () => {
+  if (invitation) { const i = invitation; invitation = null; i.prompt(); i.userChoice?.then(majInstaller, majInstaller); return; }
+  $('aide-installer').textContent = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    ? 'Sur iPhone : touche Partager, puis « Sur l’écran d’accueil ».'
+    : 'Ouvre le menu du navigateur, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».';
+  $('aide-installer').hidden = !$('aide-installer').hidden;
+});
+majInstaller();
+
 records();
 requestAnimationFrame(frame);
 
 // Crochets de test (bancs Playwright).
-/** @type {any} */ (window).__cortege = { get S() { return S; }, get mode() { return mode; }, newGame, EV, freeze(v) { frozen = !!v; } };
+/** @type {any} */ (window).__cortege = { get S() { return S; }, get mode() { return mode; }, newGame, toMenu, EV, freeze(v) { frozen = !!v; } };

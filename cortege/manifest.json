@@ -1,0 +1,19 @@
+{
+  "id": "/games/cortege/",
+  "name": "Cortège",
+  "short_name": "Cortège",
+  "description": "Mène une file de héros en pixel art à travers des vagues de monstres : recrute, combine les classes, choisis une amélioration entre les vagues. Hors ligne, sans publicité.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#151026",
+  "theme_color": "#151026",
+  "categories": ["games"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
