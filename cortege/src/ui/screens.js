@@ -2,7 +2,6 @@
 import { CLASS_KEYS, UPGRADES } from '../core/balance.js';
 import { synergyLevel } from '../core/synergies.js';
 import { spriteCanvas, spriteKey } from '../render/sprites.js';
-import { CLASS_COLORS } from '../render/pixels.js';
 import { NEIGHBOR_BITS } from '../core/formation.js';
 import { CLASS_TEXT, heroName, upgradeText } from './texts.js';
 import { view } from '../render/fx.js';
@@ -62,13 +61,22 @@ export function synergies(S) {
 /**
  * L’aide reçue d’un voisin, en symbole plutôt qu’en carré de couleur (une couleur ne
  * dit pas « protège » ou « soigne ») : bouclier, chevrons de vitesse, flamme, cœur,
- * dans la couleur de la classe qui aide. Grilles de 7 sur 7, « + » = cœur clair.
+ * Grilles de 7 sur 7, « + » = cœur clair.
+ * Une couleur par EFFET, pas par classe (une flamme violette ne se lisait pas, et le
+ * violet est déjà le fond des cases) : chacune ressort d’au moins 3:1 sur TOUS les fonds
+ * de case, la case choisie comprise (banc cortege-cercle-voir).
  */
 const ICONES = {
   knight: ['#######', '#######', '#######', '#######', '#######', '.#####.', '..###..'],
   archer: ['#..#...', '##.##..', '.##.##.', '..##.##', '.##.##.', '##.##..', '#..#...'],
   mage: ['...#...', '...##..', '..###..', '.##+##.', '.#+++#.', '##+++##', '.#####.'],
   cleric: ['.##.##.', '#######', '#######', '#######', '.#####.', '..###..', '...#...'],
+};
+export const AIDE_COULEURS = {
+  knight: ['#7fb0ff'], // bouclier acier clair
+  archer: ['#5fd07a'], // chevrons vert vif
+  mage: ['#ff9a3c', '#ffe27a'], // flamme orange, cœur jaune
+  cleric: ['#f5c542'], // cœur jaune
 };
 const NOMS_AIDE = { knight: 'protégé', archer: 'pressé', mage: 'enflammé', cleric: 'soigné' };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -78,10 +86,10 @@ function icone(k) {
   svg.setAttribute('shape-rendering', 'crispEdges');
   svg.setAttribute('aria-hidden', 'true');
   svg.dataset.aide = k;
-  for (const [c, col] of [['#', CLASS_COLORS[k]], ['+', '#e6d2ff']]) {
+  for (const [c, col] of [['#', AIDE_COULEURS[k][0]], ['+', AIDE_COULEURS[k][1]]]) {
     let d = '';
     ICONES[k].forEach((row, y) => { for (let x = 0; x < 7; x++) if (row[x] === c) d += 'M' + x + ' ' + y + 'h1v1h-1z'; });
-    if (!d) continue;
+    if (!d || !col) continue;
     const p = document.createElementNS(SVG, 'path');
     p.setAttribute('d', d);
     p.setAttribute('fill', col);

@@ -65,6 +65,23 @@ for (const [w, h] of [[412, 915], [360, 640]]) {
   if (petits) ko.push(`${h} : ${petits} bouton(s) de la file sous 44 px`);
   await p.tap("#upF .fh >> nth=3");
   await p.screenshot({ path: path.join(OUT, `${h}-file-choisi.png`) });
+  // Chaque symbole d'aide ressort d'au moins 3:1 sur le fond de SA case (case choisie comprise).
+  const faibles = await p.$$eval("#upF .fh", (l) => {
+    const rgb = (c) => { const m = c.match(/\d+/g).map(Number); return m.slice(0, 3); };
+    const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+    const lum = (v) => { const [r, g, b] = v.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const out = [];
+    for (const b of l) {
+      const fond = lum(rgb(getComputedStyle(b).backgroundColor));
+      for (const svg of b.querySelectorAll(".pips svg")) {
+        const c = lum(hex(svg.querySelector("path").getAttribute("fill")));
+        const r = (Math.max(c, fond) + 0.05) / (Math.min(c, fond) + 0.05);
+        if (r < 3) out.push(svg.dataset.aide + " " + r.toFixed(2));
+      }
+    }
+    return out;
+  });
+  if (faibles.length) ko.push(`${h} : symboles d'aide sous 3:1 (${faibles.join(", ")})`);
   const avant = await p.evaluate(() => __cortege.S.heroes.map((x) => x.cls).join(","));
   await p.tap("#upF .fh >> nth=0");
   const apres = await p.evaluate(() => __cortege.S.heroes.map((x) => x.cls).join(","));
