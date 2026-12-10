@@ -98,6 +98,9 @@ function icone(k) {
   return svg;
 }
 let sel = -1;
+/** Les héros d'avant le choix : ceux qui n'y sont pas sont NOUVEAUX (recrue, fusion). */
+let before = null;
+let swapFn = null;
 
 /**
  * La file en boutons : le sprite du héros (selon son palier), une pastille par aide
@@ -109,7 +112,7 @@ function showFile(S, onSwap) {
   box.textContent = '';
   S.heroes.forEach((h, i) => {
     const b = document.createElement('button');
-    b.className = 'fh' + (i === 0 ? ' tete' : '') + (i === sel ? ' sel' : '') + (h.tier > 1 ? ' p' + h.tier : '');
+    b.className = 'fh' + (i === 0 ? ' tete' : '') + (i === sel ? ' sel' : '') + (h.tier > 1 ? ' p' + h.tier : '') + (before && !before.has(h) ? ' neuf' : '');
     const aides = CLASS_KEYS.filter((k) => h.nb & NEIGHBOR_BITS[k]).map((k) => NOMS_AIDE[k]);
     b.setAttribute('aria-label', (i + 1) + ' : ' + heroName(h) + (i === 0 ? ', en tête' : '') + (aides.length ? ', ' + aides.join(', ') : ''));
     b.setAttribute('aria-pressed', String(i === sel));
@@ -164,6 +167,8 @@ function montrerEchange() {
 /** @param {(i:number) => void} onPick @param {(i:number, j:number) => void} onSwap @param {boolean} [demo] montrer l’échange */
 export function showUpgrades(S, onPick, onSwap, demo = false) {
   sel = -1;
+  before = null;
+  swapFn = onSwap;
   showFile(S, onSwap);
   $('upT').textContent = 'Vague ' + S.wave + ' terminée';
   const box = $('upL');
@@ -184,4 +189,24 @@ export function showUpgrades(S, onPick, onSwap, demo = false) {
   });
   show('up');
   if (demo) requestAnimationFrame(montrerEchange);
+}
+
+/**
+ * Après une recrue choisie : la file la montre (et la fusion qu'elle a faite), les
+ * cartes laissent place à « Reprendre ». On peut encore échanger des héros.
+ * @param {Set<object>} avant les héros d'avant le choix  @param {() => void} onGo
+ */
+export function showRecruit(S, avant, onGo) {
+  sel = -1;
+  before = avant;
+  showFile(S, swapFn);
+  const box = $('upL');
+  box.textContent = '';
+  const b = document.createElement('button');
+  b.className = 'btn';
+  b.id = 'upGo';
+  b.textContent = 'Reprendre';
+  b.addEventListener('click', onGo);
+  box.appendChild(b);
+  b.focus({ preventScroll: true });
 }

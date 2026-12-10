@@ -149,6 +149,30 @@ export function swapHeroes(S, i, j) {
 
 export const NEIGHBOR_BITS = BIT;
 
+// ---------- Recrue choisie ----------
+
+/**
+ * Une recrue CHOISIE entre deux vagues se range à côté des siens (Julie : « j'ai choisi
+ * une archère, j'en avais deux, elles n'ont pas fusionné »). Après une paire de pareils
+ * au palier 1, elle forme le trio ; sinon après le dernier de sa classe ; sinon en queue.
+ * La file garde ses cases : chacun prend la case de son rang, la queue s'allonge.
+ * (Une recrue RAMASSÉE en jeu, elle, entre toujours en queue.)
+ */
+export function addRecruit(S, cls) {
+  const H = S.heroes, same = (h) => h && h.cls === cls && h.tier === 1;
+  let pos = -1;
+  for (let i = 0; i + 1 < H.length && pos < 0; i++) if (same(H[i]) && same(H[i + 1])) pos = i + 2;
+  if (pos < 0) for (let i = H.length - 1; i >= 0 && pos < 0; i--) if (same(H[i])) pos = i + 1;
+  if (pos < 0) pos = H.length;
+  const L = H[H.length - 1], cells = H.map((h) => [h.x, h.y, h.px, h.py]);
+  cells.push([L.px, L.py, L.px, L.py]);
+  const n = makeHero(S, cls, L.px, L.py);
+  H.splice(pos, 0, n);
+  for (let k = 0; k < H.length; k++) { const c = cells[k]; H[k].x = c[0]; H[k].y = c[1]; H[k].px = c[2]; H[k].py = c[3]; H[k].vx = c[0] + 0.5; H[k].vy = c[1] + 0.5; }
+  countClasses(S);
+  return n;
+}
+
 // ---------- Fusion ----------
 /**
  * Le premier rang d'un trio fusionnable (même classe, même palier < 3, côte à côte)

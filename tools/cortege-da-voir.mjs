@@ -25,6 +25,8 @@ for (const [w, h] of [[412, 915], [360, 732], [360, 640]]) {
     const petits = await p.evaluate(() => [...document.querySelectorAll("button")].filter((b) => b.offsetParent && (b.getBoundingClientRect().height < 44 || b.getBoundingClientRect().width < 44)).map((b) => b.id || b.textContent.trim()));
     if (petits.length) ko.push(`${w}x${h} ${nom} : cibles < 44 px : ${petits.join(", ")}`);
   };
+  // Première carte ; une recrue laisse l'écran ouvert sur « Reprendre ».
+  const choisir = async () => { await p.click("#upL .upc >> nth=0"); if (await p.isVisible("#upGo")) await p.click("#upGo"); };
   await deborde("menu");
   await p.screenshot({ path: path.join(OUT, `${h}-menu.png`) });
   await p.tap("#bPlay");
@@ -43,12 +45,12 @@ for (const [w, h] of [[412, 915], [360, 732], [360, 640]]) {
     if (h !== 732) break;
     await p.evaluate((v) => { const S = __cortege.S; S.wave = v; S.toSpawn = 0; S.en.length = 0; }, v);
     await p.waitForTimeout(300);
-    if (await p.isVisible("#up.show")) await p.click("#upL .upc >> nth=0");
-    else { await p.waitForSelector("#up.show"); await p.click("#upL .upc >> nth=0"); }
+    if (!(await p.isVisible("#up.show"))) await p.waitForSelector("#up.show");
+    await choisir();
     await p.waitForTimeout(2500);
     await p.screenshot({ path: path.join(OUT, `${h}-${nom}.png`) });
   }
-  if (await p.isVisible("#up.show")) await p.click("#upL .upc >> nth=0");
+  if (await p.isVisible("#up.show")) await choisir();
   await p.click("#pz");
   await deborde("pause");
   await p.click("#bResume");

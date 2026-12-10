@@ -2,7 +2,7 @@
 //   node --test tools/cortege-moteur.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, tick, chooseUpgrade, queueTurn, topClass } from '../cortege/src/core/game.js';
+import { createGame, tick, chooseUpgrade, applyChoice, resumeWave, queueTurn, topClass } from '../cortege/src/core/game.js';
 import { moveStep, addTail, makeHero, touched } from '../cortege/src/core/grid.js';
 import { fuse, fusableAt } from '../cortege/src/core/formation.js';
 import { countClasses, synergyMultiplier } from '../cortege/src/core/synergies.js';
@@ -156,6 +156,30 @@ test('fusion automatique : un échange entre deux vagues qui forme un trio fusio
   S.phase = 'upgrade';
   swapHeroes(S, 2, 3);
   assert.deepEqual(S.heroes.map((h) => h.cls + h.tier), ['knight2', 'archer1']);
+});
+
+test('recrue choisie : elle rejoint la paire de sa classe et fusionne avant la reprise', () => {
+  const S = calme([[6, 10], [6, 11], [6, 12], [6, 13], [6, 14]], ['knight', 'archer', 'archer', 'mage', 'cleric']);
+  const cases = S.heroes.map((h) => h.x + ',' + h.y);
+  S.phase = 'upgrade'; S.choices = ['recruit:archer', 'damage', 'rate'];
+  assert.equal(applyChoice(S, 0), true);
+  assert.equal(S.phase, 'upgrade', "l'écran reste ouvert : la vague attend");
+  assert.deepEqual(S.heroes.map((h) => h.cls + h.tier), ['knight1', 'archer2', 'mage1', 'cleric1']);
+  assert.deepEqual(S.heroes.map((h) => h.x + ',' + h.y), cases.slice(0, 4), 'chacun garde la case de son rang');
+  assert.equal(resumeWave(S), true);
+  assert.equal(S.phase, 'play');
+});
+
+test('recrue choisie : sans paire, elle se range après le dernier de sa classe, sinon en queue', () => {
+  const S = calme([[6, 10], [6, 11], [6, 12]], ['archer', 'knight', 'mage']);
+  S.phase = 'upgrade'; S.choices = ['recruit:archer', 'damage', 'rate'];
+  applyChoice(S, 0);
+  assert.deepEqual(S.heroes.map((h) => h.cls), ['archer', 'archer', 'knight', 'mage']);
+  const T = calme([[6, 10], [6, 11]], ['knight', 'mage']);
+  T.phase = 'upgrade'; T.choices = ['recruit:cleric', 'damage', 'rate'];
+  applyChoice(T, 0);
+  assert.deepEqual(T.heroes.map((h) => h.cls), ['knight', 'mage', 'cleric']);
+  assert.equal(resumeWave(T), true);
 });
 
 test('fusion : jamais deux paliers différents, jamais au-delà du palier 3', () => {

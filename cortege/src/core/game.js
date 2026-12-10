@@ -92,18 +92,32 @@ export function tick(S, dt) {
 }
 
 /** Le joueur prend l'amélioration n° i parmi S.choices ; la vague suivante commence. */
-export function chooseUpgrade(S, i) {
+/**
+ * Le choix se fait en deux temps : l'amélioration s'applique (une recrue se range et
+ * fusionne SOUS LES YEUX du joueur, l'écran reste ouvert), puis la vague reprend.
+ */
+export function applyChoice(S, i) {
   if (S.phase !== 'upgrade' || !S.choices || !S.choices[i]) return false;
   applyUpgrade(S, S.choices[i]);
   autoFuse(S);
   S.choices = null;
   countClasses(S);
   neighborBuffs(S);
+  return true;
+}
+
+/** La vague suivante, une fois le choix fait. */
+export function resumeWave(S) {
+  if (S.phase !== 'upgrade' || S.choices) return false;
   S.priestUsed = 0;
   startWave(S);
   S.acc = -S.step;
   S.phase = 'play';
   return true;
+}
+
+export function chooseUpgrade(S, i) {
+  return applyChoice(S, i) && resumeWave(S);
 }
 
 function gameOver(S) {

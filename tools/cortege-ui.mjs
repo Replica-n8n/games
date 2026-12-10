@@ -35,7 +35,7 @@ await p.evaluate(async () => {
   /** @type {any} */ (window).__bot = setInterval(() => {
     const c = /** @type {any} */ (window).__cortege, S = c.S;
     if (!S || /** @type {any} */ (window).__botOff) return;
-    if (c.mode === "up") { const cards = document.querySelectorAll("#upL .upc"); if (cards.length) /** @type {HTMLElement} */ (cards[b.choose(S)]).click(); }
+    if (c.mode === "up") { const cards = document.querySelectorAll("#upL .upc"); if (cards.length) /** @type {HTMLElement} */ (cards[b.choose(S)]).click(); else document.getElementById("upGo")?.click(); }
     else if (c.mode === "play") b.play(S);
   }, 4);
 });
@@ -125,6 +125,7 @@ for (const [vague, monde, nom] of [[5, 1, "7-crypte"], [10, 2, "8-marais"]]) {
   await p.evaluate((v) => { const S = __cortege.S; S.wave = v; S.toSpawn = 0; S.en.length = 0; }, vague);
   await p.waitForSelector("#up.show", { timeout: 3000 });
   await p.click("#upL .upc >> nth=0", { timeout: 5000 });
+  if (await p.isVisible("#upGo")) await p.click("#upGo"); // une recrue : l'écran attend « Reprendre »
   await p.waitForTimeout(300);
   verifie(`la vague ${vague + 1} entre dans le monde ${monde}`, await p.evaluate((m) => __cortege.S.world === m && __cortege.S.walls !== null, monde));
   await p.evaluate(() => { /** @type {any} */ (window).__botOff = false; });

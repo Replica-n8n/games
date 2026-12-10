@@ -107,6 +107,7 @@ for (const [w, h] of [[412, 915], [360, 640]]) {
 
   // En jeu : un héros de chaque palier 3, une meute, la traîne en feu et le trait de la Vigie.
   await p.tap("#upL .upc >> nth=0");
+  if (await p.isVisible("#upGo")) await p.tap("#upGo");
   await p.waitForTimeout(300);
   await p.evaluate(async () => {
     const { makeHero } = await import("/cortege/src/core/grid.js");

@@ -1,0 +1,39 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { servir } from "./serveur.mjs";
+
+/* Cortège : le dehors autour de la borne, dans les trois mondes, sur un PC et un téléphone.
+     node tools/cortege-dehors-voir.mjs   (captures dans docs/cortege/dehors/) */
+const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "cortege", "dehors");
+fs.mkdirSync(OUT, { recursive: true });
+const ko = [];
+const srv = await servir();
+const nav = await chromium.launch();
+for (const [w, h, nom] of [[1280, 800, "pc"], [412, 915, "tel"]]) {
+  const ctx = await nav.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: nom === "pc" ? 1 : 2 });
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => ko.push(`${nom} erreur : ${e.message}`));
+  await p.goto(srv.base + "cortege/");
+  await p.waitForSelector("#menu.show");
+  await p.evaluate(() => document.fonts.ready);
+  await p.click("#bPlay");
+  for (const [v, monde] of [[0, "plaine"], [5, "crypte"], [10, "marais"]]) {
+    if (v) {
+      await p.evaluate((v) => { const S = __cortege.S; S.wave = v; S.toSpawn = 0; S.en.length = 0; }, v);
+      await p.waitForSelector("#up.show");
+      await p.click("#upL .upc >> nth=0");
+      if (await p.isVisible("#upGo")) await p.click("#upGo");
+    }
+    await p.waitForTimeout(2600);
+    await p.evaluate(() => __cortege.freeze(true));
+    await p.screenshot({ path: path.join(OUT, `${nom}-${monde}.png`) });
+    await p.evaluate(() => __cortege.freeze(false));
+  }
+  await ctx.close();
+}
+await nav.close();
+srv.arreter();
+if (ko.length) { console.log("ÉCHECS :\n- " + ko.join("\n- ")); process.exit(1); }
+console.log("cortege-dehors-voir : captures dans docs/cortege/dehors/.");

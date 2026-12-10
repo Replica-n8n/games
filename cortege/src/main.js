@@ -1,13 +1,14 @@
 // Cortège : branche le cœur, le rendu, les commandes, le son, les écrans.
 import { TICK } from './core/balance.js';
-import { chooseUpgrade, createGame, queueTurn, swapHeroes, tick, topClass, touched, EV } from './core/game.js';
+import { applyChoice, resumeWave, createGame, queueTurn, swapHeroes, tick, topClass, touched, EV } from './core/game.js';
 import { WORLDS } from './core/worlds.js';
 import { initRender, layout, drawFrame } from './render/draw.js';
+import { paintOutside } from './render/outside.js';
 import { clearFx, fxEvent, tickFx, view } from './render/fx.js';
 import { attachInput } from './input/input.js';
 import { setSound, soundEvent, soundOn, unlockAudio, beep } from './audio/audio.js';
 import * as store from './storage/storage.js';
-import { $, show, hud, synergies, showUpgrades } from './ui/screens.js';
+import { $, show, hud, synergies, showUpgrades, showRecruit } from './ui/screens.js';
 import { CLASS_TEXT } from './ui/texts.js';
 
 /** 'menu' | 'play' | 'pause' | 'up' | 'over' */
@@ -28,7 +29,18 @@ motion.addEventListener('change', () => { view.reduced = motion.matches; });
 
 const arena = $('arena');
 initRender(/** @type {HTMLCanvasElement} */ ($('cv')));
-const relayout = () => layout(arena.getBoundingClientRect(), S ? S.cols : 13, S ? S.rows : 19, S ? S.world : 0);
+/** Le dehors se repeint quand l'arène, la borne ou le monde changent, jamais à chaque image. */
+let dehorsCle = '';
+function paintDehors() {
+  const r = (e) => { const q = e.getBoundingClientRect(); return { x: q.left, y: q.top, w: q.width, h: q.height }; };
+  const box = r($('borne')), zone = r(arena), col = r(/** @type {HTMLElement} */ (document.querySelector('.app')));
+  const w = window.innerWidth, h = window.innerHeight, world = S ? S.world : 0;
+  const cle = [w, h, box.x, box.y, box.w, box.h, zone.y, zone.h, world].map(Math.round).join();
+  if (cle === dehorsCle || !box.w) return;
+  dehorsCle = cle;
+  paintOutside(/** @type {HTMLCanvasElement} */ ($('dehors')), { w, h, box, zone, col, world, dpr: Math.min(window.devicePixelRatio || 1, 3) });
+}
+const relayout = () => { layout(arena.getBoundingClientRect(), S ? S.cols : 13, S ? S.rows : 19, S ? S.world : 0); requestAnimationFrame(paintDehors); };
 new ResizeObserver(relayout).observe(arena);
 relayout();
 
@@ -105,7 +117,18 @@ function afterLogic() {
 }
 
 function pick(i) {
-  if (mode !== 'up' || !chooseUpgrade(S, i)) return;
+  if (mode !== 'up' || !S.choices) return;
+  const id = S.choices[i], before = new Set(S.heroes);
+  if (!applyChoice(S, i)) return;
+  drain();
+  synergies(S);
+  // Une recrue : l'écran reste ouvert le temps de la voir arriver (et fusionner).
+  if (id.startsWith('recruit:')) showRecruit(S, before, resume);
+  else resume();
+}
+
+function resume() {
+  if (mode !== 'up' || !resumeWave(S)) return;
   drain();
   mode = 'play';
   show(null);

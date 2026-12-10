@@ -1,6 +1,6 @@
 // Améliorations proposées entre deux vagues. Les textes vivent dans src/ui/texts.js.
 import { CLASS_KEYS, TOKENS, UPGRADES } from './balance.js';
-import { addTail } from './grid.js';
+import { addRecruit } from './formation.js';
 
 /** L'ordre compte : le tirage à graine en dépend. */
 export const UPGRADE_IDS = ['damage', 'rate', 'hp', 'camp', 'banner', 'slow', ...CLASS_KEYS.map((k) => 'recruit:' + k)];
@@ -28,6 +28,6 @@ export function drawChoices(S) {
 }
 
 export function applyUpgrade(S, id) {
-  if (id.startsWith('recruit:')) { addTail(S, id.slice(8)); S.recruited++; return; }
+  if (id.startsWith('recruit:')) { addRecruit(S, id.slice(8)); S.recruited++; return; }
   APPLY[id](S);
 }

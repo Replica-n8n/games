@@ -27,7 +27,7 @@ await p.evaluate(async () => {
   window.__bot = setInterval(() => {
     const c = __cortege;
     if (window.__botOff || !c.S) return;
-    if (c.mode === "up") { const cards = document.querySelectorAll("#upL .upc"); if (cards.length) cards[0].click(); }
+    if (c.mode === "up") { const cards = document.querySelectorAll("#upL .upc"); if (cards.length) cards[0].click(); else document.getElementById("upGo")?.click(); }
     else if (c.mode === "play") b.play(c.S);
   }, 4);
 });

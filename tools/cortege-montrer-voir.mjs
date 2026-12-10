@@ -26,7 +26,17 @@ const anim = await p.evaluate(() => document.getAnimations().length);
 await p.waitForTimeout(3500);
 await p.tap("#upF .fh >> nth=2");
 await p.screenshot({ path: OUT + "4-heros-choisi.png" });
-const ok = geste && apres.cache && apres.vu.geste && anim >= 2 && !ko.length;
-console.log(ok ? "cortege-montrer-voir : tout est vert. Captures dans docs/cortege/montrer/." : "ÉCHEC : " + JSON.stringify({ geste, apres, anim, ko }));
+// Une recrue choisie rejoint la paire de sa classe et fusionne SOUS LES YEUX, avant « Reprendre ».
+await p.tap("#upF .fh >> nth=2"); // relâche le héros choisi
+await p.evaluate(() => { const S = __cortege.S; ["knight", "archer", "archer", "mage", "cleric"].forEach((k, i) => { if (S.heroes[i]) { S.heroes[i].cls = k; S.heroes[i].tier = 1; } }); S.choices[0] = "recruit:archer"; });
+await p.tap("#upL .upc >> nth=0");
+await p.waitForTimeout(500);
+const recrue = await p.evaluate(() => ({ file: __cortege.S.heroes.map((h) => h.cls + h.tier).join(","), go: !!document.getElementById("upGo"), neuf: document.querySelectorAll("#upF .fh.neuf").length, mode: __cortege.mode }));
+await p.screenshot({ path: OUT + "5-recrue-fusion.png" });
+await p.tap("#upGo");
+const reprise = await p.evaluate(() => __cortege.mode);
+const ok = geste && apres.cache && apres.vu.geste && anim >= 2 && !ko.length
+  && recrue.file.startsWith("knight1,archer2") && recrue.go && recrue.neuf === 1 && recrue.mode === "up" && reprise === "play";
+console.log(ok ? "cortege-montrer-voir : tout est vert. Captures dans docs/cortege/montrer/." : "ÉCHEC : " + JSON.stringify({ geste, apres, anim, ko, recrue, reprise }));
 if (!ok) process.exitCode = 1;
 await nav.close(); srv.arreter();

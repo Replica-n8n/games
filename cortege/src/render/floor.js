@@ -52,10 +52,19 @@ export function paintFloor(c, v) {
   }
   const at = (m, x, y) => m && m[y * cols + x];
   if (W.mud) mudPools(g, W.mud, cols, rows, T, r);
+  // La crypte : chaque paire de cases bloquées devient un objet différent (sarcophage, colonne
+  // brisée, piliers), sur les MÊMES cases. Julie : « juste des colonnes », c'était monotone.
+  let n = 0;
   if (W.walls) for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     if (!at(W.walls, x, y)) continue;
-    if (W.id === 'marais') stump(g, x * T, y * T, T);
-    else pillar(g, x * T, y * T, T);
+    if (W.id === 'marais') { stump(g, x * T, y * T, T); continue; }
+    const paire = at(W.walls, x, y + 1) && !at(W.walls, x, y - 1), dessous = at(W.walls, x, y - 1) && !at(W.walls, x, y - 2);
+    if (dessous) continue; // dessiné avec sa paire
+    if (!paire) { pillar(g, x * T, y * T, T); continue; }
+    const k = n++ % 3;
+    if (k === 0) sarcophage(g, x * T, y * T, T);
+    else if (k === 1) { brisee(g, x * T, y * T, T); pillar(g, x * T, (y + 1) * T, T); }
+    else { pillar(g, x * T, y * T, T); pillar(g, x * T, (y + 1) * T, T); }
   }
   // La lueur du monde (lune, bougies, brume), en haut à droite.
   const L = g.createRadialGradient(cols * T * 0.75, rows * T * 0.15, 4, cols * T * 0.75, rows * T * 0.15, rows * T * 0.6);
@@ -81,18 +90,59 @@ function pillar(g, x, y, T) {
   g.fillRect(x + u * 1.5, y + u, u * 2, u * 0.6);
 }
 
-/** Une souche vue de haut : cernes du bois, écorce, ombre. */
+/** Un sarcophage de pierre sur deux cases : couvercle à croix, ombre portée. */
+function sarcophage(g, x, y, T) {
+  const u = T / 16, px = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(x + a * u, y + b * u, w * u, h * u); };
+  g.fillStyle = '#0c0918aa';
+  g.fillRect(x + 3 * u, y + 3 * u, 15 * u, 31 * u);
+  px(0, 0, 16, 32, '#120a24');
+  px(1, 1, 14, 30, '#4a4f6e'); // la cuve
+  px(2, 2, 12, 26, '#6a7096'); // le couvercle
+  px(2, 2, 12, 2, '#8d93be');
+  px(2, 26, 12, 2, '#353a52');
+  px(7, 6, 2, 16, '#3a3f5a'); px(4, 10, 8, 2, '#3a3f5a'); // la croix gravée
+  px(7, 6, 1, 16, '#8d93be'); px(4, 10, 8, 1, '#8d93be');
+  px(1, 29, 14, 2, '#353a52');
+}
+
+/** Le tronçon d'une colonne brisée : base fendue, morceaux tombés autour. */
+function brisee(g, x, y, T) {
+  const u = T / 16, px = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(x + a * u, y + b * u, w * u, h * u); };
+  g.fillStyle = '#0c0918aa';
+  g.fillRect(x + 3 * u, y + 6 * u, 13 * u, 10 * u);
+  px(1, 4, 14, 12, '#120a24');
+  px(2, 5, 12, 10, '#4a4f6e');
+  px(2, 5, 5, 2, '#8d93be'); px(7, 6, 4, 2, '#6a7096'); px(11, 5, 3, 3, '#8d93be'); // cassure en dents
+  px(7, 8, 1, 5, '#120a24'); px(8, 12, 1, 3, '#120a24'); // la fente
+  px(2, 13, 12, 2, '#353a52');
+  px(0, 1, 4, 3, '#120a24'); px(1, 1, 2, 2, '#6a7096'); // éclats tombés
+  px(12, 0, 4, 3, '#120a24'); px(13, 1, 2, 1, '#8d93be');
+}
+
+/**
+ * Une souche DEBOUT qui remplit sa case : ombre portée, écorce sombre cernée de noir,
+ * coupe claire au sommet, mousse. Avant, un petit cerne brun à plat, de la couleur de
+ * la boue : Julie croyait pouvoir passer dessus.
+ */
 function stump(g, x, y, T) {
-  const cx = x + T / 2, cy = y + T / 2;
-  g.fillStyle = '#0a120daa';
-  g.beginPath(); g.ellipse(cx + T * 0.08, cy + T * 0.12, T * 0.44, T * 0.4, 0, 0, 7); g.fill();
-  g.fillStyle = '#4a3322';
-  g.beginPath(); g.arc(cx, cy, T * 0.42, 0, 7); g.fill();
-  g.fillStyle = '#a07a4e';
-  g.beginPath(); g.arc(cx, cy, T * 0.32, 0, 7); g.fill();
-  g.strokeStyle = '#7a5a38';
-  g.lineWidth = Math.max(1, T / 20);
-  for (const k of [0.22, 0.12]) { g.beginPath(); g.arc(cx, cy, T * k, 0, 7); g.stroke(); }
+  const u = T / 16, px = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(x + a * u, y + b * u, w * u, h * u); };
+  // Ombre portée vers le bas à droite, comme les piliers.
+  g.fillStyle = '#05100aaa';
+  g.fillRect(x + 3 * u, y + 5 * u, 14 * u, 12 * u);
+  // Contour noir, puis le tronc (écorce) et ses racines.
+  px(1, 3, 14, 13, '#120a06');
+  px(0, 12, 3, 3, '#120a06'); px(13, 12, 3, 3, '#120a06');
+  px(2, 6, 12, 9, '#5b3a22');
+  px(1, 12, 2, 2, '#5b3a22'); px(13, 12, 2, 2, '#5b3a22');
+  px(4, 7, 1, 7, '#3d2614'); px(8, 7, 1, 6, '#3d2614'); px(11, 8, 1, 6, '#3d2614'); // stries de l'écorce
+  px(2, 6, 1, 8, '#7a5233');
+  // La coupe : bois clair et ses cernes.
+  px(2, 4, 12, 4, '#e8c98e');
+  px(3, 3, 10, 1, '#e8c98e');
+  px(4, 5, 8, 2, '#c89b5e'); px(6, 5, 4, 1, '#e8c98e');
+  px(2, 3, 1, 1, '#120a06'); px(13, 3, 1, 1, '#120a06');
+  // Mousse sur le bord.
+  px(2, 7, 3, 2, '#8fd14f'); px(10, 7, 4, 1, '#8fd14f'); px(3, 9, 1, 1, '#b5e06a');
 }
 
 /**
