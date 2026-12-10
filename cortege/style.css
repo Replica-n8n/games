@@ -2,10 +2,12 @@
    une borne d'arcade. Fronton rose bordé d'or avec le titre en pixels dessinés, blocs
    biseautés (lumière en haut à gauche, ombre en bas à droite), écran cathodique arrondi
    autour de l'arène (lignes de balayage, vignettage, reflet), pastilles en blocs.
-   Nuit violette #241453, bloc #2b1a5a, or #ffd25a, rose #ff5f8f ; Pixelify Sans (OFL, hébergée ici). */
+   Nuit violette #241453, bloc #2b1a5a, or #ffd25a, rose #ff5f8f ; Tiny5 (OFL, hébergée ici). Pixelify Sans,
+   la police de la POC, est retirée : son C majuscule se lisait O et son 5 se lisait S. */
 @font-face {
-  font-family: "Pixelify Sans";
-  src: url("fonts/pixelify-sans-latin.woff2") format("woff2");
+  font-family: "Tiny5";
+  /* Une seule graisse : déclarée de 400 à 700, le navigateur ne fabrique pas de faux gras flou. */
+  src: url("fonts/tiny5-latin.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
 }
@@ -24,7 +26,7 @@ body {
   margin: 0;
   background: linear-gradient(180deg, #3a1d6e 0%, var(--nuit) 40%, #1a1046 100%);
   color: var(--ink);
-  font: 16px/1.4 "Pixelify Sans", ui-monospace, monospace;
+  font: 16px/1.4 "Tiny5", ui-monospace, monospace;
   /* La police hébergée ne contient que le latin : sa ligature « fi » est ailleurs et sortait en « A ». */
   font-variant-ligatures: none;
   overflow: hidden;

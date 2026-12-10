@@ -115,7 +115,7 @@ export function tickFx(dt) {
 }
 
 const FONTS = {};
-const font = (px) => FONTS[px] || (FONTS[px] = `700 ${px}px "Pixelify Sans",monospace`);
+const font = (px) => FONTS[px] || (FONTS[px] = `${px}px "Tiny5",monospace`);
 
 /** @param {CanvasRenderingContext2D} ctx */
 export function drawFx(ctx, T) {

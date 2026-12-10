@@ -90,7 +90,7 @@ await ctx.setOffline(true);
 await p.reload();
 await p.waitForSelector("#menu.show", { timeout: 10000 }).catch(() => {});
 verifie("hors ligne, le menu s'affiche", await p.isVisible("#menu.show"));
-verifie("hors ligne, la police du jeu est là", await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('16px "Pixelify Sans"'); }));
+verifie("hors ligne, la police du jeu est là", await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('16px "Tiny5"'); }));
 await p.tap("#bPlay");
 await p.waitForTimeout(1500);
 const joue = await p.evaluate(() => (window.__cortege && window.__cortege.S ? { ticks: window.__cortege.S.ticks, mode: window.__cortege.mode } : null));

@@ -14,7 +14,7 @@ var SHELL = [
   "./index.html",
   "./style.css",
   "./manifest.json",
-  "./fonts/pixelify-sans-latin.woff2",
+  "./fonts/tiny5-latin.woff2",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable-512.png",
