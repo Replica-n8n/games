@@ -2,7 +2,6 @@
 import { TICK } from './core/balance.js';
 import { chooseUpgrade, createGame, queueTurn, swapHeroes, tick, topClass, touched, EV } from './core/game.js';
 import { WORLDS } from './core/worlds.js';
-import { dailySeed, localDate } from './core/rng.js';
 import { initRender, layout, drawFrame } from './render/draw.js';
 import { clearFx, fxEvent, tickFx, view } from './render/fx.js';
 import { attachInput } from './input/input.js';
@@ -34,10 +33,8 @@ new ResizeObserver(relayout).observe(arena);
 relayout();
 
 // ---------- Partie ----------
-function newGame(daily) {
-  const date = localDate();
-  S = createGame({ seed: daily ? dailySeed(date) : (Date.now() >>> 0), daily, slow: store.get().prefs.slow });
-  S.date = date;
+function newGame() {
+  S = createGame({ seed: Date.now() >>> 0, slow: store.get().prefs.slow });
   clearFx();
   acc = 0;
   relayout();
@@ -116,19 +113,16 @@ function pick(i) {
 }
 
 function gameOver() {
-  const { prev, rec } = store.recordGame({ score: S.score, wave: S.wave, daily: S.daily, date: S.date });
+  const { prev, rec } = store.recordGame({ score: S.score, wave: S.wave });
   $('goS').textContent = String(S.score);
   const lieu = WORLDS[S.world].name + (S.loop ? ', ' + (S.loop + 1) + 'e tour' : '');
-  $('goD').textContent = (S.daily ? 'Défi du ' + S.date + ' · ' : 'Tombé dans ') + lieu.charAt(0).toLowerCase() + lieu.slice(1);
+  $('goD').textContent = 'Tombé dans ' + lieu.charAt(0).toLowerCase() + lieu.slice(1);
   $('stWave').textContent = String(S.wave);
   $('stKills').textContent = String(S.kills);
   $('stRec').textContent = String(S.recruited);
   const top = topClass(S);
   $('stTop').textContent = CLASS_TEXT[top].name + ' ×' + S.peak[top];
   $('goR').textContent = rec ? 'Nouveau record !' : 'Record : ' + prev;
-  const share = $('bCopy');
-  share.hidden = !S.daily;
-  share.textContent = navigator.share ? 'Partager mon résultat' : 'Copier mon résultat';
   setTimeout(() => { if (mode === 'over') show('go'); }, 600);
 }
 
@@ -149,8 +143,8 @@ function toMenu() {
 }
 
 function records() {
-  const d = store.get(), today = d.daily[localDate()];
-  $('recs').textContent = 'Record : ' + d.best + (today != null ? ' · Défi du jour : ' + today : '');
+  const d = store.get();
+  $('recs').textContent = 'Record : ' + d.best;
   $('oSlow').setAttribute('aria-pressed', String(d.prefs.slow));
 }
 
@@ -190,26 +184,14 @@ addEventListener('pointerdown', unlockAudio, { capture: true });
 addEventListener('keydown', unlockAudio, { capture: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') togglePause(); });
 
-$('bPlay').addEventListener('click', () => newGame(false));
+$('bPlay').addEventListener('click', () => newGame());
 $('oSlow').addEventListener('click', () => { store.setPref('slow', !store.get().prefs.slow); records(); });
-$('bDaily').addEventListener('click', () => newGame(true));
-$('bAgain').addEventListener('click', () => newGame(!!(S && S.daily)));
+$('bAgain').addEventListener('click', () => newGame());
 $('bMenu').addEventListener('click', toMenu);
 $('bQuit').addEventListener('click', toMenu);
 $('bResume').addEventListener('click', togglePause);
 $('pz').addEventListener('click', togglePause);
 
-$('bCopy').addEventListener('click', async () => {
-  const b = $('bCopy'), text = `Cortège · défi du ${S.date} : vague ${S.wave}, ${S.score} pts`;
-  try {
-    if (navigator.share) { await navigator.share({ text }); return; }
-    await navigator.clipboard.writeText(text);
-    b.textContent = 'Copié !';
-  } catch (e) {
-    if (e && e.name === 'AbortError') return; // partage annulé par le joueur
-    b.textContent = 'Copie impossible';
-  }
-});
 
 const sb = $('snd');
 const setSndBtn = () => { sb.setAttribute('aria-label', soundOn() ? 'Son' : 'Muet'); sb.setAttribute('aria-pressed', String(soundOn())); };

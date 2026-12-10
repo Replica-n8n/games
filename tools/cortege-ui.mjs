@@ -136,8 +136,6 @@ await p.evaluate(() => { for (const h of __cortege.S.heroes) h.hp = 0; });
 await p.waitForSelector("#go.show");
 verifie("la fin dit où l'on est tombé", /marais/.test(await p.textContent("#goD")), await p.textContent("#goD"));
 await p.click("#bMenu");
-await p.click("#bDaily");
-verifie("le défi du jour commence dans la plaine", await p.evaluate(() => __cortege.S.world === 0 && __cortege.S.walls === null && __cortege.S.daily));
 
 // Animations réduites : aucun tremblement d'écran, même au choc.
 const ctx2 = await nav.newContext({ ...devices["Pixel 7"], reducedMotion: "reduce" });

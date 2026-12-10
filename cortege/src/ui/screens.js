@@ -60,25 +60,25 @@ export function synergies(S) {
 
 /**
  * L’aide reçue d’un voisin, en symbole plutôt qu’en carré de couleur (une couleur ne
- * dit pas « protège » ou « soigne ») : bouclier, chevrons de vitesse, flamme, cœur,
- * Grilles de 7 sur 7, « + » = cœur clair.
- * Une couleur par EFFET, pas par classe (une flamme violette ne se lisait pas, et le
- * violet est déjà le fond des cases) : chacune ressort d’au moins 3:1 sur TOUS les fonds
+ * dit pas « protège » ou « soigne ») : bouclier, chevrons de vitesse, épée, cœur,
+ * Grilles de 7 sur 7 : « # » première couleur, « + » seconde.
+ * Une couleur par EFFET, pas par classe (une flamme violette ne se lisait pas, le
+ * violet est déjà le fond des cases ; puis Julie a voulu une épée et un cœur rouge) : chacune ressort d’au moins 3:1 sur TOUS les fonds
  * de case, la case choisie comprise (banc cortege-cercle-voir).
  */
 const ICONES = {
   knight: ['#######', '#######', '#######', '#######', '#######', '.#####.', '..###..'],
   archer: ['#..#...', '##.##..', '.##.##.', '..##.##', '.##.##.', '##.##..', '#..#...'],
-  mage: ['...#...', '...##..', '..###..', '.##+##.', '.#+++#.', '##+++##', '.#####.'],
+  mage: ['......+', '.....++', '....++.', '.#.++..', '..#+...', '.#.#...', '#......'],
   cleric: ['.##.##.', '#######', '#######', '#######', '.#####.', '..###..', '...#...'],
 };
 export const AIDE_COULEURS = {
   knight: ['#7fb0ff'], // bouclier acier clair
   archer: ['#5fd07a'], // chevrons vert vif
-  mage: ['#ff9a3c', '#ffe27a'], // flamme orange, cœur jaune
-  cleric: ['#f5c542'], // cœur jaune
+  mage: ['#ffd84a', '#e8ecf5'], // épée : garde et poignée d’or, lame d’acier
+  cleric: ['#ff7060'], // cœur rouge (3:1 juste sur la case choisie)
 };
-const NOMS_AIDE = { knight: 'protégé', archer: 'pressé', mage: 'enflammé', cleric: 'soigné' };
+const NOMS_AIDE = { knight: 'protégé', archer: 'pressé', mage: 'renforcé', cleric: 'soigné' };
 const SVG = 'http://www.w3.org/2000/svg';
 function icone(k) {
   const svg = document.createElementNS(SVG, 'svg');

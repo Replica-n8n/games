@@ -13,7 +13,7 @@ export const CLASS_TEXT = {
     { name: 'Archère', power: '' },
     { name: 'Rôdeuse', power: 'deux flèches qui rebondissent' },
     { name: 'Vigie', power: 'tire d’un bout à l’autre de l’arène, à travers tous les monstres' }] },
-  mage: { name: 'Mage', aide: 'enflamme ses voisins : +15 % de dégâts', tiers: [null,
+  mage: { name: 'Mage', aide: 'renforce ses voisins : +15 % de dégâts', tiers: [null,
     { name: 'Mage', power: '' },
     { name: 'Archimage', power: 'explosions plus larges' },
     { name: 'Flamboyant', power: 'ta traîne brûle les monstres qui la traversent' }] },

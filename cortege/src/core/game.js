@@ -14,11 +14,11 @@ export { queueTurn, touched, swapHeroes, fuse, fusableAt };
 export { EV } from './events.js';
 
 /**
- * @param {{seed:number, daily?:boolean, slow?:boolean}} opts
+ * @param {{seed:number, slow?:boolean}} opts
  */
-export function createGame({ seed, daily = false, slow = false }) {
+export function createGame({ seed, slow = false }) {
   const S = {
-    seed, daily, rng: mulberry32(seed),
+    seed, rng: mulberry32(seed),
     cols: GRID.cols, rows: GRID.rows, walls: null, mud: null, world: 0, loop: 0, slowOption: slow,
     heroes: [], dir: { x: 0, y: -1 }, q: [], step: 200, acc: 0, hold: false, touchAt: -99,
     en: [], enPool: [], shots: [], shotPool: [], orbs: [], orbPool: [], tok: [], nextId: 0,

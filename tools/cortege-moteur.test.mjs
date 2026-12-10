@@ -9,7 +9,7 @@ import { countClasses, synergyMultiplier } from '../cortege/src/core/synergies.j
 import { heroesAttack, updateEnemies, thornsDamage } from '../cortege/src/core/combat.js';
 import { spawn, pickType, waveCount, isBossWave, stepMs, startWave } from '../cortege/src/core/waves.js';
 import { drawChoices, UPGRADE_IDS } from '../cortege/src/core/upgrades.js';
-import { mulberry32, dailySeed, localDate } from '../cortege/src/core/rng.js';
+import { mulberry32 } from '../cortege/src/core/rng.js';
 import { BOSS, CLASSES, COYOTE, SYNERGY, STEP, POWERS, TICK, TIERS, TIER3, WAVES } from '../cortege/src/core/balance.js';
 import { WORLDS, worldOf, loopOf, entryPath } from '../cortege/src/core/worlds.js';
 import { updateOrbs } from '../cortege/src/core/combat.js';
@@ -30,13 +30,10 @@ function calme(cells, classes) {
 const events = (S, k) => S.ev.list.slice(0, S.ev.n).filter((e) => e.k === k);
 
 // ---------- Hasard ----------
-test('hasard : même graine, même suite ; graine du jour stable', () => {
+test('hasard : même graine, même suite', () => {
   const a = mulberry32(42), b = mulberry32(42);
   for (let i = 0; i < 100; i++) assert.equal(a(), b());
   assert.notEqual(mulberry32(42)(), mulberry32(43)());
-  assert.equal(dailySeed('2026-12-09'), dailySeed('2026-12-09'));
-  assert.notEqual(dailySeed('2026-12-09'), dailySeed('2026-12-10'));
-  assert.equal(localDate(new Date(2026, 0, 5)), '2026-01-05');
 });
 
 // ---------- File de virages ----------
@@ -453,15 +450,8 @@ function joue(seed, parties = {}) {
 }
 
 test('déterminisme : même graine et mêmes entrées = même partie, au point près', () => {
-  for (const seed of [1, 2, 3, 77, dailySeed('2026-12-09')]) assert.deepEqual(joue(seed), joue(seed));
+  for (const seed of [1, 2, 3, 77, 123456789]) assert.deepEqual(joue(seed), joue(seed));
   assert.notDeepEqual(joue(1), joue(2));
-});
-
-test('déterminisme : le défi du jour est le même pour tout le monde', () => {
-  const a = createGame({ seed: dailySeed('2026-12-09'), daily: true });
-  const b = createGame({ seed: dailySeed('2026-12-09'), daily: true });
-  for (let i = 0; i < 600; i++) { tick(a, TICK); tick(b, TICK); a.ev.n = b.ev.n = 0; }
-  assert.deepEqual(a.en.map((e) => [e.type, e.x, e.y]), b.en.map((e) => [e.type, e.x, e.y]));
 });
 
 // ---------- Statistiques ----------
@@ -478,19 +468,14 @@ test('sauvegarde : une fiche abîmée ou absente repart propre, avec son numéro
     const d = normalize(raw);
     assert.equal(d.schema, SCHEMA);
     assert.equal(d.best, 0);
-    assert.deepEqual(d.daily, {});
+    assert.ok(!('daily' in d)); // le défi du jour est retiré : une ancienne fiche le perd
     assert.equal(d.prefs.sound, true);
   }
 });
 
-test('sauvegarde : garde les 30 derniers défis, ignore les clés étranges', () => {
-  const daily = { 'pas-une-date': 9 };
-  for (let i = 1; i <= 40; i++) daily[`2026-11-${String(i).padStart(2, '0')}`] = i;
-  const d = normalize({ best: 120.7, daily, prefs: { sound: false, slow: true } });
+test('sauvegarde : arrondit le record, garde les préférences', () => {
+  const d = normalize({ best: 120.7, daily: { '2026-11-01': 9 }, prefs: { sound: false, slow: true } });
   assert.equal(d.best, 120);
-  assert.equal(Object.keys(d.daily).length, 30);
-  assert.ok(!('pas-une-date' in d.daily));
-  assert.equal(d.daily['2026-11-40'], 40);
   assert.deepEqual(d.prefs, { sound: false, slow: true });
 });
 
