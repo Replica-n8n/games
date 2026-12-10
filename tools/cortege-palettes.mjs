@@ -73,6 +73,18 @@ for (const { nom, r } of PALETTES) {
 
 const css = fs.readFileSync(path.join(ICI, "..", "cortege", "style.css"), "utf8");
 const html = fs.readFileSync(path.join(ICI, "..", "cortege", "index.html"), "utf8");
+// --appliquer <nom> : recolore style.css et index.html pour de bon (une fois : ensuite les anciennes
+// couleurs n'existent plus, et la planche ne montre plus que la palette appliquée).
+const ia = process.argv.indexOf("--appliquer");
+if (ia > 0) {
+  const P = PALETTES.find((x) => x.nom === process.argv[ia + 1]);
+  if (!P) { console.log("palette inconnue"); process.exit(1); }
+  if (ko.length) { console.log("ÉCHECS :\n- " + ko.join("\n- ")); process.exit(1); }
+  fs.writeFileSync(path.join(ICI, "..", "cortege", "style.css"), recolore(css, P.r));
+  fs.writeFileSync(path.join(ICI, "..", "cortege", "index.html"), recolore(html, P.r));
+  console.log("Palette « " + P.nom + " » appliquée.");
+  process.exit(0);
+}
 const srv = await servir();
 const nav = await chromium.launch();
 const vues = {};

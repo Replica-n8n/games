@@ -1,8 +1,9 @@
-/* Direction « Borne 16 bits » (choisie par Julie le 2026-12-10, planche docs/cortege/da/) :
-   une borne d'arcade. Fronton rose bordé d'or avec le titre en pixels dessinés, blocs
+/* Direction « Borne 16 bits » (2026-12-10, planche docs/cortege/da/), recolorée en « Sous-bois » :
+   une borne d'arcade. Fronton cuivre avec le titre en pixels dessinés, blocs
    biseautés (lumière en haut à gauche, ombre en bas à droite), écran cathodique arrondi
    autour de l'arène (lignes de balayage, vignettage, reflet), pastilles en blocs.
-   Nuit violette #241453, bloc #2b1a5a, or #ffd25a, rose #ff5f8f ; Tiny5 (OFL, hébergée ici). Pixelify Sans,
+   Palette « Sous-bois » (choisie par Julie le 2026-12-10, tools/cortege-palettes.mjs) : mousse #002519,
+   bloc #002a1d, cuivre #e38a52 ; Tiny5 (OFL, hébergée ici). Pixelify Sans,
    la police de la POC, est retirée : son C majuscule se lisait O et son 5 se lisait S. */
 @font-face {
   font-family: "Tiny5";
@@ -13,9 +14,9 @@
 }
 :root {
   color-scheme: dark;
-  --nuit: #241453; --bloc: #2b1a5a; --bloc-ombre: #160c36; --bloc-lum: #5b45a8; --fond-noir: #12082c;
-  --ink: #fff3d6; --dim: #c9b9f2; --gold: #ffd25a; --gold-txt: #ffe27a; --gold-ombre: #c48a12; --gold-lum: #fff1b0;
-  --rose: #ff5f8f; --rose-fonce: #c2306a; --red: #e8574a;
+  --nuit: #002519; --bloc: #002a1d; --bloc-ombre: #00170f; --bloc-lum: #2e5847; --fond-noir: #00120a;
+  --ink: #cffee7; --dim: #a8d6c0; --gold: #e38a52; --gold-txt: #ffd4bd; --gold-ombre: #9f5420; --gold-lum: #ffb68b;
+  --rose: #dd7c4e; --rose-fonce: #9e4c22; --red: #e8574a;
   /* Un bloc biseauté : lumière en haut à gauche, ombre en bas à droite. */
   --biseau: inset -3px -3px 0 var(--bloc-ombre), inset 3px 3px 0 var(--bloc-lum);
   --biseau-or: inset -3px -3px 0 var(--gold-ombre), inset 3px 3px 0 var(--gold-lum);
@@ -24,7 +25,7 @@
 html, body { height: 100%; }
 body {
   margin: 0;
-  background: linear-gradient(180deg, #3a1d6e 0%, var(--nuit) 40%, #1a1046 100%);
+  background: linear-gradient(180deg, #033324 0%, var(--nuit) 40%, #001a11 100%);
   color: var(--ink);
   font: 16px/1.4 "Tiny5", ui-monospace, monospace;
   /* La police hébergée ne contient que le latin : sa ligature « fi » est ailleurs et sortait en « A ». */
@@ -49,7 +50,7 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 /* ---------- Le fronton ---------- */
 .fronton {
   flex: none; display: flex; align-items: center; gap: 8px; margin: 14px 12px 0; height: 58px; padding: 0 7px 0 12px;
-  background: linear-gradient(180deg, var(--rose) 0 8%, var(--rose-fonce) 8% 92%, #7a1648 92%);
+  background: linear-gradient(180deg, var(--rose) 0 8%, var(--rose-fonce) 8% 92%, #652500 92%);
   box-shadow: 0 -4px 0 var(--gold), 0 4px 0 var(--gold), -4px 0 0 var(--gold), 4px 0 0 var(--gold), 0 8px 0 var(--fond-noir);
 }
 .fronton .t { margin: 0 auto 0 0; line-height: 0; }
@@ -70,8 +71,8 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 /* Le dehors (arbres, maisons, tombes…) sous toute la page : sur un PC il remplit les côtés. */
 .dehors { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; image-rendering: pixelated; pointer-events: none; }
 .app { position: relative; z-index: 1; }
-.borne { padding: 10px; border-radius: 20px; background: linear-gradient(160deg, #3c2d6e, #150c33); box-shadow: inset 0 2px 0 #6b58b0, inset 0 -3px 0 #0b0620, 0 6px 0 #0b0620; }
-.crt { position: relative; border-radius: 14px / 16px; overflow: hidden; box-shadow: 0 0 0 2px #07031a, 0 0 22px #6be3ff55; line-height: 0; }
+.borne { padding: 10px; border-radius: 20px; background: linear-gradient(160deg, #144131, #001c12); box-shadow: inset 0 2px 0 #46715f, inset 0 -3px 0 #000e08, 0 6px 0 #000e08; }
+.crt { position: relative; border-radius: 14px / 16px; overflow: hidden; box-shadow: 0 0 0 2px #000a05, 0 0 22px #6be3ff55; line-height: 0; }
 /* Le verre de l'écran : lignes de balayage, bords assombris, reflet. Aucun flou (coûteux en jeu). */
 .crt::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -85,54 +86,54 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 /* ---------- Pastilles de synergie : une rangée de blocs, hauteur fixe ---------- */
 .syn { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px 12px 14px; height: 74px; }
 .chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; background: var(--bloc); box-shadow: var(--biseau); color: var(--ink); white-space: nowrap; overflow: hidden; line-height: 1.1; }
-.chip b { font-size: 14px; font-weight: 500; color: #e3d8ff; }
+.chip b { font-size: 14px; font-weight: 500; color: #beedd7; }
 .chip span { display: inline-flex; align-items: center; gap: 4px; font-size: 19px; font-weight: 700; }
 .chip canvas { width: 18px; height: 18px; image-rendering: pixelated; flex: none; }
 .chip.on { box-shadow: var(--biseau), 0 0 0 2px var(--gold); }
 .chip.max { background: var(--gold); box-shadow: var(--biseau-or), 0 0 0 3px var(--rose); }
-.chip.max b, .chip.max span { color: #2a1405; }
-.chip.off b { color: #b6a6e2; }
-.chip.off span { color: #cfc2f2; }
+.chip.max b, .chip.max span { color: #321200; }
+.chip.off b { color: #98c5b0; }
+.chip.off span { color: #b0dfc9; }
 
 /* ---------- Écrans en surimpression. Pas de flou pendant le jeu (coûteux sur téléphone). ---------- */
-.ov { position: absolute; inset: 0; display: none; place-items: center; padding: 10px; background: #0d0a1ad0; touch-action: auto; }
+.ov { position: absolute; inset: 0; display: none; place-items: center; padding: 10px; background: #00150dd0; touch-action: auto; }
 .ov.show { display: grid; }
 .card { background: var(--bloc); box-shadow: inset -4px -4px 0 var(--bloc-ombre), inset 4px 4px 0 var(--bloc-lum), 0 0 0 4px var(--gold), 0 10px 0 4px var(--fond-noir); padding: 18px 18px; width: min(380px, 100%); max-height: 100%; overflow: auto; text-align: center; }
 .card h1 .logo { width: 210px; height: 60px; }
 .card h1 { margin: 0 0 8px; line-height: 0; display: flex; justify-content: center; }
-.card h2 { font-size: 30px; line-height: 1.1; margin: 0 0 4px; color: var(--gold-txt); text-shadow: 3px 3px 0 #4a0a2c; }
+.card h2 { font-size: 30px; line-height: 1.1; margin: 0 0 4px; color: var(--gold-txt); text-shadow: 3px 3px 0 #3c1200; }
 .card p { margin: 6px 0 14px; color: var(--dim); font-size: 15px; }
-.btn { display: block; width: 100%; min-height: 48px; margin-top: 10px; background: var(--gold); color: #2a1405; font-weight: 700; font-size: 19px; box-shadow: var(--biseau-or), 0 4px 0 var(--fond-noir); }
+.btn { display: block; width: 100%; min-height: 48px; margin-top: 10px; background: var(--gold); color: #321200; font-weight: 700; font-size: 19px; box-shadow: var(--biseau-or), 0 4px 0 var(--fond-noir); }
 .btn.alt { background: var(--bloc); color: var(--ink); box-shadow: var(--biseau), 0 4px 0 var(--fond-noir); }
 .btn:active { transform: translateY(3px); box-shadow: inset 3px 3px 0 #0006; }
 .upl { display: grid; gap: 12px; margin-top: 8px; }
 /* La file entre deux vagues : un bouton par héros, deux touchers pour échanger. */
 .file { display: grid; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 4px;  margin-bottom: 10px; }
-.fh { position: relative; min-height: 48px; padding: 2px; background: #3a2670; box-shadow: var(--biseau); display: grid; place-items: center; }
+.fh { position: relative; min-height: 48px; padding: 2px; background: #0f3c2d; box-shadow: var(--biseau); display: grid; place-items: center; }
 .fh canvas { width: 30px; height: 30px; image-rendering: pixelated; }
 .fh.tete::before { content: ''; position: absolute; top: 2px; left: 50%; width: 10px; height: 4px; margin-left: -5px; background: var(--gold); }
-.fh.sel { box-shadow: var(--biseau), 0 0 0 3px var(--gold); background: #5a3aa0; }
+.fh.sel { box-shadow: var(--biseau), 0 0 0 3px var(--gold); background: #244e3e; }
 .fh:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
 /* Paliers 2 et 3 : fond plus riche. */
-.fh.p2 { background: #5a3a2a; }
-.fh.p3 { background: #6a2a4a; }
+.fh.p2 { background: #602a00; }
+.fh.p3 { background: #5e2200; }
 
 .fh { grid-template-rows: auto 10px; gap: 2px; align-content: center; }
 .fh .pips { display: flex; gap: 1px; justify-content: center; height: 10px; }
 /* Contour sombre en 4 ombres d’un pixel : le symbole se lit sur tous les fonds de case. */
-.fh .pips svg { width: 10px; height: 10px; filter: drop-shadow(1px 0 0 #120a24) drop-shadow(-1px 0 0 #120a24) drop-shadow(0 1px 0 #120a24) drop-shadow(0 -1px 0 #120a24); }
+.fh .pips svg { width: 10px; height: 10px; filter: drop-shadow(1px 0 0 #00150d) drop-shadow(-1px 0 0 #00150d) drop-shadow(0 1px 0 #00150d) drop-shadow(0 -1px 0 #00150d); }
 .aide-file:empty { display: none; }
 .aide-file { margin: 6px 0 0 !important; font-size: 14px !important; color: var(--ink) !important; }
-.upc { display: flex; gap: 12px; align-items: center; text-align: left; background: #3a2670; box-shadow: var(--biseau); padding: 12px; min-height: 64px; }
+.upc { display: flex; gap: 12px; align-items: center; text-align: left; background: #0f3c2d; box-shadow: var(--biseau); padding: 12px; min-height: 64px; }
 .upc:hover, .upc:focus-visible { box-shadow: var(--biseau), 0 0 0 3px var(--gold); outline: none; }
 .upc b { display: block; font-size: 18px; color: var(--gold-txt); }
-.upc span { font-size: 15px; color: #e3d8ff; }
-.upc i { flex: none; width: 48px; height: 48px; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 20px; color: #2a1405; background: var(--gold); box-shadow: var(--biseau-or); }
+.upc span { font-size: 15px; color: #beedd7; }
+.upc i { flex: none; width: 48px; height: 48px; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 20px; color: #321200; background: var(--gold); box-shadow: var(--biseau-or); }
 .upc i.spr { background: var(--bloc); box-shadow: var(--biseau); }
 .upc i canvas { width: 36px; height: 36px; image-rendering: pixelated; }
 .rec { font-size: 14px; color: var(--dim); margin-top: 10px; }
-.big { font-size: 56px; color: var(--gold-txt); line-height: 1; margin: 10px 0 4px; font-weight: 700; text-shadow: 3px 3px 0 #4a0a2c; }
-.tag { font-size: 14px; color: #b6a6e2; margin-top: 12px; }
+.big { font-size: 56px; color: var(--gold-txt); line-height: 1; margin: 10px 0 4px; font-weight: 700; text-shadow: 3px 3px 0 #3c1200; }
+.tag { font-size: 14px; color: #98c5b0; margin-top: 12px; }
 .maj { margin: 4px 0 10px; padding: 8px 10px; box-shadow: 0 0 0 3px var(--gold); font-size: 14px; color: var(--ink); }
 .lien { background: none; padding: 0 4px; min-height: 44px; color: var(--gold-txt); font-weight: 700; text-decoration: underline; }
 .card .aide { font-size: 14px; color: var(--ink); margin: 8px 0 0; }
@@ -142,7 +143,7 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 .toggle::before { content: "○ "; }
 .toggle[aria-pressed="true"]::before { content: "● "; }
 .card .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 4px; }
-.card .stats div { background: #3a2670; box-shadow: var(--biseau); padding: 6px 8px; }
+.card .stats div { background: #0f3c2d; box-shadow: var(--biseau); padding: 6px 8px; }
 .card .stats dt { font-size: 14px; color: var(--dim); }
 .card .stats dd { margin: 0; font-size: 20px; font-weight: 700; color: var(--gold-txt); }
 
@@ -177,7 +178,7 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 /* Ce qui se montre au lieu de s’écrire. */
 .fh.demo { position: relative; z-index: 2; }
 .geste { position: absolute; left: 50%; top: 62%; width: 150px; height: 44px; margin-left: -75px; pointer-events: none; }
-.geste::before { content: ""; position: absolute; left: 22px; right: 22px; top: 20px; height: 4px; background: repeating-linear-gradient(90deg, #ffe27a 0 8px, transparent 8px 14px); opacity: .55; }
+.geste::before { content: ""; position: absolute; left: 22px; right: 22px; top: 20px; height: 4px; background: repeating-linear-gradient(90deg, #ffd4bd 0 8px, transparent 8px 14px); opacity: .55; }
 .geste i { position: absolute; top: 4px; left: 0; width: 36px; height: 36px; border-radius: 50%; background: #fff6c4cc; box-shadow: 0 0 0 4px #ffe27a66; animation: balaye 1.4s ease-in-out infinite; }
 @keyframes balaye { 0%, 15% { transform: translateX(0); opacity: 0; } 25% { opacity: 1; } 70% { transform: translateX(114px); opacity: 1; } 85%, 100% { transform: translateX(114px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .geste i { animation: none; left: 57px; } }
