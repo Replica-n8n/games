@@ -1,5 +1,5 @@
 // Dessin d'une image de la partie. Ne modifie JAMAIS la partie.
-import { SPR, SPW, VUE, VUEW, spriteKey } from './sprites.js';
+import { GEM, SPR, SPW, VUE, VUEW, spriteKey } from './sprites.js';
 import { drawFx, view } from './fx.js';
 import { paintFloor } from './floor.js';
 import { FROG } from '../core/balance.js';
@@ -78,6 +78,21 @@ export function drawFrame(S, lead, now) {
     spr(SPR[t.cls], t.x + 0.5, t.y + 0.5 - 0.06 * p, 0.72);
   }
 
+  // Les gemmes au sol : elles sautillent, et clignotent avant de s'éteindre.
+  for (const g of S.gems) {
+    if (g.t > 9 && Math.floor(g.t * 6) % 2) continue;
+    const pop = Math.min(1, g.t / 0.25), b = Math.sin(g.t * 5) * 0.05 - (1 - pop) * 0.4, u = Math.max(2, Math.round(T / 9));
+    ctx.fillStyle = '#0006'; ctx.fillRect(g.x * T - 3 * u, g.y * T + 2.5 * u, 6 * u, u);
+    ctx.drawImage(GEM, Math.round(g.x * T - 4 * u), Math.round((g.y + b) * T - 4.5 * u), 8 * u, 7 * u);
+  }
+  // Météores : l'ombre grandit avant l'impact.
+  for (const b of S.blasts) {
+    if (b.k !== 'meteore') continue;
+    const f = 1 - Math.max(0, b.t) / b.t0;
+    ctx.fillStyle = 'rgba(0,0,0,' + (0.15 + f * 0.4) + ')';
+    ctx.beginPath(); ctx.ellipse(b.x * T, b.y * T, T * b.r * (0.25 + f * 0.5), T * b.r * (0.12 + f * 0.25), 0, 0, 7); ctx.fill();
+  }
+
   const H = S.heroes, playing = S.phase === 'play';
   const tt = playing ? Math.min(1, Math.max(0, (S.acc + lead) / S.step)) : Math.min(1, Math.max(0, S.acc / S.step));
 
@@ -135,6 +150,18 @@ export function drawFrame(S, lead, now) {
       ctx.fillRect(c + 1.6 * u, top - 1.6 * u, 1.4 * u, 1.6 * u);
     }
     if (h.hp < h.max) bar(x, y + 0.44, h.hp / h.max, '#7dff9a');
+    // Rempart : un bouclier d'or sur chaque héros (il clignote quand il va tomber).
+    if (S.shield > 0 && (S.shield > 0.7 || Math.floor(now * 8) % 2)) {
+      ctx.strokeStyle = '#ffd84a'; ctx.globalAlpha = 0.55 + 0.25 * Math.sin(now * 12); ctx.lineWidth = Math.max(2, T / 10);
+      ctx.beginPath(); ctx.arc(x * T, y * T, T * 0.55, 0, 7); ctx.stroke();
+      ctx.globalAlpha = 0.12; ctx.fillStyle = '#ffd84a'; ctx.fill(); ctx.globalAlpha = 1;
+    }
+    // Charge : des traits de vitesse derrière chaque héros.
+    if (S.charge > 0) {
+      const ddx = h.x - h.px, ddy = h.y - h.py;
+      ctx.strokeStyle = '#e8ecf5aa'; ctx.lineWidth = Math.max(1.5, T / 14);
+      for (const o of [-0.25, 0, 0.25]) { ctx.beginPath(); ctx.moveTo((x - ddx * 0.3 - ddy * o) * T, (y - ddy * 0.3 + ddx * o) * T); ctx.lineTo((x - ddx * 0.9 - ddy * o) * T, (y - ddy * 0.9 + ddx * o) * T); ctx.stroke(); }
+    }
   }
 
   for (const e of S.en) {
@@ -147,7 +174,20 @@ export function drawFrame(S, lead, now) {
     // Chauve-souris et feu follet flottent ; la grenouille en plein bond s'élève.
     const fly = e.type === 'bat' ? Math.sin(now * 14 + e.ph) * 0.06 : e.type === 'wisp' ? Math.sin(now * 4 + e.ph) * 0.1 - 0.12 : e.leap > 0 ? -0.45 * Math.sin(Math.PI * (1 - e.leap / FROG.leapTime)) : 0;
     if (e.type === 'wisp') { ctx.fillStyle = '#9ef0ff22'; ctx.beginPath(); ctx.arc(e.x * T, (e.y - 0.15) * T, T * 0.5, 0, 7); ctx.fill(); }
+    // Ralenti par la Tempête : un cercle de givre au sol.
+    if (e.slowT > 0) { ctx.fillStyle = '#9ef0ff44'; ctx.beginPath(); ctx.ellipse(e.x * T, (e.y + 0.3) * T, T * 0.45 * sc, T * 0.18 * sc, 0, 0, 7); ctx.fill(); }
     spr(e.fl > 0 ? SPW[e.type] : SPR[e.type], e.x, e.y - 0.05 + fly, sc);
+    // Embrasement : les flammes ; après, roussi (une ombre brune qui s'efface).
+    if (e.fire > 0) {
+      for (let k = 0; k < 3; k++) {
+        const fx = e.x + (k - 1) * 0.22 * sc, fh = 0.22 + 0.12 * Math.sin(now * 16 + k * 2 + e.ph);
+        ctx.fillStyle = k === 1 ? '#ffe58a' : '#ff9a3c';
+        ctx.fillRect(fx * T - T * 0.06, (e.y - 0.2 * sc - fh) * T, T * 0.12, fh * T);
+      }
+    } else if (e.scorch > 0) {
+      ctx.globalAlpha = Math.min(0.5, e.scorch * 0.2); ctx.fillStyle = '#2a1408';
+      ctx.beginPath(); ctx.arc(e.x * T, (e.y - 0.05) * T, T * 0.36 * sc, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    }
     if ((e.type === 'orc' || e.boss) && e.hp < e.max) bar(e.x, e.y + sc * 0.5, e.hp / e.max, '#e8574a');
   }
 
@@ -168,6 +208,21 @@ export function drawFrame(S, lead, now) {
     const x = o.x * T, y = o.y * T;
     ctx.fillStyle = '#3fa6c866'; ctx.beginPath(); ctx.arc(x, y, T * 0.24, 0, 7); ctx.fill();
     ctx.fillStyle = '#e8fbff'; ctx.beginPath(); ctx.arc(x, y, T * 0.11, 0, 7); ctx.fill();
+  }
+  // Boule de feu en vol, météores qui tombent.
+  for (const b of S.blasts) {
+    const f = 1 - Math.max(0, b.t) / b.t0;
+    if (b.k === 'boule') {
+      const x = b.sx + (b.x - b.sx) * f, y = b.sy + (b.y - b.sy) * f - Math.sin(f * Math.PI) * 1.5;
+      ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.arc(x * T, y * T, T * 0.3, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffe58a'; ctx.beginPath(); ctx.arc(x * T, y * T, T * 0.15, 0, 7); ctx.fill();
+    } else if (f > 0.35) {
+      const g = (f - 0.35) / 0.65, x = (b.x + 3 * (1 - g)) * T, y = (b.y - 7 * (1 - g)) * T;
+      ctx.strokeStyle = '#ffb34799'; ctx.lineWidth = T * 0.22;
+      ctx.beginPath(); ctx.moveTo(x + T, y - 2.2 * T); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillStyle = '#6b4a33'; ctx.beginPath(); ctx.arc(x, y, T * 0.26, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.arc(x - T * 0.07, y - T * 0.07, T * 0.14, 0, 7); ctx.fill();
+    }
   }
   drawFx(ctx, T);
   ctx.restore();

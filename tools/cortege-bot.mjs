@@ -11,7 +11,8 @@ import { blocked } from '../cortege/src/core/grid.js';
 import { queueTurn } from '../cortege/src/core/game.js';
 import { UPGRADE_IDS } from '../cortege/src/core/upgrades.js';
 import { swapHeroes, neighborBuffs, fuse, fusableAt } from '../cortege/src/core/formation.js';
-import { ENCIRCLE } from '../cortege/src/core/balance.js';
+import { ENCIRCLE, SUPER, CLASS_KEYS } from '../cortege/src/core/balance.js';
+import { useSuper } from '../cortege/src/core/supers.js';
 
 const DIRS = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
 
@@ -135,6 +136,19 @@ export function createBot({ reach = 40, greed = 2, dodge = 0, ring = 0, focus = 
         for (let i = 0; i < H.length && !done; i++) if (fusableAt(S, i) >= 0) { fuse(S, i); done = true; }
         if (!done) return;
       }
+    },
+    /**
+     * Jauge pleine : le clerc si la file souffre (un tombé à relever ou un héros à moins
+     * de la moitié), sinon la classe au plus haut palier (à égalité : mage, archère,
+     * chevalier). Il lance dès que c'est possible : un joueur moyen n'économise pas.
+     */
+    super(S) {
+      if (S.phase !== 'play' || S.gauge < SUPER.gauge || !S.en.length) return false;
+      const souffre = S.heroes.some((h) => h.hp < h.max / 2) || (S.top.cleric >= 2 && S.fallen.length);
+      if (souffre && S.cnt.cleric) return useSuper(S, 'cleric');
+      let best = null;
+      for (const k of ['mage', 'archer', 'knight']) if (S.cnt[k] && (!best || S.top[k] > S.top[best])) best = k;
+      return best ? useSuper(S, best) : useSuper(S, 'cleric');
     },
     /** Choisit une amélioration : une recrue s'il en reste la place, sinon les dégâts. */
     choose(S) {

@@ -2,17 +2,20 @@
 // Une réserve fixe d'effets, réutilisés : aucune allocation pendant la partie.
 import { EV } from '../core/events.js';
 import { CLASS_COLORS, ENEMY_COLORS } from './pixels.js';
-import { CLASS_TEXT } from '../ui/texts.js';
+import { CLASS_TEXT, SUPER_TEXT } from '../ui/texts.js';
 import { WORLDS } from '../core/worlds.js';
 
 const MAX = 600;
-const K_TXT = 1, K_P = 2, K_RING = 3, K_SLASH = 4, K_AREA = 5, K_LINE = 6;
+const K_TXT = 1, K_P = 2, K_RING = 3, K_SLASH = 4, K_AREA = 5, K_LINE = 6, K_FALL = 7, K_FLASH = 8, K_COLUMN = 9;
 const pool = [];
 for (let i = 0; i < MAX; i++) pool.push({ k: 0, x: 0, y: 0, vx: 0, vy: 0, col: '', txt: '', t: 0, life: 0, size: 1, r: 0, combo: false, cells: [], cols: 1 });
 let n = 0;
 
 /** Tremblement de l'écran, en secondes restantes. */
 export const view = { shake: 0, reduced: false };
+
+/** Couleur du nom d'un super pouvoir, par classe. */
+const SUPER_COL = { knight: '#9ec9ff', archer: '#a6e88a', mage: '#ffb347', cleric: '#fff6c4' };
 
 // Textes préparés une fois (les chiffres jusqu'à 999).
 const NUM = [], MINUS = [], PLUS = [];
@@ -128,7 +131,27 @@ export function fxEvent(e, S) {
       { const f = add(K_RING, e.x, e.y, '#9ec9ff', 0.45); if (f) f.r = 1.6; }
       shake(0.2);
       break;
-    case EV.revive: text(e.x, e.y - 0.4, BACK[e.cls], '#7dff9a', 1.2, 0.9); { const f = add(K_RING, e.x, e.y, '#7dff9a', 0.5); if (f) f.r = 1.2; } break;
+    case EV.revive: text(e.x, e.y - 0.4, BACK[e.cls], '#7dff9a', 1.2, 0.9); { const f = add(K_RING, e.x, e.y, '#7dff9a', 0.5); if (f) f.r = 1.2; } add(K_COLUMN, e.x, e.y, '#fff6c4', 0.9); break;
+    case EV.gem: burst(e.x, e.y, '#9ef0ff'); break;
+    case EV.super: {
+      const t = SUPER_TEXT[e.cls][e.n];
+      text(S.cols / 2, S.rows / 2 - 1, t.name, SUPER_COL[e.cls], 1.8, 3);
+      if (e.cls === 'mage' && e.n === 2) add(K_FLASH, 0, 0, '#ff9a3c', 0.6);
+      else add(K_FLASH, 0, 0, SUPER_COL[e.cls], 0.25);
+      if (e.cls === 'cleric') for (const h of S.heroes) { const f = add(K_RING, h.vx, h.vy, '#7dff9a', 0.7); if (f) f.r = 1; }
+      if (e.cls === 'knight' && e.n !== 3) for (const h of S.heroes) { const f = add(K_RING, h.vx, h.vy, '#ffd84a', 0.4); if (f) f.r = 0.9; }
+      shake(0.15);
+      break;
+    }
+    case EV.shock: { const f = add(K_RING, e.x, e.y, '#9ec9ff', 0.7); if (f) f.r = 14; shake(0.3); break; }
+    case EV.arrowRain: { const f = add(K_FALL, e.x, e.y, '#efe2bd', Math.max(0.05, e.n / 1000) + 0.15); if (f) f.r = Math.max(0.05, e.n / 1000); break; }
+    case EV.impact: {
+      const f = add(K_RING, e.x, e.y, '#ff9a3c', 0.45); if (f) f.r = e.n;
+      const g = add(K_RING, e.x, e.y, '#ffe58a', 0.3); if (g) g.r = e.n * 0.6;
+      burst(e.x, e.y, '#ffb347'); burst(e.x, e.y, e.cls === 'meteore' ? '#6b4a33' : '#ff7a2a');
+      shake(e.cls === 'meteore' ? 0.2 : 0.12);
+      break;
+    }
     case EV.assist: text(e.x, e.y - 0.4, 'Ouf !', '#f5c542', 1); break;
     case EV.bossArrive: text(S.cols / 2, S.rows / 2, 'Un chef orc arrive !', '#e8574a', 1.6, 1.2); break;
   }
@@ -177,6 +200,22 @@ export function drawFx(ctx, T) {
       ctx.fillStyle = f.col;
       ctx.globalAlpha = 0.55 * (1 - k);
       for (const c of f.cells) ctx.fillRect((c % f.cols) * T, Math.floor(c / f.cols) * T, T, T);
+    } else if (f.k === K_FALL) {
+      // Une flèche qui tombe du ciel jusqu'à sa cible (f.r : durée de la chute), puis un éclat.
+      if (f.t < f.r) {
+        const g = f.t / f.r, y = (f.y - 4 * (1 - g)) * T;
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = f.col; ctx.fillRect(f.x * T - T * 0.04, y - T * 0.5, T * 0.08, T * 0.5);
+        ctx.fillStyle = '#4fb95e'; ctx.fillRect(f.x * T - T * 0.09, y - T * 0.58, T * 0.18, T * 0.12);
+        ctx.fillStyle = '#e8ecf5'; ctx.fillRect(f.x * T - T * 0.06, y - T * 0.04, T * 0.12, T * 0.1);
+      } else { ctx.globalAlpha = 1 - (f.t - f.r) / (f.life - f.r); ctx.fillStyle = '#d99a5a'; ctx.fillRect(f.x * T - T * 0.15, f.y * T - T * 0.04, T * 0.3, T * 0.08); }
+    } else if (f.k === K_FLASH) {
+      if (!view.reduced) { ctx.globalAlpha = 0.45 * (1 - k); ctx.fillStyle = f.col; ctx.fillRect(-T, -T, T * 60, T * 60); }
+    } else if (f.k === K_COLUMN) {
+      // Colonne de lumière : un héros revient.
+      const a = k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7;
+      ctx.globalAlpha = 0.55 * a; ctx.fillStyle = f.col; ctx.fillRect(f.x * T - T * 0.4, 0, T * 0.8, (f.y + 0.3) * T);
+      ctx.globalAlpha = 0.85 * a; ctx.fillStyle = '#ffffff'; ctx.fillRect(f.x * T - T * 0.12, 0, T * 0.24, (f.y + 0.3) * T);
     } else if (f.k === K_SLASH) {
       ctx.strokeStyle = f.col; ctx.lineWidth = Math.max(2, T / 10);
       ctx.beginPath(); ctx.arc(f.x * T, f.y * T, T * 0.4, -1 + k * 2, 0.4 + k * 2); ctx.stroke();

@@ -29,6 +29,12 @@ export const EV = {
   fuse: 27, // x, y, cls, n (palier atteint) : trois héros fusionnent
   encircle: 23, // x, y, n : la file refermée écrase n monstres (cases dans S.ringIn)
   assist: 18, // x, y : le meneur a tourné seul devant un mur (écran touché juste avant)
+  gem: 28, // x, y, n (jauge après coup) : une gemme ramassée
+  super: 29, // x, y (meneur), cls, n (palier) : un super pouvoir part
+  shock: 30, // x, y : l'onde de la Forteresse
+  arrowRain: 31, // x, y, n (ms avant l'impact) : une flèche tombe du ciel
+  fireball: 32, // x, y (départ), n (ms de vol) : la boule de feu part (cible dans S.blasts)
+  impact: 33, // x, y, n (rayon), cls ('boule' | 'meteore') : explosion
 };
 
 const SIZE = 1024;

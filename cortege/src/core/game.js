@@ -1,6 +1,6 @@
 // La partie : création, pas de logique, choix d'amélioration. Pur et déterministe :
 // même graine et mêmes virages aux mêmes pas = même partie, au point près.
-import { CLASS_KEYS, GRID, START, TOKENS, WAVES } from './balance.js';
+import { CLASS_KEYS, GRID, START, SUPER, TOKENS, WAVES } from './balance.js';
 import { mulberry32 } from './rng.js';
 import { createEvents, emit, EV } from './events.js';
 import { makeHero, moveStep, queueTurn, touched } from './grid.js';
@@ -8,9 +8,10 @@ import { countClasses } from './synergies.js';
 import { startWave, updateSpawns, updateTokens } from './waves.js';
 import { heroesAttack, reap, updateEnemies, updateOrbs, updateShots } from './combat.js';
 import { applyUpgrade, drawChoices } from './upgrades.js';
+import { updateSupers, sweepGems, useSuper, canSuper } from './supers.js';
 import { autoFuse, encircle, flameTrail, fuse, fusableAt, neighborBuffs, neighborRegen, swapHeroes, updateRevive } from './formation.js';
 
-export { queueTurn, touched, swapHeroes, fuse, fusableAt };
+export { queueTurn, touched, swapHeroes, fuse, fusableAt, useSuper, canSuper };
 export { EV } from './events.js';
 
 /**
@@ -36,6 +37,9 @@ export function createGame({ seed, slow = false }) {
     revive: [], priestUsed: 0, fusions: 0, flame: false,
     /** Traîne (cases quittées par la queue) et encerclement (voir formation.js). */
     trail: [], ringLoop: [], ringIn: [], ringMap: null, ringStack: null, ringCd: 0, rings: 0, loops: 0,
+    /** Super pouvoirs : gemmes au sol, jauge, effets en cours (voir supers.js). */
+    gems: [], gauge: 0, gemsTaken: 0, supers: 0, fallen: [], shield: 0, charge: 0, chargeHit: null,
+    storm: 0, stormT: 0, hits: [], blasts: [],
     ev: createEvents(),
   };
   const cx = S.cols >> 1, cy = S.rows - 5;
@@ -51,7 +55,7 @@ export function tick(S, dt) {
   if (S.phase !== 'play') return;
   S.ticks++;
   S.time += dt;
-  S.acc += dt * 1000;
+  S.acc += dt * 1000 * (S.charge > 0 ? SUPER.chargeSpeed : 1);
   S.ringCd = Math.max(0, S.ringCd - dt);
   while (S.acc >= S.step && S.phase === 'play') { S.acc -= S.step; if (moveStep(S)) encircle(S); }
   const H = S.heroes;
@@ -73,6 +77,7 @@ export function tick(S, dt) {
   updateTokens(S, dt);
   updateEnemies(S, dt);
   heroesAttack(S, dt);
+  updateSupers(S, dt);
   neighborRegen(S, dt);
   flameTrail(S, dt);
   updateShots(S, dt);
@@ -84,6 +89,8 @@ export function tick(S, dt) {
   if (!H.length) { gameOver(S); return; }
   if (S.toSpawn === 0 && !S.en.length) {
     S.orbs.length = 0;
+    sweepGems(S);
+    S.hits.length = 0; S.blasts.length = 0; S.storm = 0; S.charge = 0;
     S.score += S.wave * WAVES.clearBonusPerWave;
     S.choices = drawChoices(S);
     S.phase = 'upgrade';

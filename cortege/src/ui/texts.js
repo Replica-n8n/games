@@ -57,4 +57,12 @@ export function upgradeText(id, S = null, U = null) {
   return t;
 }
 
+/** Les super pouvoirs, par classe puis palier (1 à 3) : nom et ce qu'il fait. */
+export const SUPER_TEXT = {
+  knight: [null, { name: 'Rempart', desc: 'plus aucun coup reçu pendant 3 s' }, { name: 'Charge', desc: 'la file fonce et écrase tout ce qu’elle touche' }, { name: 'Forteresse', desc: 'une onde repousse tout l’écran, et 4 s sans coup reçu' }],
+  archer: [null, { name: 'Volée', desc: 'six flèches sur les monstres les plus proches' }, { name: 'Pluie de flèches', desc: 'une flèche sur chaque monstre' }, { name: 'Tempête', desc: '4 s de flèches sur tout l’écran, les monstres ralentissent' }],
+  mage: [null, { name: 'Boule de feu', desc: 'explose sur le groupe le plus serré' }, { name: 'Embrasement', desc: 'tout brûle : les petits meurent, les gros sont roussis' }, { name: 'Météores', desc: 'sept météores, annoncés par leur ombre' }],
+  cleric: [null, { name: 'Soin', desc: 'toute la file à pleine vie' }, { name: 'Résurrection', desc: 'soin, et le dernier héros tombé revient' }, { name: 'Sanctuaire', desc: 'soin, trois héros tombés reviennent, 3 s sans coup reçu' }],
+};
+
 export const plural = (n, one, many) => n + ' ' + (n > 1 ? many : one);

@@ -1,9 +1,10 @@
 // Combat : monstres qui chassent, héros qui attaquent seuls, projectiles.
-import { CLASSES, COMBAT, FROG, POWERS, TIERS, TIER3, WISP } from './balance.js';
+import { CLASSES, COMBAT, FROG, POWERS, SUPER, TIERS, TIER3, WISP } from './balance.js';
 import { queueRevive } from './formation.js';
 import { blocked } from './grid.js';
 import { emit, EV } from './events.js';
 import { synergyMultiplier } from './synergies.js';
+import { dropGem, remember } from './supers.js';
 
 /** Le monstre vivant le plus proche dans le rayon r (le bord d'un chef compte). */
 export function nearest(S, x, y, r, except = null) {
@@ -48,7 +49,7 @@ export function updateEnemies(S, dt) {
         const w = Math.sin(e.ph) * COMBAT.batWobble, bx = ax, by = ay;
         ax += -by * w; ay += bx * w;
       }
-      let sp = e.sp;
+      let sp = e.slowT > 0 ? e.sp * SUPER.stormSlow : e.sp;
       const enraged = e.age > COMBAT.rageAfter;
       if (enraged) {
         const catchUp = (COMBAT.rageCatchUp * 1000) / S.step; // cases par seconde
@@ -73,7 +74,12 @@ export function updateEnemies(S, dt) {
       e.x += ax * sp * dt;
       e.y += ay * sp * dt;
     } else if (e.leap > 0) e.leap = 0;
-    if (d < reach && e.cd <= 0) {
+    if (d < reach && e.cd <= 0 && S.shield > 0) {
+      // Rempart : le coup ne passe pas, le monstre rebondit.
+      e.x -= ((best.vx - e.x) / d) * 0.9; e.y -= ((best.vy - e.y) / d) * 0.9;
+      e.cd = COMBAT.enemyHitCooldown;
+      emit(S, EV.thorns, best.vx, best.vy);
+    } else if (d < reach && e.cd <= 0) {
       const got = e.dmg * best.g;
       best.hp -= got;
       best.fl = 0.15;
@@ -239,6 +245,7 @@ export function reap(S) {
       S.kills++;
       S.score += e.pts;
       emit(S, EV.kill, e.x, e.y, 0, e.type, e.boss);
+      dropGem(S, e);
       S.enPool.push(e);
     } else E[w++] = e;
   }
@@ -249,7 +256,9 @@ export function reap(S) {
     const h = H[i];
     if (h.hp <= 0) {
       emit(S, EV.heroDie, h.vx, h.vy - 0.4, 0, h.cls);
+      const n0 = S.revive.length;
       queueRevive(S, h);
+      if (S.revive.length === n0) remember(S, h);
       H.splice(i, 1);
       lost = true;
     }
@@ -279,6 +288,7 @@ export function updateOrbs(S, dt) {
     for (let j = 0; j < H.length; j++) {
       const h = H[j];
       if (Math.abs(h.vx - o.x) < WISP.orbHit && Math.abs(h.vy - o.y) < WISP.orbHit) {
+        if (S.shield > 0) { o.dead = true; break; }
         const got = o.dmg * h.g;
         h.hp -= got; h.fl = 0.15; o.dead = true;
         emit(S, EV.heroHit, h.vx, h.vy - 0.5, Math.max(1, Math.round(got)), h.cls, h.g < 1);

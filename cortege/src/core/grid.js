@@ -4,6 +4,7 @@ import { entryPath } from './worlds.js';
 import { emit, EV } from './events.js';
 import { countClasses } from './synergies.js';
 import { pushTrail } from './formation.js';
+import { remember } from './supers.js';
 
 export const inside = (S, x, y) => x >= 0 && y >= 0 && x < S.cols && y < S.rows;
 
@@ -170,6 +171,7 @@ function crash(S) {
   const H = S.heroes, h = H[0];
   emit(S, EV.crash, h.x + 0.5, h.y + 0.5, 0, h.cls);
   H.shift();
+  remember(S, h);
   S.q.length = 0;
   countClasses(S);
   if (!H.length) return;

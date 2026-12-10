@@ -17,6 +17,19 @@ function make(map, white, miroir = false) {
   return c;
 }
 
+/** La gemme des super pouvoirs (6 × 5, contour compris : 8 × 7). */
+const GEMME = ['..cW..', '.cddb.', 'cddddb', '.bddb.', '..bb..'];
+const GEM_COL = { c: '#9ef0ff', W: '#ffffff', d: '#4fc3e8', b: '#2a7fb0' };
+export const GEM = document.createElement('canvas');
+{
+  const h = GEMME.length, w = GEMME[0].length, g = GEM.getContext('2d'), at = (i, j) => i >= 0 && j >= 0 && i < w && j < h && GEMME[j][i] !== '.';
+  GEM.width = w + 2; GEM.height = h + 2;
+  for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
+    const col = at(i, j) ? GEM_COL[GEMME[j][i]] : (at(i + 1, j) || at(i - 1, j) || at(i, j + 1) || at(i, j - 1)) ? '#10202a' : null;
+    if (col) { g.fillStyle = col; g.fillRect(i + 1, j + 1, 1, 1); }
+  }
+}
+
 /** @type {Record<string, HTMLCanvasElement>} */
 export const SPR = {};
 /** @type {Record<string, HTMLCanvasElement>} */

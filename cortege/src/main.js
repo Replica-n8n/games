@@ -1,6 +1,8 @@
 // Cortège : branche le cœur, le rendu, les commandes, le son, les écrans.
 import { TICK } from './core/balance.js';
-import { applyChoice, resumeWave, createGame, queueTurn, swapHeroes, tick, topClass, touched, EV } from './core/game.js';
+import { applyChoice, resumeWave, createGame, queueTurn, swapHeroes, tick, topClass, touched, useSuper, canSuper, EV } from './core/game.js';
+import { CLASS_KEYS } from './core/balance.js';
+import { jauge, gemVole, refus, jaugeZero } from './ui/jauge.js';
 import { WORLDS } from './core/worlds.js';
 import { initRender, layout, drawFrame } from './render/draw.js';
 import { paintOutside } from './render/outside.js';
@@ -8,7 +10,7 @@ import { clearFx, fxEvent, tickFx, view } from './render/fx.js';
 import { attachInput } from './input/input.js';
 import { setSound, soundEvent, soundOn, unlockAudio, beep } from './audio/audio.js';
 import * as store from './storage/storage.js';
-import { $, show, hud, synergies, showUpgrades, showRecruit } from './ui/screens.js';
+import { $, show, hud, synergies, showUpgrades, showRecruit, surTuile } from './ui/screens.js';
 import { CLASS_TEXT } from './ui/texts.js';
 
 /** 'menu' | 'play' | 'pause' | 'up' | 'over' */
@@ -48,6 +50,7 @@ relayout();
 function newGame() {
   S = createGame({ seed: Date.now() >>> 0, slow: store.get().prefs.slow });
   clearFx();
+  jaugeZero();
   acc = 0;
   relayout();
   drain();
@@ -82,6 +85,7 @@ function drain() {
   for (let i = 0; i < E.n; i++) {
     const e = E.list[i];
     if (e.k === EV.world) relayout(); // nouveau sol
+    if (e.k === EV.gem && mode !== 'menu') { const r = $('cv').getBoundingClientRect(), u = r.width / S.cols; gemVole(r.left + e.x * u, r.top + e.y * u); }
     fxEvent(e, S);
     soundEvent(e);
     buzz(e);
@@ -159,6 +163,7 @@ function toMenu() {
   mode = 'menu';
   S = null;
   clearFx();
+  jaugeZero();
   synergies(null);
   hud(0, 0);
   records();
@@ -191,9 +196,24 @@ function frame(now) {
     hud(S.wave, S.score);
     synergies(S);
   }
+  jauge(mode === 'menu' || mode === 'over' ? null : S);
   if (mode !== 'pause') tickFx(dt);
   drawFrame(S, mode === 'play' ? acc * 1000 : 0, now / 1000);
 }
+
+// ---------- Super pouvoirs : une tuile touchée, ou les touches 1 à 4 ----------
+function lancer(k) {
+  if (mode !== 'play' || !S) return;
+  if (!canSuper(S, k)) { refus(); return; }
+  useSuper(S, k);
+  drain();
+}
+surTuile(lancer);
+addEventListener('keydown', (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey || mode !== 'play') return;
+  const i = '1234'.indexOf(e.key);
+  if (i >= 0) { e.preventDefault(); lancer(CLASS_KEYS[i]); }
+});
 
 // ---------- Commandes ----------
 attachInput({

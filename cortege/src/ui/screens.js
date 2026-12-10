@@ -3,7 +3,7 @@ import { CLASS_KEYS, UPGRADES } from '../core/balance.js';
 import { synergyLevel } from '../core/synergies.js';
 import { spriteCanvas, spriteKey } from '../render/sprites.js';
 import { NEIGHBOR_BITS } from '../core/formation.js';
-import { CLASS_TEXT, heroName, upgradeText } from './texts.js';
+import { CLASS_TEXT, SUPER_TEXT, heroName, upgradeText } from './texts.js';
 import { view } from '../render/fx.js';
 
 export const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -30,6 +30,11 @@ export function hud(wave, score) {
 
 // ---------- Pastilles de synergie ----------
 const last = Object.fromEntries(CLASS_KEYS.map((k) => [k, -1]));
+/** @type {(k: string) => void} */
+let onSuper = () => {};
+/** Ce que fait une tuile touchée (lancer le super pouvoir de sa classe). */
+export function surTuile(fn) { onSuper = fn; }
+
 /** Ne reconstruit les pastilles que si un compte a changé. */
 export function synergies(S) {
   let same = true;
@@ -42,12 +47,15 @@ export function synergies(S) {
   if (!S) return;
   for (const k of CLASS_KEYS) {
     const n = S.cnt[k], top = Math.max(1, S.top[k]), lv = synergyLevel(n, top), t = CLASS_TEXT[k].tiers[top];
-    const d = document.createElement('div');
+    // Une tuile est un bouton : jauge pleine, elle lance le super pouvoir de sa classe.
+    const d = document.createElement('button'), sp = SUPER_TEXT[k][top];
     d.className = 'chip' + (lv >= 3 ? ' on max' : lv >= 2 ? ' on' : n ? '' : ' off');
-    const label = t.name + ' ×' + n + (t.power ? ' : ' + t.power : '');
+    d.dataset.k = k;
+    d.disabled = !n;
+    const label = t.name + ' ×' + n + (n ? ', super pouvoir : ' + sp.name + ' (' + sp.desc + ')' : '');
     d.title = label;
-    d.setAttribute('role', 'img');
     d.setAttribute('aria-label', label);
+    d.addEventListener('click', () => onSuper(k));
     const nm = document.createElement('b'), s = document.createElement('span');
     nm.textContent = t.name;
     s.append(spriteCanvas(spriteKey(k, top)), '×' + n);

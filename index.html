@@ -71,6 +71,7 @@ var $=function(id){return document.getElementById(id);};
    et la couleur de son texte. Ajouter un jeu : une ligne ici, et son dossier dans
    JEUX de sw.js n'est pas nécessaire (l'arcade installe le service de chaque jeu). */
 var JEUX=[
+ {id:'cortege',nom:'Cortège',c:'linear-gradient(#033324,#002519)',t:'#ffb68b',ic:'icon-192.png'},
  {id:'crownfall',nom:'Crownfall',c:'linear-gradient(#17365a,#0d1d33)',t:'#f0c040'},
  {id:'dig',nom:'Dig Zen',c:'linear-gradient(#f3e6cf,#d9b98a)',t:'#2a2119'},
  {id:'ghost-train',nom:'Ghostel',c:'linear-gradient(#2c1c40,#d01a2a)',t:'#fff27a'},
@@ -120,7 +121,7 @@ function peindre(){var dernier=lis('arcade-dernier'),liste=JEUX.slice(),g=$('gri
     var b=document.createElement('b');b.textContent=j.nom;a.appendChild(b);
     if(i===0){var d=encours(j.id);if(d){var s=document.createElement('small');s.textContent=d;a.appendChild(s);}
       var bouton=document.createElement('i');bouton.textContent=j.id===dernier?'Reprendre':'Jouer';a.appendChild(bouton);}
-    var im=document.createElement('img');im.src='./'+j.id+'/icone-192.png';im.alt='';im.width=192;im.height=192;a.appendChild(im);
+    var im=document.createElement('img');im.src='./'+j.id+'/'+(j.ic||'icone-192.png');im.alt='';im.width=192;im.height=192;a.appendChild(im);
     a.addEventListener('click',function(){ecris('arcade-dernier',j.id);if(INSTALLEES[j.id]){var vu=vus();vu[j.id]=INSTALLEES[j.id];ecris('arcade-vu',JSON.stringify(vu));}});g.appendChild(a);});
   majUpdates();}
 peindre();

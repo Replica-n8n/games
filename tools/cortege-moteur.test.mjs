@@ -720,3 +720,155 @@ test('ordre : entre deux vagues, échanger deux héros garde les cases et refait
   assert.deepEqual([S.heroes[0].x, S.heroes[0].y, S.heroes[0].hp], [6, 10, 3]);
   assert.equal(S.heroes[1].d, NEIGHBOR.dmg);
 });
+
+// ---------- Super pouvoirs ----------
+import { useSuper, canSuper, updateSupers, dropGem, sweepGems } from '../cortege/src/core/supers.js';
+import { SUPER, ENEMIES } from '../cortege/src/core/balance.js';
+import { reap } from '../cortege/src/core/combat.js';
+
+/** Une partie calme, jauge pleine, avec ces héros (classe, palier) en colonne. */
+function plein(spec) {
+  const S = calme(spec.map((_, i) => [6, 8 + i]), spec.map((s) => s[0]));
+  spec.forEach(([, t], i) => { if (t > 1) { const h = makeHero(S, spec[i][0], 6, 8 + i, t); S.heroes[i] = h; h.cd = 99; } });
+  countClasses(S);
+  S.gauge = SUPER.gauge;
+  return S;
+}
+const courir = (S, s) => { for (let i = 0; i < s * 60; i++) { updateSupers(S, TICK); reap(S); } };
+
+test('supers : refusé tant que la jauge n’est pas pleine, ou sans héros de la classe', () => {
+  const S = plein([['knight', 1]]);
+  S.gauge = SUPER.gauge - 1;
+  assert.equal(useSuper(S, 'knight'), false);
+  S.gauge = SUPER.gauge;
+  assert.equal(canSuper(S, 'mage'), false, 'aucun mage dans la file');
+  assert.equal(useSuper(S, 'mage'), false);
+  assert.equal(useSuper(S, 'knight'), true);
+  assert.equal(S.gauge, 0, 'la jauge se vide');
+  assert.equal(events(S, EV.super).length, 1);
+});
+
+test('supers : gemme ramassée par N’IMPORTE QUEL héros de la file, puis la jauge monte', () => {
+  const S = plein([['knight', 1], ['archer', 1], ['mage', 1]]);
+  S.gauge = 0;
+  S.gems.push({ x: S.heroes[2].vx, y: S.heroes[2].vy, t: 0 }, { x: 1.5, y: 1.5, t: 0 });
+  updateSupers(S, TICK);
+  assert.equal(S.gauge, 1, 'la gemme sous le 3e héros est prise');
+  assert.equal(S.gems.length, 1, 'celle au loin reste');
+  courir(S, SUPER.gemLife + 0.1);
+  assert.equal(S.gems.length, 0, 'trop vieille, elle s’éteint');
+  S.gems.push({ x: 1.5, y: 1.5, t: 0 });
+  sweepGems(S);
+  assert.equal(S.gauge, 2, 'la fin de vague ramasse ce qui reste');
+});
+
+test('supers : un chef lâche plusieurs gemmes, la jauge ne déborde pas', () => {
+  const S = plein([['knight', 1]]);
+  const b = spawn(S, 'orc', true);
+  dropGem(S, b);
+  assert.equal(S.gems.length, SUPER.bossGems);
+  S.gauge = SUPER.gauge;
+  sweepGems(S);
+  assert.equal(S.gauge, SUPER.gauge);
+});
+
+test('supers : Rempart, plus aucun coup reçu ; sans lui, le coup passe', () => {
+  for (const bouclier of [true, false]) {
+    const S = plein([['knight', 1]]);
+    if (bouclier) useSuper(S, 'knight');
+    const h = S.heroes[0], hp = h.hp, e = spawn(S, 'orc');
+    e.x = h.vx + 0.3; e.y = h.vy; e.cd = 0;
+    updateEnemies(S, TICK);
+    assert.equal(h.hp < hp, !bouclier);
+  }
+});
+
+test('supers : Embrasement, les petits meurent, l’orc survit roussi, le chef perd une part', () => {
+  const S = plein([['mage', 2]]);
+  const sl = spawn(S, 'slime'), bat = spawn(S, 'bat'), orc = spawn(S, 'orc'), boss = spawn(S, 'orc', true);
+  for (const e of [sl, bat, orc, boss]) { e.x = 2; e.y = 2; }
+  useSuper(S, 'mage');
+  courir(S, SUPER.blazeTime + 0.1);
+  assert.ok(!S.en.includes(sl) && !S.en.includes(bat), 'slime et chauve-souris brûlés');
+  assert.ok(S.en.includes(orc) && orc.hp > 0 && orc.scorch > 0, 'l’orc survit, roussi');
+  assert.ok(Math.abs(boss.max - boss.hp - boss.max * SUPER.blazeBoss) < 1, 'le chef perd sa part');
+});
+
+test('supers : Météores, l’ombre d’abord, puis l’impact là où sont les monstres', () => {
+  const S = plein([['mage', 3]]);
+  const e = spawn(S, 'orc'); e.x = 3; e.y = 3;
+  useSuper(S, 'mage');
+  assert.equal(S.blasts.length, SUPER.meteors);
+  courir(S, SUPER.meteorTime / 2);
+  assert.ok(S.en.includes(e), 'rien avant la chute');
+  courir(S, SUPER.meteorTime);
+  assert.ok(!S.en.includes(e), 'un météore est tombé sur lui');
+});
+
+test('supers : Volée, Pluie et Tempête touchent ce qu’elles annoncent', () => {
+  const S = plein([['archer', 1]]);
+  const L = [];
+  for (let i = 0; i < 9; i++) { const e = spawn(S, 'slime'); e.x = 6; e.y = 1 + i * 0.1 + (i > 5 ? 8 : 0); L.push(e); }
+  // Les 6 plus proches du meneur (6, 8) : ceux du bas.
+  useSuper(S, 'archer');
+  courir(S, 1);
+  assert.equal(S.en.length, 3, 'six flèches, six slimes');
+  const P = plein([['archer', 2]]);
+  for (let i = 0; i < 10; i++) { const e = spawn(P, 'slime'); e.x = 1 + i; e.y = 1; }
+  useSuper(P, 'archer');
+  courir(P, 1);
+  assert.equal(P.en.length, 0, 'la pluie touche tout l’écran');
+  const T3 = plein([['archer', 3]]);
+  const o = spawn(T3, 'orc'); o.x = 2; o.y = 2;
+  useSuper(T3, 'archer');
+  courir(T3, 0.5);
+  assert.ok(o.slowT > 0, 'la tempête ralentit');
+});
+
+test('supers : Charge, la file va plus vite et écrase ce qu’elle touche', () => {
+  const S = plein([['knight', 2], ['archer', 1]]);
+  const e = spawn(S, 'orc'); e.x = S.heroes[1].vx; e.y = S.heroes[1].vy + 0.3;
+  useSuper(S, 'knight');
+  assert.ok(S.charge > 0 && S.shield > 0);
+  courir(S, TICK);
+  assert.ok(!S.en.includes(e), 'écrasé');
+});
+
+test('supers : Résurrection relève le dernier tombé, PV pleins ; Sanctuaire jusqu’à trois', () => {
+  const S = plein([['cleric', 2], ['knight', 1]]);
+  S.fallen.push({ cls: 'mage', tier: 1 }, { cls: 'archer', tier: 2 });
+  S.heroes[1].hp = 1;
+  useSuper(S, 'cleric');
+  assert.equal(S.heroes[1].hp, S.heroes[1].max, 'soin de toute la file');
+  assert.deepEqual(S.revive.map((r) => [r.cls, r.tier, r.full]), [['archer', 2, true]]);
+  const T = plein([['cleric', 3]]);
+  T.fallen.push(...['a', 'b', 'c', 'd'].map(() => ({ cls: 'knight', tier: 1 })));
+  useSuper(T, 'cleric');
+  assert.equal(T.revive.length, SUPER.sanctuary);
+  assert.ok(T.shield > 0);
+});
+
+test('supers : un héros tombé (combat ou mur) est retenu ; relevé par le Saint, non', () => {
+  const S = plein([['knight', 1], ['archer', 1]]);
+  S.heroes[1].hp = 0;
+  reap(S);
+  assert.deepEqual(S.fallen.map((f) => f.cls), ['archer']);
+  const T = plein([['cleric', 3], ['archer', 1]]);
+  T.heroes[1].hp = 0;
+  reap(T);
+  assert.equal(T.fallen.length, 0, 'le Saint s’en charge déjà');
+});
+
+test('supers : la partie reste déterministe avec gemmes et pouvoirs', () => {
+  const run = () => {
+    const S = createGame({ seed: 77 }), bot = createBot();
+    while (S.phase !== 'over' && S.wave < 6) {
+      if (S.phase === 'upgrade') chooseUpgrade(S, 0);
+      bot.play(S);
+      if (S.gauge >= SUPER.gauge) useSuper(S, S.heroes[0].cls);
+      tick(S, TICK); S.ev.n = 0;
+    }
+    return [S.wave, S.score, S.supers, S.gemsTaken, S.time.toFixed(3)].join();
+  };
+  assert.equal(run(), run());
+});

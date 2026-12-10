@@ -273,7 +273,7 @@ export function updateRevive(S, dt) {
 /** Un héros relevé rejoint la queue avec une part de ses PV. */
 function addTailHero(S, r) {
   const h = addTail(S, r.cls, r.tier);
-  h.hp = Math.max(1, Math.round(h.max * TIER3.saintHp));
+  h.hp = r.full ? h.max : Math.max(1, Math.round(h.max * TIER3.saintHp));
   neighborBuffs(S);
   return h;
 }
