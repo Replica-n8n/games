@@ -39,6 +39,7 @@ var SHELL = [
   "./src/render/fx.js",
   "./src/render/pixels.js",
   "./src/render/sprites.js",
+  "./src/render/pixels16.js",
   "./src/storage/storage.js",
   "./src/ui/screens.js",
   "./src/ui/texts.js"
