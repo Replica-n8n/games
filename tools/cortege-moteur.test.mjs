@@ -519,3 +519,98 @@ test('courbe : douce jusqu’à la vague 10, puis elle monte plus vite', async (
   assert.ok(Math.abs(pente(3) - pente(8)) < 1e-9, 'linéaire au début');
   assert.ok(pente(15) > pente(11) && pente(11) > pente(8), 'puis de plus en plus raide');
 });
+
+// ---------- Forme de la file : encerclement et voisins ----------
+import { encircle, neighborBuffs, swapHeroes } from '../cortege/src/core/formation.js';
+import { ENCIRCLE, NEIGHBOR } from '../cortege/src/core/balance.js';
+
+/** Un anneau de 8 cases autour de (6, 8), tête en (5, 7), qui se referme contre le dernier. */
+const ANNEAU = [[5, 7], [6, 7], [7, 7], [7, 8], [7, 9], [6, 9], [5, 9], [5, 8]];
+
+test('encerclement : la file refermée écrase le monstre enfermé, pas celui du dehors', () => {
+  const S = calme(ANNEAU);
+  const dedans = spawn(S, 'orc'); dedans.x = 6.5; dedans.y = 8.5; dedans.hp = dedans.max = 999;
+  const dehors = spawn(S, 'slime'); dehors.x = 2.5; dehors.y = 2.5;
+  const score = S.score;
+  assert.equal(encircle(S), 1);
+  assert.ok(dedans.hp <= 0, 'écrasé quels que soient ses PV');
+  assert.ok(dehors.hp > 0);
+  assert.equal(S.score - score, dedans.pts * (ENCIRCLE.ptsBonus - 1), 'bonus de points (les points normaux viennent à la récolte)');
+  assert.equal(events(S, EV.encircle).length, 1);
+  assert.deepEqual(S.ringIn, [8 * S.cols + 6]);
+});
+
+test('encerclement : un chef y perd un quart de ses PV, puis une pause avant le suivant', () => {
+  const S = calme(ANNEAU);
+  const b = spawn(S, 'orc', true); b.x = 6.5; b.y = 8.5;
+  const max = b.max;
+  encircle(S);
+  assert.equal(b.hp, max - max * ENCIRCLE.bossShare);
+  assert.equal(encircle(S), 0, 'en pause');
+  S.ringCd = 0;
+  assert.equal(encircle(S), 1);
+});
+
+test('encerclement : la traîne ferme la boucle d\'un cortège de 2', () => {
+  const S = calme(ANNEAU.slice(0, 2));
+  S.trail = ANNEAU.slice(2).map(([x, y]) => y * S.cols + x);
+  const e = spawn(S, 'slime'); e.x = 6.5; e.y = 8.5;
+  assert.equal(encircle(S), 1);
+});
+
+test('encerclement : une file ouverte ou une boucle vide n\'écrase rien', () => {
+  const S = calme([[5, 7], [6, 7], [7, 7], [7, 8], [7, 9], [6, 9]]);
+  const e = spawn(S, 'slime'); e.x = 6.5; e.y = 8.5;
+  assert.equal(encircle(S), 0, 'ouverte');
+  const S2 = calme([[5, 5], [6, 5], [6, 6], [5, 6]]);
+  const e2 = spawn(S2, 'slime'); e2.x = 5.5; e2.y = 5.5;
+  assert.equal(encircle(S2), 0, 'un carré de 4 n\'enferme aucune case');
+});
+
+test('encerclement : en jouant, la traîne suit la queue et la boucle se ferme au pas', () => {
+  const S = calme([[6, 10], [6, 11]]);
+  const e = spawn(S, 'slime'); e.x = 5.5; e.y = 9.5; e.sp = 0; e.cd = 99;
+  // Tour de la case (5, 9) : haut, haut, gauche, gauche, bas, bas, droite.
+  const tours = [[0, -1], [0, -1], [-1, 0], [-1, 0], [0, 1], [0, 1], [1, 0]];
+  let n = 0;
+  for (const [x, y] of tours) { S.dir = { x, y }; moveStep(S); n += encircle(S); }
+  assert.equal(n, 1);
+  assert.ok(S.trail.length <= ENCIRCLE.trail);
+});
+
+test('voisins : chacun aide ses deux voisins, sans cumul d\'une même classe', () => {
+  const S = calme([[6, 10], [6, 11], [6, 12], [6, 13], [6, 14]], ['knight', 'archer', 'cleric', 'mage', 'knight']);
+  neighborBuffs(S);
+  const [k, a, c, m, k2] = S.heroes;
+  assert.equal(k.r, NEIGHBOR.rate); assert.equal(k.g, 1);
+  assert.equal(a.g, NEIGHBOR.guard); assert.equal(a.rg, NEIGHBOR.regen);
+  assert.equal(c.r, NEIGHBOR.rate); assert.equal(c.d, NEIGHBOR.dmg);
+  assert.equal(m.rg, NEIGHBOR.regen); assert.equal(m.g, NEIGHBOR.guard);
+  assert.equal(k2.d, NEIGHBOR.dmg);
+  const S2 = calme([[6, 10], [6, 11], [6, 12]], ['knight', 'archer', 'knight']);
+  neighborBuffs(S2);
+  assert.equal(S2.heroes[1].g, NEIGHBOR.guard, 'deux chevaliers autour : la même garde');
+});
+
+test('voisins : un chevalier voisin amortit le coup reçu', () => {
+  for (const [cls, f] of [['archer', 1], ['knight', NEIGHBOR.guard]]) {
+    const S = calme([[6, 10], [6, 11]], ['archer', cls]);
+    neighborBuffs(S);
+    const e = spawn(S, 'slime');
+    e.x = S.heroes[0].vx; e.y = S.heroes[0].vy - 0.3; e.cd = 0;
+    const hp = S.heroes[0].hp;
+    updateEnemies(S, TICK);
+    assert.ok(Math.abs(hp - S.heroes[0].hp - e.dmg * f) < 1e-9);
+  }
+});
+
+test('ordre : entre deux vagues, échanger deux héros garde les cases et refait les voisins', () => {
+  const S = calme([[6, 10], [6, 11], [6, 12]], ['knight', 'archer', 'mage']);
+  assert.equal(swapHeroes(S, 0, 2), false, 'pas pendant la vague');
+  S.phase = 'upgrade';
+  S.heroes[2].hp = 3;
+  assert.equal(swapHeroes(S, 0, 2), true);
+  assert.deepEqual(S.heroes.map((h) => h.cls), ['mage', 'archer', 'knight']);
+  assert.deepEqual([S.heroes[0].x, S.heroes[0].y, S.heroes[0].hp], [6, 10, 3]);
+  assert.equal(S.heroes[1].d, NEIGHBOR.dmg);
+});

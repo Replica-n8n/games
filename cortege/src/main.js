@@ -1,6 +1,6 @@
 // Cortège : branche le cœur, le rendu, les commandes, le son, les écrans.
 import { TICK } from './core/balance.js';
-import { chooseUpgrade, createGame, queueTurn, tick, topClass, touched, EV } from './core/game.js';
+import { chooseUpgrade, createGame, queueTurn, swapHeroes, tick, topClass, touched, EV } from './core/game.js';
 import { WORLDS } from './core/worlds.js';
 import { dailySeed, localDate } from './core/rng.js';
 import { initRender, layout, drawFrame } from './render/draw.js';
@@ -75,7 +75,7 @@ function buzz(e) {
 function afterLogic() {
   if (S.phase === 'upgrade' && mode === 'play') {
     mode = 'up';
-    showUpgrades(S, pick);
+    showUpgrades(S, pick, (i, j) => swapHeroes(S, i, j));
   } else if (S.phase === 'over' && mode === 'play') {
     mode = 'over';
     gameOver();

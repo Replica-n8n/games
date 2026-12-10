@@ -50,6 +50,7 @@ export function soundEvent(e) {
     case EV.orb: beep(880, 0.06, 'sine', 0.025); break;
     case EV.leap: beep(140, 0.08, 'sine', 0.04); break;
     case EV.power: beep(523, 0.1, 'square', 0.05); beep(659, 0.1, 'square', 0.05, 0.09); beep(784, 0.1, 'square', 0.05, 0.18); beep(1047, 0.25, 'square', 0.05, 0.27); break;
+    case EV.encircle: beep(196, 0.18, 'sawtooth', 0.06); beep(392, 0.12, 'square', 0.05, 0.08); beep(784, 0.22, 'square', 0.05, 0.16); break;
     case EV.assist: beep(520, 0.06, 'triangle', 0.05); break;
     case EV.over: beep(200, 0.2, 'sawtooth'); beep(130, 0.4, 'sawtooth', 0.035, 0.18); break;
   }

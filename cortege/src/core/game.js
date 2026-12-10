@@ -8,8 +8,9 @@ import { countClasses } from './synergies.js';
 import { startWave, updateSpawns, updateTokens } from './waves.js';
 import { heroesAttack, reap, updateEnemies, updateOrbs, updateShots } from './combat.js';
 import { applyUpgrade, drawChoices } from './upgrades.js';
+import { encircle, neighborBuffs, neighborRegen, swapHeroes } from './formation.js';
 
-export { queueTurn, touched };
+export { queueTurn, touched, swapHeroes };
 export { EV } from './events.js';
 
 /**
@@ -31,11 +32,14 @@ export function createGame({ seed, daily = false, slow = false }) {
     peak: Object.fromEntries(CLASS_KEYS.map((k) => [k, 0])),
     /** Pouvoirs éveillés (pour annoncer chaque éveil une fois). */
     pow: Object.fromEntries(CLASS_KEYS.map((k) => [k, false])),
+    /** Traîne (cases quittées par la queue) et encerclement (voir formation.js). */
+    trail: [], ringLoop: [], ringIn: [], ringMap: null, ringStack: null, ringCd: 0, rings: 0, loops: 0,
     ev: createEvents(),
   };
   const cx = S.cols >> 1, cy = S.rows - 5;
   START.forEach((cls, i) => S.heroes.push(makeHero(S, cls, cx, cy + i)));
   countClasses(S);
+  neighborBuffs(S);
   startWave(S);
   return S;
 }
@@ -46,7 +50,8 @@ export function tick(S, dt) {
   S.ticks++;
   S.time += dt;
   S.acc += dt * 1000;
-  while (S.acc >= S.step && S.phase === 'play') { S.acc -= S.step; moveStep(S); }
+  S.ringCd = Math.max(0, S.ringCd - dt);
+  while (S.acc >= S.step && S.phase === 'play') { S.acc -= S.step; if (moveStep(S)) encircle(S); }
   const H = S.heroes;
   if (!H.length) { gameOver(S); return; }
 
@@ -59,6 +64,7 @@ export function tick(S, dt) {
     h.fl = Math.max(0, h.fl - dt);
   }
   countClasses(S);
+  neighborBuffs(S);
   for (const k of CLASS_KEYS) {
     if (S.cnt[k] > S.peak[k]) S.peak[k] = S.cnt[k];
     // Un pouvoir qui s'éveille (3 héros de la classe) s'annonce à chaque fois.
@@ -71,6 +77,7 @@ export function tick(S, dt) {
   updateTokens(S, dt);
   updateEnemies(S, dt);
   heroesAttack(S, dt);
+  neighborRegen(S, dt);
   updateShots(S, dt);
   updateOrbs(S, dt);
   reap(S);
@@ -91,6 +98,7 @@ export function chooseUpgrade(S, i) {
   applyUpgrade(S, S.choices[i]);
   S.choices = null;
   countClasses(S);
+  neighborBuffs(S);
   startWave(S);
   S.acc = -S.step;
   S.phase = 'play';

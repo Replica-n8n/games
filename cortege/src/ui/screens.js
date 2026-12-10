@@ -2,6 +2,8 @@
 import { CLASS_KEYS, UPGRADES } from '../core/balance.js';
 import { synergyLevel } from '../core/synergies.js';
 import { spriteCanvas } from '../render/sprites.js';
+import { CLASS_COLORS } from '../render/pixels.js';
+import { NEIGHBOR_BITS } from '../core/formation.js';
 import { CLASS_TEXT, upgradeText } from './texts.js';
 
 export const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -13,7 +15,7 @@ export function show(id) {
   // Hors partie (menu, fin), les compteurs et les pastilles cèdent leur place à l'écran.
   document.body.classList.toggle('hors-partie', id === 'menu' || id === 'go');
   if (id) {
-    const first = /** @type {HTMLElement|null} */ ($(id).querySelector('button:not([hidden])'));
+    const first = /** @type {HTMLElement|null} */ ($(id).querySelector('.upc') || $(id).querySelector('button:not([hidden])'));
     first?.focus({ preventScroll: true });
   } else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
@@ -53,8 +55,41 @@ export function synergies(S) {
 }
 
 // ---------- Choix d'amélioration ----------
-/** @param {(i:number) => void} onPick */
-export function showUpgrades(S, onPick) {
+const AIDE_FILE = 'Chacun aide ses deux voisins. Touche deux héros pour les échanger.';
+let sel = -1;
+
+/** La file en boutons : le sprite, et une pastille par aide reçue de ses voisins. */
+function showFile(S, onSwap) {
+  const box = $('upF');
+  box.textContent = '';
+  S.heroes.forEach((h, i) => {
+    const b = document.createElement('button');
+    b.className = 'fh' + (i === 0 ? ' tete' : '') + (i === sel ? ' sel' : '');
+    const t = CLASS_TEXT[h.cls];
+    b.setAttribute('aria-label', (i + 1) + ' : ' + t.name + (i === 0 ? ', en tête' : ''));
+    b.setAttribute('aria-pressed', String(i === sel));
+    b.appendChild(spriteCanvas(h.cls));
+    const pips = document.createElement('span');
+    pips.className = 'pips';
+    for (const k of CLASS_KEYS) if (h.nb & NEIGHBOR_BITS[k]) { const p = document.createElement('i'); p.style.background = CLASS_COLORS[k]; pips.appendChild(p); }
+    b.appendChild(pips);
+    b.addEventListener('click', () => {
+      if (sel < 0) sel = i;
+      else if (sel === i) sel = -1;
+      else { onSwap(sel, i); sel = -1; }
+      showFile(S, onSwap);
+      /** @type {HTMLElement} */ (box.children[i])?.focus({ preventScroll: true });
+    });
+    box.appendChild(b);
+  });
+  const h = S.heroes[sel];
+  $('upA').textContent = h ? CLASS_TEXT[h.cls].name + ' : ' + CLASS_TEXT[h.cls].aide + '. Touche un autre héros pour l’échanger.' : AIDE_FILE;
+}
+
+/** @param {(i:number) => void} onPick @param {(i:number, j:number) => void} onSwap */
+export function showUpgrades(S, onPick, onSwap) {
+  sel = -1;
+  showFile(S, onSwap);
   $('upT').textContent = 'Vague ' + S.wave + ' terminée';
   const box = $('upL');
   box.textContent = '';

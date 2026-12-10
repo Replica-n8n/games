@@ -73,10 +73,12 @@ export function updateEnemies(S, dt) {
       e.y += ay * sp * dt;
     } else if (e.leap > 0) e.leap = 0;
     if (d < reach && e.cd <= 0) {
-      best.hp -= e.dmg;
+      const got = e.dmg * best.g;
+      best.hp -= got;
       best.fl = 0.15;
       e.cd = COMBAT.enemyHitCooldown;
-      emit(S, EV.heroHit, best.vx, best.vy - 0.5, e.dmg, best.cls);
+      // boss = true : coup amorti par un chevalier voisin (chiffre bleu).
+      emit(S, EV.heroHit, best.vx, best.vy - 0.5, Math.max(1, Math.round(got)), best.cls, best.g < 1);
       if (best.cls === 'knight' && S.cnt.knight >= 3) { hurt(S, e, thornsDamage(S, e)); emit(S, EV.thorns, e.x, e.y); }
     }
   }
@@ -127,9 +129,9 @@ export function heroesAttack(S, dt) {
   const H = S.heroes, cnt = S.cnt;
   for (let i = 0; i < H.length; i++) {
     const h = H[i], c = CLASSES[h.cls];
-    h.cd -= dt * S.mods.rate;
+    h.cd -= dt * S.mods.rate * h.r;
     if (h.cd > 0) continue;
-    const m = synergyMultiplier(cnt[h.cls]) * S.mods.dmg, dm = c.dmg * m;
+    const m = synergyMultiplier(cnt[h.cls]) * S.mods.dmg * h.d, dm = c.dmg * m;
     if (h.cls === 'cleric') {
       let low = null;
       for (let j = 0; j < H.length; j++) {
@@ -251,8 +253,9 @@ export function updateOrbs(S, dt) {
     for (let j = 0; j < H.length; j++) {
       const h = H[j];
       if (Math.abs(h.vx - o.x) < WISP.orbHit && Math.abs(h.vy - o.y) < WISP.orbHit) {
-        h.hp -= o.dmg; h.fl = 0.15; o.dead = true;
-        emit(S, EV.heroHit, h.vx, h.vy - 0.5, o.dmg, h.cls);
+        const got = o.dmg * h.g;
+        h.hp -= got; h.fl = 0.15; o.dead = true;
+        emit(S, EV.heroHit, h.vx, h.vy - 0.5, Math.max(1, Math.round(got)), h.cls, h.g < 1);
         break;
       }
     }

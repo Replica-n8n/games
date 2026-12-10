@@ -3,6 +3,7 @@ import { CLASSES, COYOTE, MUD, STEP } from './balance.js';
 import { entryPath } from './worlds.js';
 import { emit, EV } from './events.js';
 import { countClasses } from './synergies.js';
+import { pushTrail } from './formation.js';
 
 export const inside = (S, x, y) => x >= 0 && y >= 0 && x < S.cols && y < S.rows;
 
@@ -34,7 +35,7 @@ export function queueTurn(S, dx, dy) {
 
 export function makeHero(S, cls, x, y) {
   const m = CLASSES[cls].hp + S.mods.hp;
-  return { cls, x, y, px: x, py: y, vx: x + 0.5, vy: y + 0.5, hp: m, max: m, cd: 0.3 + S.rng() * CLASSES[cls].cd, fl: 0 };
+  return { cls, x, y, px: x, py: y, vx: x + 0.5, vy: y + 0.5, hp: m, max: m, cd: 0.3 + S.rng() * CLASSES[cls].cd, fl: 0, nb: 0, g: 1, r: 1, d: 1, rg: 0, rgAcc: 0 };
 }
 
 /** Ajoute un héros en queue, là où la queue se trouvait avant le dernier pas. */
@@ -55,6 +56,7 @@ export function placeCortege(S) {
   S.dir = { x: 0, y: -1 };
   S.q.length = 0;
   S.hold = false;
+  S.trail.length = 0;
 }
 
 /** Le joueur vient de toucher l'écran (même sans balayage reconnu). */
@@ -89,7 +91,7 @@ function bestSide(S) {
   return best;
 }
 
-/** Un pas de grille. */
+/** Un pas de grille. Renvoie true si le cortège a avancé. */
 export function moveStep(S) {
   const H = S.heroes;
   if (!H.length) return;
@@ -118,6 +120,8 @@ export function moveStep(S) {
     if (i) { c.x = H[i - 1].x; c.y = H[i - 1].y; }
   }
   h.x = nx; h.y = ny;
+  const tail = H[H.length - 1];
+  pushTrail(S, tail.px, tail.py);
   // Dans la boue, le pas suivant se fait attendre.
   if (S.mud !== null && S.mud[ny * S.cols + nx] === 1) S.acc -= S.step * (MUD.slow - 1);
   for (let i = 0; i < S.tok.length; i++) {
@@ -130,6 +134,7 @@ export function moveStep(S) {
       break;
     }
   }
+  return true;
 }
 
 /**

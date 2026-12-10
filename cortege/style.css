@@ -102,7 +102,18 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 .btn { display: block; width: 100%; min-height: 48px; margin-top: 10px; background: var(--gold); color: #2a1405; font-weight: 700; font-size: 19px; box-shadow: var(--biseau-or), 0 4px 0 var(--fond-noir); }
 .btn.alt { background: var(--bloc); color: var(--ink); box-shadow: var(--biseau), 0 4px 0 var(--fond-noir); }
 .btn:active { transform: translateY(3px); box-shadow: inset 3px 3px 0 #0006; }
-.upl { display: grid; gap: 12px; margin-top: 12px; }
+.upl { display: grid; gap: 12px; margin-top: 8px; }
+.sous { margin: 10px 0 6px; font-size: 15px; font-weight: 400; color: var(--dim); }
+/* La file entre deux vagues : un bouton par héros, deux touchers pour échanger. */
+.file { display: grid; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 4px; }
+.fh { position: relative; min-height: 48px; padding: 2px; background: #3a2670; box-shadow: var(--biseau); display: grid; place-items: center; }
+.fh canvas { width: 30px; height: 30px; image-rendering: pixelated; }
+.fh.tete::before { content: ''; position: absolute; top: 2px; left: 50%; width: 10px; height: 4px; margin-left: -5px; background: var(--gold); }
+.fh.sel { box-shadow: var(--biseau), 0 0 0 3px var(--gold); background: #5a3aa0; }
+.fh:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.fh .pips { position: absolute; bottom: 2px; left: 0; right: 0; display: flex; gap: 2px; justify-content: center; }
+.fh .pips i { width: 6px; height: 6px; box-shadow: 0 0 0 1px #120a24; }
+.aide-file { min-height: 2.6em; margin: 6px 0 0 !important; font-size: 14px !important; color: var(--ink) !important; }
 .upc { display: flex; gap: 12px; align-items: center; text-align: left; background: #3a2670; box-shadow: var(--biseau); padding: 12px; min-height: 64px; }
 .upc:hover, .upc:focus-visible { box-shadow: var(--biseau), 0 0 0 3px var(--gold); outline: none; }
 .upc b { display: block; font-size: 18px; color: var(--gold-txt); }
@@ -141,4 +152,17 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
   .card { padding: 12px 14px; }
   .card p { margin: 4px 0 8px; font-size: 14px; }
   .help { margin-top: 8px; }
+  .card h2 { font-size: 24px; }
+  .sous { margin: 6px 0 4px; font-size: 14px; }
+  .upl { gap: 8px; margin-top: 4px; }
+  .upc { min-height: 52px; padding: 6px 10px; gap: 10px; }
+  .upc i { width: 40px; height: 40px; }
+  .upc span { font-size: 14px; }
+  .aide-file { font-size: 13px !important; min-height: 2.4em; }
+  .file { gap: 3px; }
+  .fh { min-height: 44px; }
+}
+@media (max-height: 760px) {
+  .upc b { font-size: 16px; }
+  .upl { gap: 8px; }
 }

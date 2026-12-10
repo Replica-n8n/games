@@ -4,15 +4,19 @@
 // possibles celle qui garde le plus de place libre devant lui, attiré par la
 // bannière la plus proche. Par défaut il ne regarde pas les monstres : c'est un
 // joueur moyen qui tourne en rond sans esquiver. Avec `dodge`, il fuit les cases
-// proches des monstres (un joueur qui esquive).
+// proches des monstres (un joueur qui esquive). Avec `ring`, il tourne autour du
+// monstre le plus proche à la distance qui referme sa file sur lui (un joueur qui
+// encercle). `arrange` range la file entre deux vagues (chacun aide ses voisins).
 import { blocked } from '../cortege/src/core/grid.js';
 import { queueTurn } from '../cortege/src/core/game.js';
 import { UPGRADE_IDS } from '../cortege/src/core/upgrades.js';
+import { swapHeroes, neighborBuffs } from '../cortege/src/core/formation.js';
+import { ENCIRCLE } from '../cortege/src/core/balance.js';
 
 const DIRS = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
 
-export function createBot({ reach = 40, greed = 2, dodge = 0 } = {}) {
-  let lastX = -1, lastY = -1, lastLen = -1, grid = null, seen = null, stack = null;
+export function createBot({ reach = 40, greed = 2, dodge = 0, ring = 0 } = {}) {
+  let lastX = -1, lastY = -1, lastLen = -1, grid = null, seen = null, stack = null, lock = null;
 
   function space(S, sx, sy) {
     const n = S.cols * S.rows;
@@ -41,7 +45,23 @@ export function createBot({ reach = 40, greed = 2, dodge = 0 } = {}) {
     play(S) {
       if (S.phase !== 'play' || S.q.length) return;
       const h = S.heroes[0];
-      if (!h || (!dodge && h.x === lastX && h.y === lastY && S.heroes.length === lastLen)) return;
+      // La cible à encercler : le monstre le plus proche du meneur, pas trop loin.
+      // Il garde sa cible tant qu'elle vit et reste à portée : en changer à chaque
+      // instant le faisait tourner en spirale sur lui-même.
+      let tg = null;
+      if (ring && h) {
+        if (lock && lock.hp > 0 && S.en.includes(lock) && Math.abs(lock.x - h.x) + Math.abs(lock.y - h.y) < 10) tg = lock;
+        else {
+          let bd = 9;
+          for (const e of S.en) {
+            if (e.x < 1.5 || e.y < 1.5 || e.x > S.cols - 1.5 || e.y > S.rows - 1.5) continue; // collé au bord : pas d'anneau possible
+            const d = Math.abs(e.x - h.x - 0.5) + Math.abs(e.y - h.y - 0.5);
+            if (d < bd) { bd = d; tg = e; }
+          }
+          lock = tg;
+        }
+      }
+      if (!h || (!dodge && !ring && h.x === lastX && h.y === lastY && S.heroes.length === lastLen)) return;
       lastX = h.x; lastY = h.y; lastLen = S.heroes.length;
       let best = null, bs = -1e9;
       for (const d of DIRS) {
@@ -51,7 +71,10 @@ export function createBot({ reach = 40, greed = 2, dodge = 0 } = {}) {
         let onBody = false;
         for (let i = 1; i < S.heroes.length - 1; i++) if (S.heroes[i].x === nx && S.heroes[i].y === ny) { onBody = true; break; }
         if (onBody) continue;
-        let sc = space(S, nx, ny) * 10;
+        // En encerclant, la place libre n'est qu'une sécurité : fermer la boucle, c'est
+        // justement entrer là où il reste peu de place.
+        const sp = space(S, nx, ny);
+        let sc = tg ? (sp >= Math.min(8, S.heroes.length + 2) ? 300 : sp * 10) : sp * 10;
         let md = 99;
         for (const t of S.tok) md = Math.min(md, Math.abs(t.x - nx) + Math.abs(t.y - ny));
         if (md < 99) sc -= md * greed;
@@ -62,9 +85,36 @@ export function createBot({ reach = 40, greed = 2, dodge = 0 } = {}) {
             if (dd < 3) sc -= (3 - dd) * dodge * (e.boss ? 2 : 1);
           }
         }
+        if (tg) {
+          // Un anneau carré de rayon R a 8R cases : la file et sa traîne doivent en faire le tour.
+          const R = Math.max(1, Math.floor((S.heroes.length + ENCIRCLE.trail) / 8));
+          const tx = Math.floor(tg.x), ty = Math.floor(tg.y);
+          const dc = Math.max(Math.abs(nx - tx), Math.abs(ny - ty));
+          // Sur l'anneau, il tourne toujours dans le même sens (sens des aiguilles d'une montre
+          // à l'écran) ; dehors, il le rejoint au plus court.
+          const px = h.x - tx, py = h.y - ty;
+          const cross = px * d.y - py * d.x;
+          sc -= Math.abs(dc - R) * 6 * ring;
+          if (cross > 0) sc += 3 * ring;
+        }
         if (sc > bs) { bs = sc; best = d; }
       }
       if (best && (best.x !== S.dir.x || best.y !== S.dir.y)) queueTurn(S, best.x, best.y);
+    },
+    /** Range la file : échanges deux à deux tant que des héros gagnent des aides différentes. */
+    arrange(S) {
+      const val = () => { neighborBuffs(S); let v = 0; for (const h of S.heroes) { let b = h.nb; while (b) { v += b & 1; b >>= 1; } } return v; };
+      let cur = val();
+      for (let pass = 0; pass < 4; pass++) {
+        let better = false;
+        for (let i = 0; i < S.heroes.length; i++) for (let j = i + 1; j < S.heroes.length; j++) {
+          if (S.heroes[i].cls === S.heroes[j].cls) continue;
+          swapHeroes(S, i, j);
+          const v = val();
+          if (v > cur) { cur = v; better = true; } else swapHeroes(S, i, j);
+        }
+        if (!better) break;
+      }
     },
     /** Choisit une amélioration : une recrue s'il en reste la place, sinon les dégâts. */
     choose(S) {

@@ -91,6 +91,15 @@ export function drawFrame(S, lead, now) {
     ctx.fill();
   }
 
+  // La traîne : les dernières cases quittées par la queue, qui ferment aussi la boucle.
+  for (let k = 0; k < S.trail.length; k++) {
+    const c = S.trail[k], x = (c % S.cols + 0.5) * T, y = (Math.floor(c / S.cols) + 0.5) * T, s = T * (0.2 - k * 0.018);
+    ctx.globalAlpha = 0.6 - k * 0.07;
+    ctx.fillStyle = '#ffe27a';
+    ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
   for (let i = H.length - 1; i >= 0; i--) {
     const h = H[i], x = h.px + (h.x - h.px) * tt + 0.5, y = h.py + (h.y - h.py) * tt + 0.5;
     // La force se voit : à 2 d'une classe, un socle de sa couleur ; à 3, un halo d'or qui bat.

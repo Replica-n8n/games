@@ -6,9 +6,9 @@ import { CLASS_TEXT } from '../ui/texts.js';
 import { WORLDS } from '../core/worlds.js';
 
 const MAX = 600;
-const K_TXT = 1, K_P = 2, K_RING = 3, K_SLASH = 4;
+const K_TXT = 1, K_P = 2, K_RING = 3, K_SLASH = 4, K_AREA = 5;
 const pool = [];
-for (let i = 0; i < MAX; i++) pool.push({ k: 0, x: 0, y: 0, vx: 0, vy: 0, col: '', txt: '', t: 0, life: 0, size: 1, r: 0, combo: false });
+for (let i = 0; i < MAX; i++) pool.push({ k: 0, x: 0, y: 0, vx: 0, vy: 0, col: '', txt: '', t: 0, life: 0, size: 1, r: 0, combo: false, cells: [], cols: 1 });
 let n = 0;
 
 /** Tremblement de l'écran, en secondes restantes. */
@@ -24,6 +24,8 @@ const POWER = {};
 for (const k in CLASS_TEXT) POWER[k] = CLASS_TEXT[k].power + ' !';
 const COMBO = [];
 for (let i = 0; i < 100; i++) COMBO.push('×' + i + ' !');
+const RING = [];
+for (let i = 0; i < 100; i++) RING.push(i > 1 ? 'Encerclés ×' + i + ' !' : 'Encerclé !');
 const WAVE = [], WAVE_BOSS = [];
 for (let i = 0; i < 200; i++) { WAVE.push('Vague ' + i); WAVE_BOSS.push('Vague ' + i + ' · boss'); }
 
@@ -60,14 +62,18 @@ function killCombo(x, y) {
   }
 }
 
-export function clearFx() { n = 0; view.shake = 0; combo = 0; comboFx = null; }
+// Le premier groupe de la partie s'accompagne du conseil (une fonction que rien n'annonce n'existe pas).
+let hinted = false;
+
+export function clearFx() { n = 0; view.shake = 0; combo = 0; comboFx = null; hinted = false; }
 
 /** Traduit un événement de la partie en effets. */
 export function fxEvent(e, S) {
   switch (e.k) {
     case EV.recruit: text(e.x, e.y, JOIN[e.cls], '#f5c542', 1); break;
     case EV.crash: text(e.x, e.y, 'Aïe !', '#e8574a', 1); burst(e.x, e.y, CLASS_COLORS[e.cls]); shake(0.25); break;
-    case EV.heroHit: text(e.x, e.y, num(MINUS, e.n), '#e8574a', 0.6, 0.8); shake(0.08); break;
+    // Bleu : un chevalier voisin a amorti le coup.
+    case EV.heroHit: text(e.x, e.y, num(MINUS, e.n), e.boss ? '#9ec9ff' : '#e8574a', 0.6, 0.8); shake(0.08); break;
     // Plus le coup est fort, plus le chiffre est gros (et doré au-delà de 10).
     case EV.dmg: text(e.x, e.y, num(NUM, e.n), e.n >= 10 ? '#ffd84a' : '#ffffff', 0.5, Math.min(1.5, 0.75 + e.n * 0.03)); break;
     case EV.heal: text(e.x, e.y, num(PLUS, e.n), '#7dff9a', 0.7, 0.8); break;
@@ -90,7 +96,19 @@ export function fxEvent(e, S) {
       break;
     case EV.thorns: add(K_SLASH, e.x, e.y, '#ff6b5a', 0.2); break;
     case EV.bless: { const f = add(K_RING, e.x, e.y, '#7dff9a', 0.5); if (f) f.r = 2.5; break; }
-    case EV.pack: { const f = add(K_RING, e.x, e.y, '#e8574a', 0.5); if (f) f.r = 1.4; break; }
+    case EV.pack: {
+      const f = add(K_RING, e.x, e.y, '#e8574a', 0.5); if (f) f.r = 1.4;
+      if (!hinted && S.wave <= 2) { hinted = true; text(S.cols / 2, S.rows / 2 + 2, 'Entoure-les avec ta file !', '#ffe27a', 3.2, 1.05); }
+      break;
+    }
+    case EV.encircle: {
+      const f = add(K_AREA, 0, 0, '#ffd84a', 0.55);
+      if (f) { f.cells.length = 0; for (const c of S.ringIn) f.cells.push(c); f.cols = S.cols; }
+      text(e.x, e.y - 0.6, RING[Math.min(99, e.n)], '#ffd84a', 1.3, 1.25 + Math.min(0.5, e.n * 0.06));
+      burst(e.x, e.y, '#ffd84a');
+      shake(0.18);
+      break;
+    }
     case EV.assist: text(e.x, e.y - 0.4, 'Ouf !', '#f5c542', 1); break;
     case EV.bossArrive: text(S.cols / 2, S.rows / 2, 'Un chef orc arrive !', '#e8574a', 1.6, 1.2); break;
   }
@@ -131,6 +149,11 @@ export function drawFx(ctx, T) {
     } else if (f.k === K_RING) {
       ctx.strokeStyle = f.col; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(f.x * T, f.y * T, f.r * T * (0.3 + 0.7 * k), 0, 7); ctx.stroke();
+    } else if (f.k === K_AREA) {
+      // Les cases enfermées s'illuminent, puis s'éteignent.
+      ctx.fillStyle = f.col;
+      ctx.globalAlpha = 0.55 * (1 - k);
+      for (const c of f.cells) ctx.fillRect((c % f.cols) * T, Math.floor(c / f.cols) * T, T, T);
     } else if (f.k === K_SLASH) {
       ctx.strokeStyle = f.col; ctx.lineWidth = Math.max(2, T / 10);
       ctx.beginPath(); ctx.arc(f.x * T, f.y * T, T * 0.4, -1 + k * 2, 0.4 + k * 2); ctx.stroke();

@@ -24,6 +24,7 @@ export const EV = {
   thorns: 21, // x, y : les épines renvoient un coup
   bless: 22, // x, y : la bénédiction soigne tout le cortège
   pack: 19, // x, y, n : une meute entre par un bord
+  encircle: 23, // x, y, n : la file refermée écrase n monstres (cases dans S.ringIn)
   assist: 18, // x, y : le meneur a tourné seul devant un mur (écran touché juste avant)
 };
 

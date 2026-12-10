@@ -114,7 +114,7 @@ export const WAVES = {
   hpLate: 0.1,
   dmgLate: 0.2,
   /** Dès la vague 1, les coups montent aussi de dmgEarly par vague. */
-  dmgEarly: 0.06,
+  dmgEarly: 0.1,
   /** Vitesse des monstres : ×(1 + speedGrowth × vague). */
   speedGrowth: 0.02,
   orcFromWave: 3,
@@ -131,3 +131,22 @@ export const TOKENS = { firstDelay: 3, delayBase: 12, delayRand: 6, maxOnBoard: 
 
 /** Améliorations proposées entre les vagues. */
 export const UPGRADES = { damage: 1.2, rate: 1.15, hp: 4, banner: 1.4, slowMs: 14, choices: 3 };
+
+/**
+ * Encerclement : la file refermée sur elle-même (meneur collé à un héros de la file ou
+ * à sa TRAÎNE, les `trail` dernières cases quittées par la queue) écrase tous les
+ * monstres ordinaires enfermés ; un chef y perd bossShare de ses PV max. Puis une
+ * pause de `cooldown` secondes. Les monstres écrasés valent `ptsBonus` fois leurs points.
+ * La traîne permet à un cortège de 2 de fermer une boucle autour d'une case. Chaque
+ * monstre écrasé rend `heal` PV à chaque héros (au plus healMax par encerclement) : aller
+ * au contact pour encercler coûtait plus de héros que ça n'en sauvait.
+ */
+export const ENCIRCLE = { trail: 10, bossShare: 0.25, cooldown: 0.6, ptsBonus: 2, heal: 1, healMax: 4 };
+
+/**
+ * Ordre de la file : chaque héros aide ses deux voisins (devant et derrière).
+ * Chevalier : coups reçus × guard. Archère : vitesse d'attaque × rate. Mage : dégâts
+ * (et soins) × dmg. Clerc : regen PV par seconde. Deux voisins de la même classe ne
+ * cumulent pas ; deux classes différentes, si.
+ */
+export const NEIGHBOR = { guard: 0.8, rate: 1.15, dmg: 1.15, regen: 0.25 };

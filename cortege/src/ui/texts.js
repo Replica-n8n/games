@@ -1,10 +1,10 @@
 // Tous les mots du jeu. Univers et personnages originaux.
 
 export const CLASS_TEXT = {
-  knight: { name: 'Chevalier', power: 'Épines', desc: 'renvoie les coups reçus' },
-  archer: { name: 'Archère', power: 'Ricochet', desc: 'flèches qui rebondissent' },
-  mage: { name: 'Mage', power: 'Déflagration', desc: 'explosions plus larges' },
-  cleric: { name: 'Clerc', power: 'Bénédiction', desc: 'soigne tout le cortège' },
+  knight: { name: 'Chevalier', power: 'Épines', desc: 'renvoie les coups reçus', aide: 'protège ses voisins : -35 % de dégâts reçus' },
+  archer: { name: 'Archère', power: 'Ricochet', desc: 'flèches qui rebondissent', aide: 'presse ses voisins : +25 % de vitesse d’attaque' },
+  mage: { name: 'Mage', power: 'Déflagration', desc: 'explosions plus larges', aide: 'enflamme ses voisins : +25 % de dégâts' },
+  cleric: { name: 'Clerc', power: 'Bénédiction', desc: 'soigne tout le cortège', aide: 'soigne ses voisins : 1 PV toutes les 2 s' },
 };
 
 export const UPGRADE_TEXT = {
