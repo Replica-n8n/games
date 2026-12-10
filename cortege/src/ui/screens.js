@@ -5,6 +5,7 @@ import { spriteCanvas, spriteKey } from '../render/sprites.js';
 import { CLASS_COLORS } from '../render/pixels.js';
 import { NEIGHBOR_BITS } from '../core/formation.js';
 import { CLASS_TEXT, heroName, upgradeText } from './texts.js';
+import { view } from '../render/fx.js';
 
 export const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const OVERLAYS = ['menu', 'up', 'go', 'pause'];
@@ -12,6 +13,7 @@ const OVERLAYS = ['menu', 'up', 'go', 'pause'];
 /** Montre un écran (ou aucun avec null) et y place le focus clavier. */
 export function show(id) {
   for (const o of OVERLAYS) $(o).classList.toggle('show', o === id);
+  if (id) $('geste').hidden = true; // un écran posé : le doigt de départ s’efface
   // Hors partie (menu, fin), les compteurs et les pastilles cèdent leur place à l'écran.
   document.body.classList.toggle('hors-partie', id === 'menu' || id === 'go');
   if (id) {
@@ -56,7 +58,6 @@ export function synergies(S) {
 }
 
 // ---------- Choix d'amélioration ----------
-const AIDE_FILE = 'Touche deux héros pour les échanger. Trois pareils côte à côte fusionnent.';
 let sel = -1;
 
 /**
@@ -91,12 +92,37 @@ function showFile(S, onSwap) {
     const t = CLASS_TEXT[h.cls].tiers[h.tier];
     // Le paladin dit déjà sa protection : on ne la répète pas.
     const aide = h.cls === 'knight' && h.tier >= 2 ? '' : (t.power ? ' ; ' : '') + CLASS_TEXT[h.cls].aide;
-    A.textContent = heroName(h) + ' : ' + t.power + aide + '. Touche un autre héros pour l’échanger.';
-  } else A.textContent = AIDE_FILE;
+    A.textContent = heroName(h) + ' : ' + t.power + aide;
+  } else A.textContent = '';
 }
 
-/** @param {(i:number) => void} onPick @param {(i:number, j:number) => void} onSwap */
-export function showUpgrades(S, onPick, onSwap) {
+/**
+ * L’échange se MONTRE au lieu de s’écrire : deux héros de la file changent de place
+ * sous les yeux du joueur, puis reviennent (rien ne change dans la partie). Avec les
+ * animations réduites, une phrase la remplace.
+ */
+function montrerEchange() {
+  const box = $('upF'), n = box.children.length;
+  if (n < 2) return;
+  if (view.reduced) { $('upA').textContent = 'Touche deux héros pour les échanger.'; return; }
+  const a = /** @type {HTMLElement} */ (box.children[n > 2 ? 1 : 0]), b = /** @type {HTMLElement} */ (box.children[n > 2 ? 2 : 1]);
+  const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+  const dx = rb.left - ra.left, dy = rb.top - ra.top;
+  const opts = { duration: 1700, delay: 600, iterations: 2, easing: 'ease-in-out' };
+  const anims = [
+    a.animate([{ transform: 'none' }, { transform: 'scale(1.12)', offset: 0.12 }, { transform: 'none', offset: 0.22 },
+      { transform: `translate(${dx}px, ${dy}px)`, offset: 0.5 }, { transform: `translate(${dx}px, ${dy}px)`, offset: 0.7 }, { transform: 'none' }], opts),
+    b.animate([{ transform: 'none' }, { transform: 'none', offset: 0.22 },
+      { transform: `translate(${-dx}px, ${-dy}px)`, offset: 0.5 }, { transform: `translate(${-dx}px, ${-dy}px)`, offset: 0.7 }, { transform: 'none' }], opts),
+  ];
+  a.classList.add('demo'); b.classList.add('demo');
+  const fin = () => { for (const x of anims) x.cancel(); a.classList.remove('demo'); b.classList.remove('demo'); };
+  anims[0].finished.then(fin, () => {});
+  box.addEventListener('pointerdown', fin, { once: true });
+}
+
+/** @param {(i:number) => void} onPick @param {(i:number, j:number) => void} onSwap @param {boolean} [demo] montrer l’échange */
+export function showUpgrades(S, onPick, onSwap, demo = false) {
   sel = -1;
   showFile(S, onSwap);
   $('upT').textContent = 'Vague ' + S.wave + ' terminée';
@@ -117,4 +143,5 @@ export function showUpgrades(S, onPick, onSwap) {
     box.appendChild(b);
   });
   show('up');
+  if (demo) requestAnimationFrame(montrerEchange);
 }

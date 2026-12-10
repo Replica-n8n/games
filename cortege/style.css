@@ -103,9 +103,8 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 .btn.alt { background: var(--bloc); color: var(--ink); box-shadow: var(--biseau), 0 4px 0 var(--fond-noir); }
 .btn:active { transform: translateY(3px); box-shadow: inset 3px 3px 0 #0006; }
 .upl { display: grid; gap: 12px; margin-top: 8px; }
-.sous { margin: 10px 0 6px; font-size: 15px; font-weight: 400; color: var(--dim); }
 /* La file entre deux vagues : un bouton par héros, deux touchers pour échanger. */
-.file { display: grid; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 4px; }
+.file { display: grid; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 4px;  margin-bottom: 10px; }
 .fh { position: relative; min-height: 48px; padding: 2px; background: #3a2670; box-shadow: var(--biseau); display: grid; place-items: center; }
 .fh canvas { width: 30px; height: 30px; image-rendering: pixelated; }
 .fh.tete::before { content: ''; position: absolute; top: 2px; left: 50%; width: 10px; height: 4px; margin-left: -5px; background: var(--gold); }
@@ -117,7 +116,8 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 
 .fh .pips { position: absolute; bottom: 2px; left: 0; right: 0; display: flex; gap: 2px; justify-content: center; }
 .fh .pips i { width: 6px; height: 6px; box-shadow: 0 0 0 1px #120a24; }
-.aide-file { min-height: 2.6em; margin: 6px 0 0 !important; font-size: 14px !important; color: var(--ink) !important; }
+.aide-file:empty { display: none; }
+.aide-file { margin: 6px 0 0 !important; font-size: 14px !important; color: var(--ink) !important; }
 .upc { display: flex; gap: 12px; align-items: center; text-align: left; background: #3a2670; box-shadow: var(--biseau); padding: 12px; min-height: 64px; }
 .upc:hover, .upc:focus-visible { box-shadow: var(--biseau), 0 0 0 3px var(--gold); outline: none; }
 .upc b { display: block; font-size: 18px; color: var(--gold-txt); }
@@ -125,7 +125,6 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 .upc i { flex: none; width: 48px; height: 48px; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 20px; color: #2a1405; background: var(--gold); box-shadow: var(--biseau-or); }
 .upc i.spr { background: var(--bloc); box-shadow: var(--biseau); }
 .upc i canvas { width: 36px; height: 36px; image-rendering: pixelated; }
-.help { font-size: 14px; color: var(--dim); margin-top: 12px; line-height: 1.4; }
 .rec { font-size: 14px; color: var(--dim); margin-top: 10px; }
 .big { font-size: 56px; color: var(--gold-txt); line-height: 1; margin: 10px 0 4px; font-weight: 700; text-shadow: 3px 3px 0 #4a0a2c; }
 .tag { font-size: 14px; color: #b6a6e2; margin-top: 12px; }
@@ -155,21 +154,25 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
   .card h1 .logo { width: 168px; height: 48px; }
   .card { padding: 12px 14px; }
   .card p { margin: 4px 0 8px; font-size: 14px; }
-  .help { margin-top: 8px; }
   .card h2 { font-size: 24px; }
-  .sous { margin: 6px 0 4px; font-size: 14px; }
   .upl { gap: 8px; margin-top: 4px; }
   .upc { min-height: 52px; padding: 6px 10px; gap: 10px; }
   .upc i { width: 40px; height: 40px; }
   .upc span { font-size: 14px; }
-  .aide-file { font-size: 13px !important; min-height: 2.4em; }
+  .aide-file { font-size: 13px !important; }
   .file { gap: 3px; }
   .fh { min-height: 44px; }
 }
 @media (max-height: 760px) {
   .upc b { font-size: 16px; }
-  /* Sur les écrans bas, le titre de la file cède sa place (la file se lit d’elle-même). */
-  .titre-file { display: none; }
   #upF { margin-top: 8px; }
   .upl { gap: 8px; }
 }
+
+/* Ce qui se montre au lieu de s’écrire. */
+.fh.demo { position: relative; z-index: 2; }
+.geste { position: absolute; left: 50%; top: 62%; width: 150px; height: 44px; margin-left: -75px; pointer-events: none; }
+.geste::before { content: ""; position: absolute; left: 22px; right: 22px; top: 20px; height: 4px; background: repeating-linear-gradient(90deg, #ffe27a 0 8px, transparent 8px 14px); opacity: .55; }
+.geste i { position: absolute; top: 4px; left: 0; width: 36px; height: 36px; border-radius: 50%; background: #fff6c4cc; box-shadow: 0 0 0 4px #ffe27a66; animation: balaye 1.4s ease-in-out infinite; }
+@keyframes balaye { 0%, 15% { transform: translateX(0); opacity: 0; } 25% { opacity: 1; } 70% { transform: translateX(114px); opacity: 1; } 85%, 100% { transform: translateX(114px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .geste i { animation: none; left: 57px; } }

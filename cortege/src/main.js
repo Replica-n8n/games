@@ -45,6 +45,26 @@ function newGame(daily) {
   mode = 'play';
   show(null);
   last = performance.now();
+  montrerGeste();
+}
+
+/**
+ * Le geste de départ se MONTRE : un doigt balaie l’arène tant que le joueur n’a jamais
+ * tourné. Il part au premier virage (retenu) ou au bout de 4 s (il reviendra).
+ */
+let gesteT = 0;
+function montrerGeste() {
+  const g = $('geste');
+  clearTimeout(gesteT);
+  if (store.get().seen.geste) { g.hidden = true; return; }
+  g.hidden = false;
+  gesteT = setTimeout(() => { g.hidden = true; }, 4000);
+}
+function gesteFait() {
+  if (store.get().seen.geste) return;
+  store.setSeen('geste', true);
+  clearTimeout(gesteT);
+  $('geste').hidden = true;
 }
 
 /** Les événements de la partie vont au dessin et au son. */
@@ -75,7 +95,12 @@ function buzz(e) {
 function afterLogic() {
   if (S.phase === 'upgrade' && mode === 'play') {
     mode = 'up';
-    showUpgrades(S, pick, (i, j) => { swapHeroes(S, i, j); drain(); synergies(S); });
+    const vu = store.get().seen, demo = !vu.echange && vu.demos < 3 && S.heroes.length >= 2;
+    if (demo) store.setSeen('demos', vu.demos + 1);
+    showUpgrades(S, pick, (i, j) => {
+      if (!store.get().seen.echange) store.setSeen('echange', true);
+      swapHeroes(S, i, j); drain(); synergies(S);
+    }, demo);
   } else if (S.phase === 'over' && mode === 'play') {
     mode = 'over';
     gameOver();
@@ -157,7 +182,7 @@ function frame(now) {
 attachInput({
   surface: arena,
   canTurn: () => mode === 'play',
-  onTurn: (dx, dy) => { if (mode === 'play') queueTurn(S, dx, dy); },
+  onTurn: (dx, dy) => { if (mode === 'play') { queueTurn(S, dx, dy); gesteFait(); } },
   onTouch: () => { if (mode === 'play') touched(S); },
   onPause: togglePause,
 });

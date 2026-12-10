@@ -41,11 +41,12 @@ const pct = (m) => Math.round((m - 1) * 100) + ' %';
  * c'est l'accumulation qui doit se sentir, pas seulement le +20 %. */
 export function upgradeText(id, S = null, U = null) {
   if (id.startsWith('recruit:')) {
-    const k = id.slice(8), c = CLASS_TEXT[k], up = c.tiers[2];
-    if (!S) return { sprite: k, title: 'Recrue : ' + c.name, desc: '3 côte à côte : ' + up.name };
+    const k = id.slice(8), c = CLASS_TEXT[k];
+    if (!S) return { sprite: k, title: 'Recrue : ' + c.name, desc: '' };
     const n = S.cnt[k];
-    const next = n + 1 === 2 ? '+30 % de dégâts pour ses ' + c.name.toLowerCase() + 's' : '3 côte à côte fusionnent en ' + up.name;
-    return { sprite: k, title: 'Recrue : ' + c.name, desc: '×' + n + ' → ×' + (n + 1) + ' · ' + next };
+    // La fusion ne se dit pas : elle se voit quand elle arrive.
+    const next = n + 1 === 2 ? ' · +30 % de dégâts' : '';
+    return { sprite: k, title: 'Recrue : ' + c.name, desc: '×' + n + ' → ×' + (n + 1) + next };
   }
   const t = UPGRADE_TEXT[id];
   if (!S || !U) return t;

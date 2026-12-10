@@ -14,6 +14,9 @@ const blank = () => ({
   /** Record du défi par date locale : { 'AAAA-MM-JJ': score } */
   daily: {},
   prefs: { sound: true, slow: false },
+  /** Ce qui se MONTRE une fois au lieu de s’écrire : le geste de départ, l’échange
+   * de deux héros (montré jusqu’à 3 fois, tant que le joueur ne l’a pas fait). */
+  seen: { geste: false, echange: false, demos: 0 },
 });
 
 /** Remet d'aplomb une fiche lue (ancienne, abîmée ou absente). */
@@ -26,6 +29,11 @@ export function normalize(raw) {
   if (raw.daily && typeof raw.daily === 'object') {
     const days = Object.keys(raw.daily).filter((k) => /^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-KEEP_DAYS);
     for (const k of days) d.daily[k] = num(raw.daily[k]);
+  }
+  if (raw.seen && typeof raw.seen === "object") {
+    d.seen.geste = raw.seen.geste === true;
+    d.seen.echange = raw.seen.echange === true;
+    d.seen.demos = Math.min(9, num(raw.seen.demos));
   }
   if (raw.prefs) { d.prefs.sound = raw.prefs.sound !== false; d.prefs.slow = raw.prefs.slow === true; }
   return d;
@@ -44,6 +52,9 @@ function save() {
 export const get = () => data;
 
 export function setPref(k, v) { data.prefs[k] = v; save(); }
+
+/** Retient qu’une chose a été montrée (ou faite). */
+export function setSeen(k, v) { data.seen[k] = v; save(); }
 
 /**
  * Enregistre une fin de partie. Renvoie le record précédent et s'il est battu.
