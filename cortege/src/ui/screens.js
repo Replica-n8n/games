@@ -1,0 +1,70 @@
+// Les écrans posés sur l'arène (menu, pause, amélioration, fin) et les pastilles.
+import { CLASS_KEYS } from '../core/balance.js';
+import { synergyLevel } from '../core/synergies.js';
+import { spriteCanvas } from '../render/sprites.js';
+import { CLASS_TEXT, upgradeText } from './texts.js';
+
+export const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const OVERLAYS = ['menu', 'up', 'go', 'pause'];
+
+/** Montre un écran (ou aucun avec null) et y place le focus clavier. */
+export function show(id) {
+  for (const o of OVERLAYS) $(o).classList.toggle('show', o === id);
+  if (id) {
+    const first = /** @type {HTMLElement|null} */ ($(id).querySelector('button:not([hidden])'));
+    first?.focus({ preventScroll: true });
+  } else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
+// ---------- Barre du haut ----------
+let hw = -1, hs = -1;
+export function hud(wave, score) {
+  if (wave !== hw) { hw = wave; $('hw').textContent = String(wave); }
+  if (score !== hs) { hs = score; $('hs').textContent = String(score); }
+}
+
+// ---------- Pastilles de synergie ----------
+const last = Object.fromEntries(CLASS_KEYS.map((k) => [k, -1]));
+/** Ne reconstruit les pastilles que si un compte a changé. */
+export function synergies(S) {
+  let same = true;
+  for (const k of CLASS_KEYS) if ((S ? S.cnt[k] : -2) !== last[k]) { same = false; break; }
+  if (same) return;
+  const box = $('syn');
+  box.textContent = '';
+  for (const k of CLASS_KEYS) last[k] = S ? S.cnt[k] : -2;
+  if (!S) return;
+  for (const k of CLASS_KEYS) {
+    const n = S.cnt[k], lv = synergyLevel(n), t = CLASS_TEXT[k];
+    const d = document.createElement('div');
+    d.className = 'chip' + (lv >= 3 ? ' on max' : lv >= 2 ? ' on' : n ? '' : ' off');
+    d.title = t.power + ' : ' + t.desc;
+    const s = document.createElement('span');
+    s.textContent = t.name + ' ×' + n + (lv >= 3 ? ' · ' + t.power : '');
+    d.append(spriteCanvas(k), s);
+    box.appendChild(d);
+  }
+}
+
+// ---------- Choix d'amélioration ----------
+/** @param {(i:number) => void} onPick */
+export function showUpgrades(S, onPick) {
+  $('upT').textContent = 'Vague ' + S.wave + ' terminée';
+  const box = $('upL');
+  box.textContent = '';
+  S.choices.forEach((id, i) => {
+    const p = upgradeText(id);
+    const b = document.createElement('button');
+    b.className = 'upc';
+    const ic = document.createElement('i');
+    if (p.sprite) { ic.appendChild(spriteCanvas(p.sprite)); ic.className = 'spr'; } else ic.textContent = p.icon;
+    const t = document.createElement('div'), bb = document.createElement('b'), sp = document.createElement('span');
+    bb.textContent = p.title;
+    sp.textContent = p.desc;
+    t.append(bb, sp);
+    b.append(ic, t);
+    b.addEventListener('click', () => onPick(i));
+    box.appendChild(b);
+  });
+  show('up');
+}

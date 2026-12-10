@@ -1,0 +1,86 @@
+// Vagues de monstres et bannières de recrutement.
+import { BOSS, CLASS_KEYS, ENEMIES, STEP, TOKENS, WAVES } from './balance.js';
+import { emit, EV } from './events.js';
+import { blocked } from './grid.js';
+
+/** Durée d'un pas de grille pour la vague en cours, en ms. */
+export function stepMs(S) {
+  const ms = Math.max(STEP.minMs, STEP.baseMs - S.wave * STEP.perWaveMs + S.mods.slow);
+  return S.slowOption ? ms * STEP.slowOption : ms;
+}
+
+/** Nombre de monstres ordinaires d'une vague (le chef vient en plus). */
+export const waveCount = (wave) => WAVES.countBase + wave * WAVES.countPerWave;
+
+export const isBossWave = (wave) => wave % BOSS.every === 0;
+
+export function startWave(S) {
+  S.wave++;
+  S.toSpawn = waveCount(S.wave);
+  S.boss = isBossWave(S.wave);
+  S.spT = WAVES.firstSpawn;
+  S.step = stepMs(S);
+  emit(S, EV.wave, 0, 0, S.wave, '', S.boss);
+}
+
+/** Type d'un monstre ordinaire pour la vague en cours. */
+export function pickType(S) {
+  const r = S.rng();
+  if (S.wave >= WAVES.orcFromWave && r < WAVES.orcChanceBase + S.wave * WAVES.orcChancePerWave) return 'orc';
+  return r < WAVES.slimeShare ? 'slime' : 'bat';
+}
+
+/** Fait entrer un monstre par un bord, loin du meneur si possible. */
+export function spawn(S, type, boss = false) {
+  const b = ENEMIES[type], k = 1 + S.wave * WAVES.hpGrowth, h = S.heroes[0];
+  let x = 0, y = 0, tries = 0;
+  do {
+    const s = Math.floor(S.rng() * 4);
+    if (s === 0) { x = S.rng() * S.cols; y = 0.4; }
+    else if (s === 1) { x = S.rng() * S.cols; y = S.rows - 0.4; }
+    else if (s === 2) { x = 0.4; y = S.rng() * S.rows; }
+    else { x = S.cols - 0.4; y = S.rng() * S.rows; }
+  } while (h && Math.hypot(x - h.x - 0.5, y - h.y - 0.5) < WAVES.safeSpawn && ++tries < 8);
+  const hp = Math.round((boss ? BOSS.hpBase + S.wave * BOSS.hpPerWave : b.hp) * k);
+  const e = S.enPool.length ? S.enPool.pop() : {};
+  e.id = ++S.nextId;
+  e.type = type; e.x = x; e.y = y; e.hp = hp; e.max = hp;
+  e.sp = boss ? BOSS.sp : b.sp * (1 + S.wave * WAVES.speedGrowth);
+  e.dmg = boss ? BOSS.dmg : b.dmg;
+  e.pts = boss ? BOSS.pts : b.pts;
+  e.cd = 0; e.fl = 0; e.sz = boss ? BOSS.size : 1; e.boss = boss; e.ph = S.rng() * 6; e.dead = false;
+  S.en.push(e);
+  return e;
+}
+
+export function updateSpawns(S, dt) {
+  if (S.toSpawn <= 0) return;
+  S.spT -= dt;
+  if (S.spT > 0) return;
+  spawn(S, pickType(S));
+  S.toSpawn--;
+  if (!S.toSpawn && S.boss) { spawn(S, BOSS.type, true); emit(S, EV.bossArrive); }
+  S.spT = Math.max(WAVES.gapMin, WAVES.gapBase - S.wave * WAVES.gapPerWave);
+}
+
+/** Pose une bannière sur une case libre, pas trop près du meneur. */
+export function placeToken(S) {
+  const H = S.heroes;
+  for (let i = 0; i < 30; i++) {
+    const x = 1 + Math.floor(S.rng() * (S.cols - 2)), y = 1 + Math.floor(S.rng() * (S.rows - 2));
+    if (blocked(S, x, y)) continue;
+    if (H.some((h) => h.x === x && h.y === y) || S.tok.some((t) => t.x === x && t.y === y)) continue;
+    if (H[0] && Math.abs(H[0].x - x) + Math.abs(H[0].y - y) < TOKENS.minDistLeader) continue;
+    S.tok.push({ x, y, cls: CLASS_KEYS[Math.floor(S.rng() * CLASS_KEYS.length)], t: 0 });
+    return;
+  }
+}
+
+export function updateTokens(S, dt) {
+  S.tokT -= dt;
+  if (S.tokT <= 0) {
+    if (S.tok.length < TOKENS.maxOnBoard && S.heroes.length < TOKENS.maxHeroes) placeToken(S);
+    S.tokT = (TOKENS.delayBase + S.rng() * TOKENS.delayRand) / S.mods.tok;
+  }
+  for (let i = 0; i < S.tok.length; i++) S.tok[i].t += dt;
+}

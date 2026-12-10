@@ -1,0 +1,102 @@
+// La partie : création, pas de logique, choix d'amélioration. Pur et déterministe :
+// même graine et mêmes virages aux mêmes pas = même partie, au point près.
+import { CLASS_KEYS, GRID, START, TOKENS, WAVES } from './balance.js';
+import { mulberry32 } from './rng.js';
+import { createEvents, emit, EV } from './events.js';
+import { makeHero, moveStep, queueTurn } from './grid.js';
+import { countClasses } from './synergies.js';
+import { startWave, updateSpawns, updateTokens } from './waves.js';
+import { heroesAttack, reap, updateEnemies, updateShots } from './combat.js';
+import { applyUpgrade, drawChoices } from './upgrades.js';
+
+export { queueTurn };
+export { EV } from './events.js';
+
+/**
+ * @param {{seed:number, daily?:boolean, walls?:Uint8Array|null, slow?:boolean}} opts
+ * walls : une case par élément (1 = pilier), ligne par ligne ; null = arène sans piliers.
+ */
+export function createGame({ seed, daily = false, walls = null, slow = false }) {
+  const S = {
+    seed, daily, rng: mulberry32(seed),
+    cols: GRID.cols, rows: GRID.rows, walls, slowOption: slow,
+    heroes: [], dir: { x: 0, y: -1 }, q: [], step: 200, acc: 0,
+    en: [], enPool: [], shots: [], shotPool: [], tok: [], nextId: 0,
+    wave: 0, toSpawn: 0, boss: false, spT: 1, tokT: TOKENS.firstDelay,
+    score: 0, kills: 0, recruited: 0, ticks: 0, time: 0,
+    /** 'play' | 'upgrade' | 'over' */
+    phase: 'play', choices: null,
+    mods: { dmg: 1, rate: 1, hp: 0, tok: 1, slow: 0 },
+    cnt: Object.fromEntries(CLASS_KEYS.map((k) => [k, 0])),
+    /** Plus grand nombre de héros d'une même classe atteint, par classe (stats de fin). */
+    peak: Object.fromEntries(CLASS_KEYS.map((k) => [k, 0])),
+    ev: createEvents(),
+  };
+  const cx = S.cols >> 1, cy = S.rows - 5;
+  START.forEach((cls, i) => S.heroes.push(makeHero(S, cls, cx, cy + i)));
+  countClasses(S);
+  startWave(S);
+  return S;
+}
+
+/** Un pas de logique de dt secondes (le jeu en fait 60 par seconde). */
+export function tick(S, dt) {
+  if (S.phase !== 'play') return;
+  S.ticks++;
+  S.time += dt;
+  S.acc += dt * 1000;
+  while (S.acc >= S.step && S.phase === 'play') { S.acc -= S.step; moveStep(S); }
+  const H = S.heroes;
+  if (!H.length) { gameOver(S); return; }
+
+  // Position affichée de chaque héros, entre sa case d'avant et sa case actuelle.
+  const tt = Math.min(1, Math.max(0, S.acc / S.step));
+  for (let i = 0; i < H.length; i++) {
+    const h = H[i];
+    h.vx = h.px + (h.x - h.px) * tt + 0.5;
+    h.vy = h.py + (h.y - h.py) * tt + 0.5;
+    h.fl = Math.max(0, h.fl - dt);
+  }
+  countClasses(S);
+  for (const k of CLASS_KEYS) if (S.cnt[k] > S.peak[k]) S.peak[k] = S.cnt[k];
+
+  updateSpawns(S, dt);
+  updateTokens(S, dt);
+  updateEnemies(S, dt);
+  heroesAttack(S, dt);
+  updateShots(S, dt);
+  reap(S);
+
+  if (!H.length) { gameOver(S); return; }
+  if (S.toSpawn === 0 && !S.en.length) {
+    S.score += S.wave * WAVES.clearBonusPerWave;
+    S.choices = drawChoices(S);
+    S.phase = 'upgrade';
+    emit(S, EV.cleared, 0, 0, S.wave);
+  }
+}
+
+/** Le joueur prend l'amélioration n° i parmi S.choices ; la vague suivante commence. */
+export function chooseUpgrade(S, i) {
+  if (S.phase !== 'upgrade' || !S.choices || !S.choices[i]) return false;
+  applyUpgrade(S, S.choices[i]);
+  S.choices = null;
+  countClasses(S);
+  startWave(S);
+  S.acc = -S.step;
+  S.phase = 'play';
+  return true;
+}
+
+function gameOver(S) {
+  if (S.phase === 'over') return;
+  S.phase = 'over';
+  emit(S, EV.over);
+}
+
+/** La classe la plus présente de la partie (à égalité, l'ordre des classes). */
+export function topClass(S) {
+  let best = CLASS_KEYS[0];
+  for (const k of CLASS_KEYS) if (S.peak[k] > S.peak[best]) best = k;
+  return best;
+}

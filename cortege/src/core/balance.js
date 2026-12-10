@@ -1,0 +1,92 @@
+// TOUT l'équilibrage du jeu vit ici. Rien ne se règle au jugé :
+// après un changement, relancer `node tools/cortege-simulation.mjs`.
+
+export const GRID = { cols: 13, rows: 19 };
+
+/** Pas de la logique : 60 fois par seconde, quel que soit l'écran. */
+export const TICK = 1 / 60;
+
+/** Pas de grille du cortège, en millisecondes. */
+export const STEP = {
+  baseMs: 200,
+  perWaveMs: 7,
+  minMs: 115,
+  /** « Vitesse réduite » (option d'accessibilité) : multiplie le pas. */
+  slowOption: 1.35,
+  /** Après une collision : le nouveau meneur attend ce fragment de pas en plus. */
+  crashGrace: 0.8,
+};
+
+/** Les héros. hp : PV, dmg : dégâts, cd : secondes entre deux attaques, rng : portée en cases. */
+export const CLASSES = {
+  knight: { hp: 16, dmg: 3, cd: 0.7, rng: 1.6 },
+  archer: { hp: 9, dmg: 2, cd: 0.75, rng: 5 },
+  mage: { hp: 8, dmg: 3, cd: 1.5, rng: 4.5 },
+  cleric: { hp: 10, dmg: 1, cd: 1.8, rng: 3.5 },
+};
+export const CLASS_KEYS = Object.keys(CLASSES);
+
+/** Héros du départ, de la tête à la queue. */
+export const START = ['knight', 'archer'];
+
+/** 2 héros d'une classe : ×two ; 3 et plus : ×three et pouvoir spécial. */
+export const SYNERGY = { two: 1.3, three: 1.6 };
+
+export const POWERS = {
+  /** Chevalier ×3 : dégâts renvoyés à chaque coup reçu. */
+  thorns: 2,
+  /** Archère ×3 : la flèche rebondit vers un 2e ennemi à cette distance, avec ces dégâts. */
+  bounceRange: 3,
+  bounceDamage: 0.7,
+  /** Mage ×3 : rayon d'explosion (sinon `mageRadius`). */
+  mageRadiusBig: 2,
+};
+
+export const COMBAT = {
+  mageRadius: 1.4,
+  mageShotSpeed: 7,
+  shotSpeed: 12,
+  healBase: 2,
+  /** Sans cible à portée, un héros regarde de nouveau après ce délai. */
+  retarget: 0.1,
+  enemyHitCooldown: 0.9,
+  reach: 0.62,
+  reachBoss: 1.05,
+  separation: 0.35,
+  batWobbleFreq: 7,
+  batWobble: 0.8,
+};
+
+export const ENEMIES = {
+  slime: { hp: 5, sp: 1.1, dmg: 2, pts: 10 },
+  bat: { hp: 3, sp: 2.1, dmg: 1, pts: 12 },
+  orc: { hp: 14, sp: 0.8, dmg: 4, pts: 30 },
+};
+
+export const BOSS = { every: 5, type: 'orc', hpBase: 50, hpPerWave: 8, sp: 0.7, dmg: 6, pts: 300, size: 2 };
+
+export const WAVES = {
+  countBase: 4,
+  countPerWave: 2,
+  firstSpawn: 1.4,
+  gapBase: 1.3,
+  gapPerWave: 0.07,
+  gapMin: 0.35,
+  /** PV des monstres : ×(1 + hpGrowth × vague). */
+  hpGrowth: 0.12,
+  /** Vitesse des monstres : ×(1 + speedGrowth × vague). */
+  speedGrowth: 0.02,
+  orcFromWave: 3,
+  orcChanceBase: 0.15,
+  orcChancePerWave: 0.02,
+  slimeShare: 0.6,
+  /** Les monstres n'apparaissent pas à moins de cette distance du meneur (8 essais). */
+  safeSpawn: 4,
+  clearBonusPerWave: 50,
+};
+
+/** Bannières de recrutement. */
+export const TOKENS = { firstDelay: 3, delayBase: 6, delayRand: 4, maxOnBoard: 2, maxHeroes: 14, minDistLeader: 3 };
+
+/** Améliorations proposées entre les vagues. */
+export const UPGRADES = { damage: 1.2, rate: 1.15, hp: 4, banner: 1.4, slowMs: 14, choices: 3 };

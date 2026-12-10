@@ -20,7 +20,7 @@ const TYPES = {
   ".woff2": "font/woff2",
 };
 
-export async function servir() {
+export async function servir(portVoulu = 0) {
   const servis = [];
   const serveur = http.createServer((req, res) => {
     let rel = decodeURIComponent(req.url.split("?")[0]);
@@ -37,7 +37,7 @@ export async function servir() {
     fs.createReadStream(fichier).pipe(res);
   });
 
-  await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
+  await new Promise((ok) => serveur.listen(portVoulu, "127.0.0.1", ok));
   const port = serveur.address().port;
 
   return {

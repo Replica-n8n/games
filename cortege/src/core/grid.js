@@ -1,0 +1,90 @@
+// La grille : file de virages, déplacement du cortège, collisions et recrues.
+import { CLASSES, STEP } from './balance.js';
+import { emit, EV } from './events.js';
+import { countClasses } from './synergies.js';
+
+export const inside = (S, x, y) => x >= 0 && y >= 0 && x < S.cols && y < S.rows;
+
+/** Pilier de l'arène (aucun dans la première). */
+export const isWall = (S, x, y) => S.walls !== null && S.walls[y * S.cols + x] === 1;
+
+/** Une case où le meneur ne peut pas entrer : hors grille ou pilier. */
+export const blocked = (S, x, y) => !inside(S, x, y) || isWall(S, x, y);
+
+/** Le corps du cortège, sans le meneur ni la queue (qui libère sa case en avançant). */
+export function onBody(S, x, y) {
+  const H = S.heroes;
+  for (let i = 1; i < H.length - 1; i++) if (H[i].x === x && H[i].y === y) return true;
+  return false;
+}
+
+/**
+ * Demande un virage. Il attend dans une file de 2 ; un demi-tour ou la même
+ * direction que le dernier virage demandé sont ignorés. Renvoie true si retenu.
+ */
+export function queueTurn(S, dx, dy) {
+  if (S.phase !== 'play') return false;
+  const l = S.q.length ? S.q[S.q.length - 1] : S.dir;
+  if ((l.x === dx && l.y === dy) || (l.x === -dx && l.y === -dy)) return false;
+  if (S.q.length >= 2) return false;
+  S.q.push({ x: dx, y: dy });
+  return true;
+}
+
+export function makeHero(S, cls, x, y) {
+  const m = CLASSES[cls].hp + S.mods.hp;
+  return { cls, x, y, px: x, py: y, vx: x + 0.5, vy: y + 0.5, hp: m, max: m, cd: 0.3 + S.rng() * CLASSES[cls].cd, fl: 0 };
+}
+
+/** Ajoute un héros en queue, là où la queue se trouvait avant le dernier pas. */
+export function addTail(S, cls) {
+  const L = S.heroes[S.heroes.length - 1];
+  S.heroes.push(makeHero(S, cls, L.px, L.py));
+  countClasses(S);
+}
+
+/** Un pas de grille. */
+export function moveStep(S) {
+  const H = S.heroes;
+  if (!H.length) return;
+  if (S.q.length) S.dir = S.q.shift();
+  const h = H[0], nx = h.x + S.dir.x, ny = h.y + S.dir.y;
+  if (blocked(S, nx, ny) || onBody(S, nx, ny)) { crash(S); return; }
+  for (let i = H.length - 1; i >= 0; i--) {
+    const c = H[i];
+    c.px = c.x; c.py = c.y;
+    if (i) { c.x = H[i - 1].x; c.y = H[i - 1].y; }
+  }
+  h.x = nx; h.y = ny;
+  for (let i = 0; i < S.tok.length; i++) {
+    const t = S.tok[i];
+    if (t.x === nx && t.y === ny) {
+      S.tok.splice(i, 1);
+      addTail(S, t.cls);
+      S.recruited++;
+      emit(S, EV.recruit, nx + 0.5, ny, 0, t.cls);
+      break;
+    }
+  }
+}
+
+/**
+ * Le meneur heurte un mur, un pilier ou le cortège : il tombe, le suivant prend
+ * la tête. Tolérance : il tourne de lui-même vers une case libre (d'abord sur
+ * les côtés), et le cortège marque un temps avant le pas suivant.
+ */
+function crash(S) {
+  const H = S.heroes, h = H[0];
+  emit(S, EV.crash, h.x + 0.5, h.y + 0.5, 0, h.cls);
+  H.shift();
+  S.q.length = 0;
+  countClasses(S);
+  if (!H.length) return;
+  const n = H[0], d0 = S.dir;
+  const tries = [{ x: -d0.y, y: d0.x }, { x: d0.y, y: -d0.x }, d0, { x: -d0.x, y: -d0.y }];
+  for (const d of tries) {
+    const x = n.x + d.x, y = n.y + d.y;
+    if (!blocked(S, x, y) && !onBody(S, x, y) && !(H[1] && H[1].x === x && H[1].y === y)) { S.dir = d; break; }
+  }
+  S.acc = -S.step * STEP.crashGrace;
+}

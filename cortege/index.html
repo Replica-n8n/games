@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Ce que la page a le droit de charger et de contacter : ses propres fichiers,
+     aucun script venu d'ailleurs. Rien ne part vers un autre serveur. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Cortège</title>
+<meta name="description" content="Mène une file de héros en pixel art à travers des vagues de monstres. Un snake qui se bat tout seul : recrute, combine les classes, choisis une amélioration entre les vagues.">
+<meta name="theme-color" content="#151026">
+<link rel="preload" href="fonts/pixelify-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <span class="t">Cortège</span>
+    <span class="stat">Vague <b id="hw">0</b></span>
+    <span class="stat">Score <b id="hs">0</b></span>
+    <button class="ib" id="snd" aria-pressed="true">Son</button>
+    <button class="ib" id="pz" aria-label="Pause">II</button>
+  </div>
+  <div class="arena" id="arena">
+    <canvas id="cv" aria-label="L'arène"></canvas>
+
+    <div class="ov show" id="menu"><div class="card">
+      <h1>Cortège</h1>
+      <p>Mène ta file de héros à travers les vagues de monstres. Passe sur les bannières dorées pour recruter, évite les murs et ta propre queue.</p>
+      <button class="btn" id="bPlay">Jouer</button>
+      <button class="btn alt" id="bDaily">Défi du jour</button>
+      <div class="rec" id="recs"></div>
+      <div class="help">Balaye l'écran ou utilise les flèches, ZQSD ou WASD. Espace : pause.<br>2 héros de la même classe : +30 % de dégâts. 3 : pouvoir spécial.</div>
+      <div class="tag">Univers et personnages originaux</div>
+    </div></div>
+
+    <div class="ov" id="up" role="dialog" aria-labelledby="upT"><div class="card">
+      <h2 id="upT">Vague terminée</h2>
+      <p>Choisis une amélioration</p>
+      <div class="upl" id="upL"></div>
+    </div></div>
+
+    <div class="ov" id="pause" role="dialog" aria-label="Pause"><div class="card">
+      <h2>Pause</h2>
+      <button class="btn" id="bResume">Reprendre</button>
+      <button class="btn alt" id="bQuit">Menu</button>
+    </div></div>
+
+    <div class="ov" id="go" role="dialog" aria-labelledby="goT"><div class="card">
+      <h2 id="goT">Le cortège est tombé</h2>
+      <div class="big" id="goS">0</div>
+      <p id="goD"></p>
+      <div class="rec" id="goR"></div>
+      <button class="btn" id="bAgain">Rejouer</button>
+      <button class="btn alt" id="bCopy" hidden>Copier mon résultat</button>
+      <button class="btn alt" id="bMenu">Menu</button>
+    </div></div>
+  </div>
+  <div class="syn" id="syn"></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
