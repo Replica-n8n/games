@@ -48,7 +48,7 @@ export function spawn(S, type, boss = false) {
   e.sp = boss ? BOSS.sp : b.sp * (1 + S.wave * WAVES.speedGrowth);
   e.dmg = boss ? BOSS.dmg : b.dmg;
   e.pts = boss ? BOSS.pts : b.pts;
-  e.cd = 0; e.fl = 0; e.sz = boss ? BOSS.size : 1; e.boss = boss; e.ph = S.rng() * 6; e.dead = false;
+  e.cd = 0; e.fl = 0; e.sz = boss ? BOSS.size : 1; e.boss = boss; e.ph = S.rng() * 6; e.dead = false; e.age = 0;
   S.en.push(e);
   return e;
 }

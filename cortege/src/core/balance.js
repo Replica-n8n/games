@@ -55,6 +55,13 @@ export const COMBAT = {
   separation: 0.35,
   batWobbleFreq: 7,
   batWobble: 0.8,
+  /** Acharnement : un monstre vivant depuis plus de rageAfter secondes accélère de
+   * rageGain par seconde, jusqu'à ×rageMax. Sans ça, une chauve-souris qui poursuit
+   * un cortège plus rapide qu'elle tournait en rond hors de portée et la vague ne
+   * finissait jamais (graine 1002 de la simulation). */
+  rageAfter: 12,
+  rageGain: 0.08,
+  rageMax: 2.5,
 };
 
 export const ENEMIES = {

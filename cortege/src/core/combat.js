@@ -29,6 +29,7 @@ export function updateEnemies(S, dt) {
     const e = E[i];
     e.fl = Math.max(0, e.fl - dt);
     e.cd -= dt;
+    e.age += dt;
     let best = H[0], bd = 1e9;
     for (let j = 0; j < H.length; j++) {
       const h = H[j], d = (h.vx - e.x) ** 2 + (h.vy - e.y) ** 2;
@@ -42,8 +43,9 @@ export function updateEnemies(S, dt) {
         const w = Math.sin(e.ph) * COMBAT.batWobble, bx = ax, by = ay;
         ax += -by * w; ay += bx * w;
       }
-      e.x += ax * e.sp * dt;
-      e.y += ay * e.sp * dt;
+      const rage = e.age > COMBAT.rageAfter ? Math.min(COMBAT.rageMax, 1 + (e.age - COMBAT.rageAfter) * COMBAT.rageGain) : 1;
+      e.x += ax * e.sp * rage * dt;
+      e.y += ay * e.sp * rage * dt;
     }
     if (d < reach && e.cd <= 0) {
       best.hp -= e.dmg;
