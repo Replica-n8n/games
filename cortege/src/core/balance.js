@@ -17,6 +17,12 @@ export const STEP = {
   crashGrace: 0.8,
 };
 
+/** Tolérance au mur (« coyote ») : devant un mur ou le cortège, sans virage demandé,
+ * le meneur s'arrête holdMs avant de tomber, le temps qu'un virage tardif arrive.
+ * Si l'écran a été touché il y a moins de touchWindow secondes (un balayage que le
+ * téléphone n'a pas reconnu), il tourne tout seul vers le côté le plus dégagé. */
+export const COYOTE = { holdMs: 120, touchWindow: 1 };
+
 /** Les héros. hp : PV, dmg : dégâts, cd : secondes entre deux attaques, rng : portée en cases. */
 export const CLASSES = {
   knight: { hp: 16, dmg: 3, cd: 0.7, rng: 1.6 },
@@ -33,8 +39,12 @@ export const START = ['knight', 'archer'];
 export const SYNERGY = { two: 1.3, three: 1.6 };
 
 export const POWERS = {
-  /** Chevalier ×3 : dégâts renvoyés à chaque coup reçu. */
+  /** Chevalier ×3 : à chaque coup reçu, renvoie thornsReflect fois le coup (au moins
+   * thorns), avec les bonus de dégâts. Avant : 2 fixes, invisibles dès la vague 5. */
   thorns: 2,
+  thornsReflect: 2,
+  /** Archère ×3 : nombre de rebonds de chaque flèche. */
+  bounces: 2,
   /** Archère ×3 : la flèche rebondit vers un 2e ennemi à cette distance, avec ces dégâts. */
   bounceRange: 3,
   bounceDamage: 0.7,
@@ -83,12 +93,19 @@ export const MUD = { slow: 1.5 };
 export const BOSS = { every: 5, type: 'orc', hpBase: 50, hpPerWave: 8, sp: 0.7, dmg: 6, pts: 300, size: 2 };
 
 export const WAVES = {
-  countBase: 4,
-  countPerWave: 2,
+  countBase: 6,
+  countPerWave: 4,
   firstSpawn: 1.4,
-  gapBase: 1.3,
-  gapPerWave: 0.07,
-  gapMin: 0.35,
+  /** Les monstres arrivent par meutes de floor(packBase + packPerWave × vague), au plus
+   * packMax, éparpillées sur packSpread cases, une meute toutes les gap secondes.
+   * Avant : un par un, et un cortège de 12 n'avait jamais rien à faucher. */
+  packBase: 3,
+  packPerWave: 0.4,
+  packMax: 8,
+  packSpread: 2.4,
+  gapBase: 3.2,
+  gapPerWave: 0.1,
+  gapMin: 1.6,
   /** Courbe de difficulté. Jusqu'à la vague `gentleUntil`, les PV montent en ligne
    * droite (×(1 + hpGrowth × vague)) ; ensuite s'ajoute hpLate × (vague - gentleUntil)²,
    * et les coups des monstres frappent de dmgLate en plus par vague. */
@@ -96,6 +113,8 @@ export const WAVES = {
   hpGrowth: 0.12,
   hpLate: 0.1,
   dmgLate: 0.2,
+  /** Dès la vague 1, les coups montent aussi de dmgEarly par vague. */
+  dmgEarly: 0.06,
   /** Vitesse des monstres : ×(1 + speedGrowth × vague). */
   speedGrowth: 0.02,
   orcFromWave: 3,
@@ -108,7 +127,7 @@ export const WAVES = {
 };
 
 /** Bannières de recrutement. */
-export const TOKENS = { firstDelay: 3, delayBase: 6, delayRand: 4, maxOnBoard: 2, maxHeroes: 14, minDistLeader: 3 };
+export const TOKENS = { firstDelay: 3, delayBase: 12, delayRand: 6, maxOnBoard: 2, maxHeroes: 12, minDistLeader: 3 };
 
 /** Améliorations proposées entre les vagues. */
 export const UPGRADES = { damage: 1.2, rate: 1.15, hp: 4, banner: 1.4, slowMs: 14, choices: 3 };

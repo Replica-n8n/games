@@ -20,7 +20,7 @@ export function hpScale(w) {
 }
 
 /** Multiplicateur des coups des monstres à la vague w. */
-export const dmgScale = (w) => 1 + Math.max(0, w - WAVES.gentleUntil) * WAVES.dmgLate;
+export const dmgScale = (w) => 1 + w * WAVES.dmgEarly + Math.max(0, w - WAVES.gentleUntil) * WAVES.dmgLate;
 
 export const isBossWave = (wave) => wave % BOSS.every === 0;
 
@@ -54,9 +54,9 @@ export function pickType(S) {
   return r < WAVES.slimeShare ? 'slime' : 'bat';
 }
 
-/** Fait entrer un monstre par un bord, loin du meneur si possible. */
-export function spawn(S, type, boss = false) {
-  const b = ENEMIES[type], k = hpScale(S.wave), h = S.heroes[0];
+/** Un point d'entrée sur un bord, loin du meneur si possible (8 essais). */
+function edgePoint(S) {
+  const h = S.heroes[0];
   let x = 0, y = 0, tries = 0;
   do {
     const s = Math.floor(S.rng() * 4);
@@ -65,6 +65,17 @@ export function spawn(S, type, boss = false) {
     else if (s === 2) { x = 0.4; y = S.rng() * S.rows; }
     else { x = S.cols - 0.4; y = S.rng() * S.rows; }
   } while (h && Math.hypot(x - h.x - 0.5, y - h.y - 0.5) < WAVES.safeSpawn && ++tries < 8);
+  return { x, y };
+}
+
+/** Fait entrer un monstre par un bord ; `at` le place près d'un point (une meute arrive groupée). */
+export function spawn(S, type, boss = false, at = null) {
+  const b = ENEMIES[type], k = hpScale(S.wave);
+  let { x, y } = at || edgePoint(S);
+  if (at) {
+    x = Math.min(S.cols - 0.3, Math.max(0.3, x + (S.rng() - 0.5) * WAVES.packSpread));
+    y = Math.min(S.rows - 0.3, Math.max(0.3, y + (S.rng() - 0.5) * WAVES.packSpread));
+  }
   const hp = Math.round((boss ? BOSS.hpBase + S.wave * BOSS.hpPerWave : b.hp) * k);
   const e = S.enPool.length ? S.enPool.pop() : {};
   e.id = ++S.nextId;
@@ -78,12 +89,18 @@ export function spawn(S, type, boss = false) {
   return e;
 }
 
+/** Taille d'une meute à la vague w. */
+export const packSize = (w) => Math.min(WAVES.packMax, Math.floor(WAVES.packBase + w * WAVES.packPerWave));
+
+/** Les monstres arrivent par MEUTES, d'un même bord : un cortège fort les fauche d'un coup. */
 export function updateSpawns(S, dt) {
   if (S.toSpawn <= 0) return;
   S.spT -= dt;
   if (S.spT > 0) return;
-  spawn(S, pickType(S));
-  S.toSpawn--;
+  const at = edgePoint(S), n = Math.min(S.toSpawn, packSize(S.wave));
+  for (let i = 0; i < n; i++) spawn(S, pickType(S), false, at);
+  S.toSpawn -= n;
+  emit(S, EV.pack, at.x, at.y, n);
   if (!S.toSpawn && S.boss) { spawn(S, BOSS.type, true); emit(S, EV.bossArrive); }
   S.spT = Math.max(WAVES.gapMin, WAVES.gapBase - S.wave * WAVES.gapPerWave);
 }

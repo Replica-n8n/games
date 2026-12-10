@@ -1,6 +1,6 @@
 // Cortège : branche le cœur, le rendu, les commandes, le son, les écrans.
 import { TICK } from './core/balance.js';
-import { chooseUpgrade, createGame, queueTurn, tick, topClass, EV } from './core/game.js';
+import { chooseUpgrade, createGame, queueTurn, tick, topClass, touched, EV } from './core/game.js';
 import { WORLDS } from './core/worlds.js';
 import { dailySeed, localDate } from './core/rng.js';
 import { initRender, layout, drawFrame } from './render/draw.js';
@@ -158,6 +158,7 @@ attachInput({
   surface: arena,
   canTurn: () => mode === 'play',
   onTurn: (dx, dy) => { if (mode === 'play') queueTurn(S, dx, dy); },
+  onTouch: () => { if (mode === 'play') touched(S); },
   onPause: togglePause,
 });
 addEventListener('pointerdown', unlockAudio, { capture: true });

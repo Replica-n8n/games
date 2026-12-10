@@ -41,11 +41,14 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .ib { background: var(--panel); border: 2px solid var(--stone); border-radius: 8px; min-width: 44px; min-height: 44px; padding: 0 10px; font-size: 14px; }
 .arena { flex: 1; display: grid; place-items: center; touch-action: none; overscroll-behavior: none; position: relative; padding: 6px; }
 #cv { display: block; border-radius: 6px; box-shadow: 0 0 0 3px var(--stone), 0 0 0 6px #0c0918, 0 18px 40px #0008; touch-action: none; }
-.syn { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px 12px 14px; min-height: 58px; }
-.chip { display: flex; align-items: center; gap: 6px; background: var(--panel); border: 2px solid var(--stone); border-radius: 20px; padding: 4px 10px 4px 6px; font-size: 14px; color: var(--dim); white-space: nowrap; }
-.chip canvas { width: 20px; height: 20px; image-rendering: pixelated; }
+.syn { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px 12px 12px; height: 60px; }
+/* Une seule rangée de hauteur fixe : à ×3, le nom du pouvoir allongeait la pastille et
+   l'arène rétrécissait. Le nom de la classe et du pouvoir sont dans l'aria-label. */
+.chip { display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--panel); border: 2px solid var(--stone); border-radius: 20px; padding: 0 8px; font-size: 16px; font-weight: 700; color: var(--dim); white-space: nowrap; overflow: hidden; }
+.chip canvas { width: 24px; height: 24px; image-rendering: pixelated; flex: none; }
 .chip.on { border-color: var(--gold); color: var(--ink); }
-.chip.max { background: #3a2c10; }
+.chip.max { background: #3a2c10; color: var(--gold); }
+.chip.max::after { content: "★"; font-size: 14px; }
 .chip.off { opacity: .45; }
 
 /* Écrans en surimpression. Pas de flou pendant le jeu (coûteux sur téléphone) :

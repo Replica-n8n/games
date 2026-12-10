@@ -3,6 +3,7 @@ import { SPR, SPW } from './sprites.js';
 import { drawFx, view } from './fx.js';
 import { paintFloor } from './floor.js';
 import { FROG } from '../core/balance.js';
+import { CLASS_COLORS } from './pixels.js';
 
 /** @type {HTMLCanvasElement} */
 let cv;
@@ -91,6 +92,15 @@ export function drawFrame(S, lead, now) {
 
   for (let i = H.length - 1; i >= 0; i--) {
     const h = H[i], x = h.px + (h.x - h.px) * tt + 0.5, y = h.py + (h.y - h.py) * tt + 0.5;
+    // La force se voit : à 2 d'une classe, un socle de sa couleur ; à 3, un halo d'or qui bat.
+    const n = S.cnt[h.cls];
+    if (n >= 2) {
+      const p = n >= 3 ? 0.5 + 0.5 * Math.sin(now * 5 + i * 0.7) : 0;
+      ctx.fillStyle = n >= 3 ? '#ffd84a' : CLASS_COLORS[h.cls];
+      ctx.globalAlpha = n >= 3 ? 0.28 + 0.22 * p : 0.3;
+      ctx.beginPath(); ctx.ellipse(x * T, (y + 0.3) * T, T * (0.44 + 0.06 * p), T * (0.2 + 0.03 * p), 0, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
     shadow(x, y, 1);
     const bob = Math.sin(now * 8 + i) * 0.03;
     spr(h.fl > 0 ? SPW[h.cls] : SPR[h.cls], x, y - 0.06 + bob, 0.86);
@@ -123,7 +133,7 @@ export function drawFrame(S, lead, now) {
   for (const s of S.shots) {
     const x = s.x * T, y = s.y * T;
     if (s.k === 'archer') {
-      ctx.strokeStyle = '#efe2bd'; ctx.lineWidth = Math.max(2, T / 12);
+      ctx.strokeStyle = S.cnt.archer >= 3 ? '#ffd84a' : '#efe2bd'; ctx.lineWidth = Math.max(2, T / 12);
       ctx.beginPath(); ctx.moveTo(x - Math.cos(s.a) * T * 0.35, y - Math.sin(s.a) * T * 0.35); ctx.lineTo(x, y); ctx.stroke();
     } else if (s.k === 'mage') {
       ctx.fillStyle = '#8a4fd855'; ctx.beginPath(); ctx.arc(x, y, T * 0.26, 0, 7); ctx.fill();

@@ -3,13 +3,13 @@
 import { CLASS_KEYS, GRID, START, TOKENS, WAVES } from './balance.js';
 import { mulberry32 } from './rng.js';
 import { createEvents, emit, EV } from './events.js';
-import { makeHero, moveStep, queueTurn } from './grid.js';
+import { makeHero, moveStep, queueTurn, touched } from './grid.js';
 import { countClasses } from './synergies.js';
 import { startWave, updateSpawns, updateTokens } from './waves.js';
 import { heroesAttack, reap, updateEnemies, updateOrbs, updateShots } from './combat.js';
 import { applyUpgrade, drawChoices } from './upgrades.js';
 
-export { queueTurn };
+export { queueTurn, touched };
 export { EV } from './events.js';
 
 /**
@@ -19,7 +19,7 @@ export function createGame({ seed, daily = false, slow = false }) {
   const S = {
     seed, daily, rng: mulberry32(seed),
     cols: GRID.cols, rows: GRID.rows, walls: null, mud: null, world: 0, loop: 0, slowOption: slow,
-    heroes: [], dir: { x: 0, y: -1 }, q: [], step: 200, acc: 0,
+    heroes: [], dir: { x: 0, y: -1 }, q: [], step: 200, acc: 0, hold: false, touchAt: -99,
     en: [], enPool: [], shots: [], shotPool: [], orbs: [], orbPool: [], tok: [], nextId: 0,
     wave: 0, toSpawn: 0, boss: false, spT: 1, tokT: TOKENS.firstDelay,
     score: 0, kills: 0, recruited: 0, ticks: 0, time: 0,
@@ -29,6 +29,8 @@ export function createGame({ seed, daily = false, slow = false }) {
     cnt: Object.fromEntries(CLASS_KEYS.map((k) => [k, 0])),
     /** Plus grand nombre de héros d'une même classe atteint, par classe (stats de fin). */
     peak: Object.fromEntries(CLASS_KEYS.map((k) => [k, 0])),
+    /** Pouvoirs éveillés (pour annoncer chaque éveil une fois). */
+    pow: Object.fromEntries(CLASS_KEYS.map((k) => [k, false])),
     ev: createEvents(),
   };
   const cx = S.cols >> 1, cy = S.rows - 5;
@@ -57,7 +59,13 @@ export function tick(S, dt) {
     h.fl = Math.max(0, h.fl - dt);
   }
   countClasses(S);
-  for (const k of CLASS_KEYS) if (S.cnt[k] > S.peak[k]) S.peak[k] = S.cnt[k];
+  for (const k of CLASS_KEYS) {
+    if (S.cnt[k] > S.peak[k]) S.peak[k] = S.cnt[k];
+    // Un pouvoir qui s'éveille (3 héros de la classe) s'annonce à chaque fois.
+    const on = S.cnt[k] >= 3;
+    if (on && !S.pow[k]) emit(S, EV.power, H[0].vx, H[0].vy, 0, k);
+    S.pow[k] = on;
+  }
 
   updateSpawns(S, dt);
   updateTokens(S, dt);

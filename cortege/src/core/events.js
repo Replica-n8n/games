@@ -20,6 +20,11 @@ export const EV = {
   world: 15, // n (numéro du monde), cls (son id)
   orb: 16, // x, y : un feu follet tire
   leap: 17, // x, y : une grenouille bondit
+  power: 20, // cls : une classe atteint 3 héros, son pouvoir s'éveille
+  thorns: 21, // x, y : les épines renvoient un coup
+  bless: 22, // x, y : la bénédiction soigne tout le cortège
+  pack: 19, // x, y, n : une meute entre par un bord
+  assist: 18, // x, y : le meneur a tourné seul devant un mur (écran touché juste avant)
 };
 
 const SIZE = 1024;

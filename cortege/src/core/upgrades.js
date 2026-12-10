@@ -1,5 +1,5 @@
 // Améliorations proposées entre deux vagues. Les textes vivent dans src/ui/texts.js.
-import { CLASS_KEYS, UPGRADES } from './balance.js';
+import { CLASS_KEYS, TOKENS, UPGRADES } from './balance.js';
 import { addTail } from './grid.js';
 
 /** L'ordre compte : le tirage à graine en dépend. */
@@ -16,11 +16,12 @@ const APPLY = {
   slow: (S) => { S.mods.slow += UPGRADES.slowMs; },
 };
 
-/** Tire `UPGRADES.choices` améliorations différentes. */
+/** Tire `UPGRADES.choices` améliorations différentes (pas de recrue si le cortège est complet). */
 export function drawChoices(S) {
-  const pick = [];
+  const pick = [], full = S.heroes.length >= TOKENS.maxHeroes;
   while (pick.length < UPGRADES.choices) {
     const p = UPGRADE_IDS[Math.floor(S.rng() * UPGRADE_IDS.length)];
+    if (full && p.startsWith('recruit:')) continue;
     if (!pick.includes(p)) pick.push(p);
   }
   return pick;

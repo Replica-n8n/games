@@ -1,5 +1,5 @@
 // Les écrans posés sur l'arène (menu, pause, amélioration, fin) et les pastilles.
-import { CLASS_KEYS } from '../core/balance.js';
+import { CLASS_KEYS, UPGRADES } from '../core/balance.js';
 import { synergyLevel } from '../core/synergies.js';
 import { spriteCanvas } from '../render/sprites.js';
 import { CLASS_TEXT, upgradeText } from './texts.js';
@@ -38,9 +38,12 @@ export function synergies(S) {
     const n = S.cnt[k], lv = synergyLevel(n), t = CLASS_TEXT[k];
     const d = document.createElement('div');
     d.className = 'chip' + (lv >= 3 ? ' on max' : lv >= 2 ? ' on' : n ? '' : ' off');
-    d.title = t.power + ' : ' + t.desc;
+    const label = t.name + ' ×' + n + (lv >= 3 ? ', pouvoir ' + t.power + ' : ' + t.desc : '');
+    d.title = label;
+    d.setAttribute('role', 'img');
+    d.setAttribute('aria-label', label);
     const s = document.createElement('span');
-    s.textContent = t.name + ' ×' + n + (lv >= 3 ? ' · ' + t.power : '');
+    s.textContent = '×' + n;
     d.append(spriteCanvas(k), s);
     box.appendChild(d);
   }
@@ -53,7 +56,7 @@ export function showUpgrades(S, onPick) {
   const box = $('upL');
   box.textContent = '';
   S.choices.forEach((id, i) => {
-    const p = upgradeText(id);
+    const p = upgradeText(id, S, UPGRADES);
     const b = document.createElement('button');
     b.className = 'upc';
     const ic = document.createElement('i');

@@ -2,15 +2,16 @@
 // d'équilibrage (cortege-simulation.mjs) et aux bancs du navigateur.
 // À chaque nouvelle case du meneur, il choisit parmi les trois directions
 // possibles celle qui garde le plus de place libre devant lui, attiré par la
-// bannière la plus proche. Il ne regarde pas les monstres : c'est un joueur
-// moyen, pas un expert.
+// bannière la plus proche. Par défaut il ne regarde pas les monstres : c'est un
+// joueur moyen qui tourne en rond sans esquiver. Avec `dodge`, il fuit les cases
+// proches des monstres (un joueur qui esquive).
 import { blocked } from '../cortege/src/core/grid.js';
 import { queueTurn } from '../cortege/src/core/game.js';
 import { UPGRADE_IDS } from '../cortege/src/core/upgrades.js';
 
 const DIRS = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
 
-export function createBot({ reach = 40, greed = 2 } = {}) {
+export function createBot({ reach = 40, greed = 2, dodge = 0 } = {}) {
   let lastX = -1, lastY = -1, lastLen = -1, grid = null, seen = null, stack = null;
 
   function space(S, sx, sy) {
@@ -40,7 +41,7 @@ export function createBot({ reach = 40, greed = 2 } = {}) {
     play(S) {
       if (S.phase !== 'play' || S.q.length) return;
       const h = S.heroes[0];
-      if (!h || (h.x === lastX && h.y === lastY && S.heroes.length === lastLen)) return;
+      if (!h || (!dodge && h.x === lastX && h.y === lastY && S.heroes.length === lastLen)) return;
       lastX = h.x; lastY = h.y; lastLen = S.heroes.length;
       let best = null, bs = -1e9;
       for (const d of DIRS) {
@@ -55,6 +56,12 @@ export function createBot({ reach = 40, greed = 2 } = {}) {
         for (const t of S.tok) md = Math.min(md, Math.abs(t.x - nx) + Math.abs(t.y - ny));
         if (md < 99) sc -= md * greed;
         if (d.x === S.dir.x && d.y === S.dir.y) sc += 1;
+        if (dodge) {
+          for (const e of S.en) {
+            const dd = Math.hypot(e.x - nx - 0.5, e.y - ny - 0.5) - (e.sz - 1) * 0.5;
+            if (dd < 3) sc -= (3 - dd) * dodge * (e.boss ? 2 : 1);
+          }
+        }
         if (sc > bs) { bs = sc; best = d; }
       }
       if (best && (best.x !== S.dir.x || best.y !== S.dir.y)) queueTurn(S, best.x, best.y);

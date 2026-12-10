@@ -8,7 +8,7 @@ import { WORLDS } from '../core/worlds.js';
 const MAX = 600;
 const K_TXT = 1, K_P = 2, K_RING = 3, K_SLASH = 4;
 const pool = [];
-for (let i = 0; i < MAX; i++) pool.push({ k: 0, x: 0, y: 0, vx: 0, vy: 0, col: '', txt: '', t: 0, life: 0, size: 1, r: 0 });
+for (let i = 0; i < MAX; i++) pool.push({ k: 0, x: 0, y: 0, vx: 0, vy: 0, col: '', txt: '', t: 0, life: 0, size: 1, r: 0, combo: false });
 let n = 0;
 
 /** Tremblement de l'écran, en secondes restantes. */
@@ -20,6 +20,10 @@ for (let i = 0; i < 1000; i++) { NUM.push(String(i)); MINUS.push('-' + i); PLUS.
 const num = (a, i) => a[Math.min(999, Math.max(0, i))];
 const JOIN = {}, FALL = {};
 for (const k in CLASS_TEXT) { JOIN[k] = CLASS_TEXT[k].name + ' rejoint !'; FALL[k] = CLASS_TEXT[k].name + ' tombe'; }
+const POWER = {};
+for (const k in CLASS_TEXT) POWER[k] = CLASS_TEXT[k].power + ' !';
+const COMBO = [];
+for (let i = 0; i < 100; i++) COMBO.push('×' + i + ' !');
 const WAVE = [], WAVE_BOSS = [];
 for (let i = 0; i < 200; i++) { WAVE.push('Vague ' + i); WAVE_BOSS.push('Vague ' + i + ' · boss'); }
 
@@ -29,7 +33,7 @@ const worldText = (w, loop) => WORLDS[w].name + (loop ? ' · ' + (loop + 1) + 'e
 function add(k, x, y, col, life) {
   if (n >= MAX) return null;
   const f = pool[n++];
-  f.k = k; f.x = x; f.y = y; f.col = col; f.t = 0; f.life = life; f.size = 1; f.vx = 0; f.vy = 0;
+  f.k = k; f.x = x; f.y = y; f.col = col; f.t = 0; f.life = life; f.size = 1; f.vx = 0; f.vy = 0; f.combo = false;
   return f;
 }
 function text(x, y, txt, col, life = 0.8, size = 1) { const f = add(K_TXT, x, y, col, life); if (f) { f.txt = txt; f.size = size; } }
@@ -42,7 +46,21 @@ function burst(x, y, col) {
   }
 }
 
-export function clearFx() { n = 0; view.shake = 0; }
+// Fauchage : des monstres tués coup sur coup font monter un compteur (« ×6 ! »).
+let clock = 0, lastKill = -9, combo = 0, comboFx = null;
+function killCombo(x, y) {
+  combo = clock - lastKill < 0.6 ? combo + 1 : 1;
+  lastKill = clock;
+  if (combo < 3) return;
+  if (comboFx && comboFx.k === K_TXT && comboFx.t < comboFx.life && comboFx.combo) {
+    comboFx.txt = COMBO[Math.min(99, combo)]; comboFx.t = 0; comboFx.size = Math.min(2, 1 + combo * 0.06);
+  } else {
+    const f = add(K_TXT, x, y - 0.5, '#ffd84a', 0.9);
+    if (f) { f.txt = COMBO[combo]; f.size = 1.1; f.combo = true; comboFx = f; }
+  }
+}
+
+export function clearFx() { n = 0; view.shake = 0; combo = 0; comboFx = null; }
 
 /** Traduit un événement de la partie en effets. */
 export function fxEvent(e, S) {
@@ -50,18 +68,30 @@ export function fxEvent(e, S) {
     case EV.recruit: text(e.x, e.y, JOIN[e.cls], '#f5c542', 1); break;
     case EV.crash: text(e.x, e.y, 'Aïe !', '#e8574a', 1); burst(e.x, e.y, CLASS_COLORS[e.cls]); shake(0.25); break;
     case EV.heroHit: text(e.x, e.y, num(MINUS, e.n), '#e8574a', 0.6, 0.8); shake(0.08); break;
-    case EV.dmg: text(e.x, e.y, num(NUM, e.n), '#ffffff', 0.5, 0.8); break;
+    // Plus le coup est fort, plus le chiffre est gros (et doré au-delà de 10).
+    case EV.dmg: text(e.x, e.y, num(NUM, e.n), e.n >= 10 ? '#ffd84a' : '#ffffff', 0.5, Math.min(1.5, 0.75 + e.n * 0.03)); break;
     case EV.heal: text(e.x, e.y, num(PLUS, e.n), '#7dff9a', 0.7, 0.8); break;
-    case EV.slash: add(K_SLASH, e.x, e.y, '#fff', 0.18); break;
+    case EV.slash: add(K_SLASH, e.x, e.y, S.cnt.knight >= 3 ? '#ffd84a' : '#fff', 0.18); break;
     case EV.ring: { const f = add(K_RING, e.x, e.y, '#b583ff', 0.3); if (f) f.r = e.n; break; }
     case EV.kill:
       burst(e.x, e.y, e.boss ? ENEMY_COLORS.boss : ENEMY_COLORS[e.cls]);
+      killCombo(e.x, e.y);
       if (e.boss) text(e.x, e.y, 'Chef vaincu !', '#f5c542', 1.4, 1.2);
       break;
     case EV.heroDie: burst(e.x, e.y + 0.4, CLASS_COLORS[e.cls]); text(e.x, e.y, FALL[e.cls], '#e8574a', 1.1, 0.8); shake(0.15); break;
     case EV.wave: text(S.cols / 2, S.rows / 2 - 2, (e.boss ? WAVE_BOSS : WAVE)[Math.min(199, e.n)], '#f5c542', 1.8, 1.5); break;
     case EV.world: if (S.wave > 1 || S.loop) text(S.cols / 2, S.rows / 2 - 4, worldText(e.n, S.loop), '#9ef0ff', 2.2, 1.6); break;
     case EV.leap: burst(e.x, e.y + 0.3, '#5a4a32'); break;
+    case EV.power:
+      text(S.cols / 2, S.rows / 2 - 1, POWER[e.cls], '#ffd84a', 1.8, 1.7);
+      burst(e.x, e.y, CLASS_COLORS[e.cls]); burst(e.x, e.y, '#ffd84a');
+      { const f = add(K_RING, e.x, e.y, '#ffd84a', 0.6); if (f) f.r = 3; }
+      shake(0.12);
+      break;
+    case EV.thorns: add(K_SLASH, e.x, e.y, '#ff6b5a', 0.2); break;
+    case EV.bless: { const f = add(K_RING, e.x, e.y, '#7dff9a', 0.5); if (f) f.r = 2.5; break; }
+    case EV.pack: { const f = add(K_RING, e.x, e.y, '#e8574a', 0.5); if (f) f.r = 1.4; break; }
+    case EV.assist: text(e.x, e.y - 0.4, 'Ouf !', '#f5c542', 1); break;
     case EV.bossArrive: text(S.cols / 2, S.rows / 2, 'Un chef orc arrive !', '#e8574a', 1.6, 1.2); break;
   }
 }
@@ -69,6 +99,7 @@ export function fxEvent(e, S) {
 function shake(v) { if (!view.reduced) view.shake = Math.max(view.shake, v); }
 
 export function tickFx(dt) {
+  clock += dt;
   let w = 0;
   for (let i = 0; i < n; i++) {
     const f = pool[i];
@@ -101,7 +132,7 @@ export function drawFx(ctx, T) {
       ctx.strokeStyle = f.col; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(f.x * T, f.y * T, f.r * T * (0.3 + 0.7 * k), 0, 7); ctx.stroke();
     } else if (f.k === K_SLASH) {
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, T / 10);
+      ctx.strokeStyle = f.col; ctx.lineWidth = Math.max(2, T / 10);
       ctx.beginPath(); ctx.arc(f.x * T, f.y * T, T * 0.4, -1 + k * 2, 0.4 + k * 2); ctx.stroke();
     } else {
       ctx.font = font(Math.round(T * 0.5 * f.size));

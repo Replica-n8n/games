@@ -23,6 +23,9 @@ export function hurt(S, e, d) {
   emit(S, EV.dmg, e.x, e.y - 0.4, Math.max(1, Math.round(d)));
 }
 
+/** Ce que les épines (chevalier ×3) renvoient à un monstre qui frappe. */
+export const thornsDamage = (S, e) => Math.max(POWERS.thorns, e.dmg * POWERS.thornsReflect) * S.mods.dmg;
+
 /** Les monstres foncent sur le héros le plus proche et frappent au contact. */
 export function updateEnemies(S, dt) {
   const H = S.heroes, E = S.en;
@@ -74,7 +77,7 @@ export function updateEnemies(S, dt) {
       best.fl = 0.15;
       e.cd = COMBAT.enemyHitCooldown;
       emit(S, EV.heroHit, best.vx, best.vy - 0.5, e.dmg, best.cls);
-      if (best.cls === 'knight' && S.cnt.knight >= 3) hurt(S, e, POWERS.thorns);
+      if (best.cls === 'knight' && S.cnt.knight >= 3) { hurt(S, e, thornsDamage(S, e)); emit(S, EV.thorns, e.x, e.y); }
     }
   }
   // Les monstres se poussent entre eux, puis restent dans l'arène.
@@ -137,6 +140,7 @@ export function heroesAttack(S, dt) {
         const amt = COMBAT.healBase * m;
         if (cnt.cleric >= 3) {
           for (let j = 0; j < H.length; j++) { const o = H[j]; if (o.hp < o.max) heal(S, o, amt); }
+          emit(S, EV.bless, h.vx, h.vy);
         } else heal(S, low, amt);
         h.cd = c.cd;
         continue;
@@ -150,7 +154,7 @@ export function heroesAttack(S, dt) {
       emit(S, EV.slash, tg.x, tg.y);
       emit(S, EV.hitSound);
     } else {
-      fire(S, h.cls, h.vx, h.vy, tg, dm, h.cls === 'archer' && cnt.archer >= 3 ? 1 : 0, cnt.mage >= 3 ? POWERS.mageRadiusBig : COMBAT.mageRadius);
+      fire(S, h.cls, h.vx, h.vy, tg, dm, h.cls === 'archer' && cnt.archer >= 3 ? POWERS.bounces : 0, cnt.mage >= 3 ? POWERS.mageRadiusBig : COMBAT.mageRadius);
     }
   }
 }
@@ -181,7 +185,7 @@ export function updateShots(S, dt) {
         emit(S, EV.hitSound);
         if (s.pierce) {
           const o = nearest(S, s.tx, s.ty, POWERS.bounceRange, s.tg);
-          if (o) fire(S, s.k, s.tx, s.ty, o, s.dm * POWERS.bounceDamage, 0, s.r);
+          if (o) fire(S, s.k, s.tx, s.ty, o, s.dm * POWERS.bounceDamage, s.pierce - 1, s.r);
         }
       }
     } else {

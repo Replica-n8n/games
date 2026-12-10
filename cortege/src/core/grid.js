@@ -1,5 +1,5 @@
 // La grille : file de virages, déplacement du cortège, collisions et recrues.
-import { CLASSES, MUD, STEP } from './balance.js';
+import { CLASSES, COYOTE, MUD, STEP } from './balance.js';
 import { entryPath } from './worlds.js';
 import { emit, EV } from './events.js';
 import { countClasses } from './synergies.js';
@@ -54,6 +54,39 @@ export function placeCortege(S) {
   }
   S.dir = { x: 0, y: -1 };
   S.q.length = 0;
+  S.hold = false;
+}
+
+/** Le joueur vient de toucher l'écran (même sans balayage reconnu). */
+export function touched(S) { S.touchAt = S.time; }
+
+const free = (S, x, y) => !blocked(S, x, y) && !onBody(S, x, y);
+
+/** Cases libres atteignables depuis (sx, sy), au plus `max` (remplissage). */
+export function freeSpace(S, sx, sy, max = 40) {
+  if (!free(S, sx, sy)) return 0;
+  const seen = new Set([sy * S.cols + sx]), stack = [[sx, sy]];
+  let n = 0;
+  while (stack.length && n < max) {
+    const [x, y] = stack.pop();
+    n++;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ax = x + dx, ay = y + dy, k = ay * S.cols + ax;
+      if (!seen.has(k) && free(S, ax, ay)) { seen.add(k); stack.push([ax, ay]); }
+    }
+  }
+  return n;
+}
+
+/** Le côté libre le plus dégagé pour le meneur, ou null. */
+function bestSide(S) {
+  const h = S.heroes[0], d = S.dir;
+  let best = null, bn = 0;
+  for (const s of [{ x: -d.y, y: d.x }, { x: d.y, y: -d.x }]) {
+    const n = freeSpace(S, h.x + s.x, h.y + s.y);
+    if (n > bn) { bn = n; best = s; }
+  }
+  return best;
 }
 
 /** Un pas de grille. */
@@ -61,8 +94,24 @@ export function moveStep(S) {
   const H = S.heroes;
   if (!H.length) return;
   if (S.q.length) S.dir = S.q.shift();
-  const h = H[0], nx = h.x + S.dir.x, ny = h.y + S.dir.y;
-  if (blocked(S, nx, ny) || onBody(S, nx, ny)) { crash(S); return; }
+  const h = H[0];
+  let nx = h.x + S.dir.x, ny = h.y + S.dir.y;
+  if (!free(S, nx, ny)) {
+    if (!S.hold) {
+      // Tolérance : le cortège s'arrête un instant au bord, le temps d'un virage tardif.
+      S.hold = true;
+      for (const c of H) { c.px = c.x; c.py = c.y; }
+      S.acc = Math.max(S.acc, S.step - COYOTE.holdMs);
+      return;
+    }
+    const side = S.time - S.touchAt <= COYOTE.touchWindow ? bestSide(S) : null;
+    S.hold = false;
+    if (!side) { crash(S); return; }
+    S.dir = side;
+    nx = h.x + side.x; ny = h.y + side.y;
+    emit(S, EV.assist, h.x + 0.5, h.y + 0.5);
+  }
+  S.hold = false;
   for (let i = H.length - 1; i >= 0; i--) {
     const c = H[i];
     c.px = c.x; c.py = c.y;

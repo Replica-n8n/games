@@ -3,13 +3,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, tick, chooseUpgrade, queueTurn, topClass } from '../cortege/src/core/game.js';
-import { moveStep, addTail, makeHero } from '../cortege/src/core/grid.js';
+import { moveStep, addTail, makeHero, touched } from '../cortege/src/core/grid.js';
 import { countClasses, synergyMultiplier } from '../cortege/src/core/synergies.js';
-import { heroesAttack, updateEnemies } from '../cortege/src/core/combat.js';
+import { heroesAttack, updateEnemies, thornsDamage } from '../cortege/src/core/combat.js';
 import { spawn, pickType, waveCount, isBossWave, stepMs, startWave } from '../cortege/src/core/waves.js';
 import { drawChoices, UPGRADE_IDS } from '../cortege/src/core/upgrades.js';
 import { mulberry32, dailySeed, localDate } from '../cortege/src/core/rng.js';
-import { BOSS, CLASSES, SYNERGY, STEP, POWERS, TICK } from '../cortege/src/core/balance.js';
+import { BOSS, CLASSES, COYOTE, SYNERGY, STEP, POWERS, TICK, WAVES } from '../cortege/src/core/balance.js';
 import { WORLDS, worldOf, loopOf, entryPath } from '../cortege/src/core/worlds.js';
 import { updateOrbs } from '../cortege/src/core/combat.js';
 import { FROG, WISP } from '../cortege/src/core/balance.js';
@@ -86,7 +86,7 @@ test('déplacement : le pas de grille suit le temps de jeu, à 60 Hz', () => {
 // ---------- Collisions et tolérance ----------
 test('mur : le meneur tombe, le suivant prend la tête et tourne vers une case libre', () => {
   const S = calme([[6, 0], [6, 1], [6, 2]], ['knight', 'archer', 'mage']);
-  moveStep(S);
+  moveStep(S); moveStep(S); // le 1er pas est la tolérance au mur
   assert.equal(S.heroes.length, 2);
   assert.equal(S.heroes[0].cls, 'archer');
   assert.equal(events(S, EV.crash).length, 1);
@@ -99,7 +99,7 @@ test('mur : le meneur tombe, le suivant prend la tête et tourne vers une case l
 
 test('mur : contre un coin, il tourne du seul côté libre', () => {
   const S = calme([[0, 0], [0, 1], [0, 2]]);
-  moveStep(S);
+  moveStep(S); moveStep(S);
   assert.deepEqual(S.dir, { x: 1, y: 0 });
 });
 
@@ -107,7 +107,7 @@ test('corps : entrer dans son propre cortège fait tomber le meneur', () => {
   // Un U : la tête en (5,5) allant vers la gauche, le corps en (4,5) ? Non : on boucle.
   const S = calme([[5, 5], [5, 6], [4, 6], [4, 5], [4, 4]]);
   S.dir = { x: -1, y: 0 };
-  moveStep(S);
+  moveStep(S); moveStep(S);
   assert.equal(S.heroes.length, 4, 'la case (4,5) est occupée par le 4e héros');
 });
 
@@ -122,9 +122,72 @@ test('corps : la case de la queue est libre (elle avance en même temps)', () =>
 test('le dernier héros qui tombe termine la partie', () => {
   const S = calme([[6, 0]]);
   S.acc = S.step;
-  tick(S, TICK);
+  for (let i = 0; i < 20 && S.phase !== 'over'; i++) tick(S, TICK);
   assert.equal(S.phase, 'over');
   assert.equal(events(S, EV.over).length, 1);
+});
+
+test('pouvoir : son éveil s\'annonce quand une classe atteint 3 héros, une fois', () => {
+  const S = calme([[6, 10], [6, 11], [6, 12]], ['knight', 'knight', 'archer']);
+  tick(S, TICK);
+  assert.equal(events(S, EV.power).length, 0);
+  addTail(S, 'knight');
+  tick(S, TICK);
+  assert.equal(events(S, EV.power).length, 1);
+  assert.equal(events(S, EV.power)[0].cls, 'knight');
+  tick(S, TICK);
+  assert.equal(events(S, EV.power).length, 1, 'pas deux fois');
+});
+
+test('vagues : les monstres arrivent par meutes, d\'un même bord', async () => {
+  const { packSize, updateSpawns } = await import('../cortege/src/core/waves.js');
+  assert.ok(packSize(10) > packSize(1));
+  const S = createGame({ seed: 7 });
+  S.en.length = 0; S.spT = 0;
+  updateSpawns(S, TICK);
+  assert.equal(S.en.length, packSize(1));
+  const xs = S.en.map((e) => e.x), ys = S.en.map((e) => e.y);
+  assert.ok(Math.max(...xs) - Math.min(...xs) <= 2.5 && Math.max(...ys) - Math.min(...ys) <= 2.5, 'groupés');
+});
+
+// ---------- Tolérance au mur (« coyote ») ----------
+test('coyote : devant un mur, le cortège s\'arrête un instant au lieu de tomber', () => {
+  const S = calme([[6, 0], [6, 1], [6, 2]]);
+  moveStep(S);
+  assert.equal(S.heroes.length, 3, 'personne ne tombe au premier pas');
+  assert.ok(S.hold);
+  assert.deepEqual(S.heroes.map((h) => [h.x, h.y, h.px, h.py]), [[6, 0, 6, 0], [6, 1, 6, 1], [6, 2, 6, 2]], 'immobile, sans reculer à l\'écran');
+  assert.equal(S.step - S.acc, COYOTE.holdMs, 'le pas suivant arrive après holdMs');
+});
+
+test('coyote : un virage tardif pendant l\'arrêt sauve le meneur', () => {
+  const S = calme([[6, 0], [6, 1], [6, 2]]);
+  moveStep(S);
+  queueTurn(S, 1, 0);
+  moveStep(S);
+  assert.equal(S.heroes.length, 3);
+  assert.deepEqual([S.heroes[0].x, S.heroes[0].y], [7, 0]);
+  assert.equal(S.hold, false);
+});
+
+test('coyote : écran touché juste avant, le cortège tourne seul vers le côté dégagé', () => {
+  // Contre le mur de droite, en haut : à gauche il y a toute la grille, en haut rien.
+  const S = calme([[12, 1], [11, 1], [10, 1]]);
+  S.dir = { x: 1, y: 0 };
+  S.time = 5; touched(S); S.time = 5.4;
+  moveStep(S); moveStep(S);
+  assert.equal(S.heroes.length, 3, 'personne ne tombe');
+  assert.deepEqual([S.heroes[0].x, S.heroes[0].y], [12, 2], 'il tourne vers le bas, pas vers le coin');
+  assert.equal(events(S, EV.assist).length, 1);
+});
+
+test('coyote : sans toucher récent, le mur fait tomber le meneur comme avant', () => {
+  const S = calme([[12, 1], [11, 1], [10, 1]]);
+  S.dir = { x: 1, y: 0 };
+  S.time = 5; touched(S); S.time = 5 + COYOTE.touchWindow + 0.1;
+  moveStep(S); moveStep(S);
+  assert.equal(S.heroes.length, 2);
+  assert.equal(events(S, EV.assist).length, 0);
 });
 
 // ---------- Recrutement ----------
@@ -179,7 +242,8 @@ test('pouvoir des chevaliers (3) : les épines renvoient les coups', () => {
     const e = spawn(S, 'slime');
     e.x = S.heroes[0].vx; e.y = S.heroes[0].vy + 0.3; e.hp = e.max = 100; e.cd = 0;
     updateEnemies(S, TICK);
-    assert.equal(100 - e.hp, n >= 3 ? POWERS.thorns : 0);
+    assert.equal(100 - e.hp, n >= 3 ? thornsDamage(S, e) : 0);
+    if (n >= 3) assert.ok(thornsDamage(S, e) >= e.dmg * 2, 'au moins le double du coup reçu');
   }
 });
 
@@ -217,7 +281,7 @@ test('acharnement : un monstre qui traîne accélère, sinon une vague pouvait n
 
 // ---------- Vagues ----------
 test('vagues : nombre de monstres, chef toutes les 5 vagues, pas qui accélère', () => {
-  assert.equal(waveCount(1), 6);
+  assert.equal(waveCount(1), WAVES.countBase + WAVES.countPerWave);
   assert.ok(waveCount(10) > waveCount(1));
   assert.deepEqual([1, 4, 5, 9, 10].map(isBossWave), [false, false, true, false, true]);
   const S = createGame({ seed: 1 });
@@ -450,8 +514,7 @@ test('vitesse réduite : le pas de grille est plus long', () => {
 
 test('courbe : douce jusqu’à la vague 10, puis elle monte plus vite', async () => {
   const { hpScale, dmgScale } = await import('../cortege/src/core/waves.js');
-  assert.equal(dmgScale(10), 1);
-  assert.ok(dmgScale(11) > 1);
+  assert.ok(dmgScale(11) - dmgScale(10) > dmgScale(10) - dmgScale(9), 'les coups montent plus vite après la vague 10');
   const pente = (w) => hpScale(w + 1) - hpScale(w);
   assert.ok(Math.abs(pente(3) - pente(8)) < 1e-9, 'linéaire au début');
   assert.ok(pente(15) > pente(11) && pente(11) > pente(8), 'puis de plus en plus raide');
