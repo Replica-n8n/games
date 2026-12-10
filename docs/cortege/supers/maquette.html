@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cortège : maquette des super pouvoirs</title>
+<!-- Maquette jouable (2026-12-10) : gemmes à ramasser, jauge commune, tuiles qui s'allument,
+     un pouvoir par classe et par palier. Vrais sprites, vrai sol, vraies tuiles du jeu.
+     Servie par tools/cortege-serveur.mjs : http://127.0.0.1:5180/docs/cortege/supers/maquette.html -->
+<link rel="stylesheet" href="/cortege/style.css">
+<style>
+  html, body { height: auto; }
+  body { overflow: auto; display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; padding: 18px; background: #f4f1ea; color: #1d1b18; font: 15px/1.45 system-ui, sans-serif; }
+  .tel { width: 392px; flex: none; background: var(--nuit); padding: 10px 11px 12px; border-radius: 26px; position: relative; font-family: "Tiny5", monospace; color: var(--ink); box-shadow: 0 6px 24px #0004; }
+  #jeu { width: 370px; display: block; border-radius: 12px; touch-action: none; }
+  .jauge { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 8px; background: var(--bloc); box-shadow: var(--biseau); }
+  .jauge canvas { width: 21px; height: 18px; image-rendering: pixelated; flex: none; }
+  .jauge .seg { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+  .jauge i { height: 12px; background: #001a11; box-shadow: inset 0 0 0 1px #0b3a2a; }
+  .jauge i.plein { background: linear-gradient(180deg, #d8fbff 0 30%, #6fd6f0 30% 75%, #2e86b8 75%); box-shadow: none; }
+  .jauge i.pop { animation: pop .35s cubic-bezier(.25, 1, .5, 1); }
+  @keyframes pop { from { transform: scaleY(1.9); filter: brightness(1.8); } }
+  .jauge.non { animation: non .3s; }
+  @keyframes non { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  .jauge.pleine { box-shadow: var(--biseau), 0 0 0 2px #6fd6f0, 0 0 14px #6fd6f099; }
+  .tuiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  .tuiles .chip { min-height: 62px; border: 0; padding: 4px 2px; font: inherit; color: var(--ink); cursor: pointer; }
+  .tuiles .chip span { font-size: 17px; }
+  .tuiles .chip canvas { width: 27px; height: 27px; }
+  .pret .tuiles .chip { animation: pret .8s ease-in-out infinite alternate; }
+  @keyframes pret { from { box-shadow: var(--biseau), 0 0 0 2px #6fd6f0; } to { box-shadow: var(--biseau), 0 0 0 4px #d8fbff, 0 0 16px #6fd6f0; } }
+  .tuiles .chip:active { transform: translateY(2px); }
+  .tuiles .chip.off, .pret .tuiles .chip.off { opacity: .45; animation: none; box-shadow: var(--biseau); cursor: default; }
+  #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .pret .tuiles .chip, .jauge i.pop, .jauge.non { animation: none; } .pret .tuiles .chip { box-shadow: var(--biseau), 0 0 0 4px #d8fbff; } }
+  .panneau { width: 330px; }
+  .panneau h1 { font-size: 20px; margin: 0 0 6px; }
+  .panneau h2 { font-size: 15px; margin: 16px 0 6px; }
+  .panneau p { margin: 0 0 8px; color: #4a463f; }
+  .panneau .ligne { display: flex; gap: 6px; flex-wrap: wrap; }
+  .panneau button { font: 600 14px system-ui; padding: 9px 14px; border-radius: 9px; border: 1px solid #c9c1b0; background: #fff; color: #1d1b18; cursor: pointer; min-height: 44px; }
+  .panneau button[aria-pressed="true"] { background: #1d4a3a; color: #fff; border-color: #1d4a3a; }
+  .panneau table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  .panneau td { padding: 4px 6px; border-top: 1px solid #ddd5c4; vertical-align: top; }
+  .panneau td:first-child { font-weight: 600; white-space: nowrap; }
+  .panneau tr.actif td { background: #e3efe6; }
+</style>
+</head>
+<body>
+<div class="tel" id="tel">
+  <canvas id="jeu" aria-label="Le plateau : le cortège tourne, les monstres approchent"></canvas>
+  <div class="jauge" id="jauge" role="meter" aria-label="Gemmes" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
+    <canvas id="gemme" width="7" height="6"></canvas>
+    <div class="seg" id="seg"></div>
+  </div>
+  <div class="tuiles" id="tuiles"></div>
+  <canvas id="fx"></canvas>
+</div>
+
+<div class="panneau">
+  <h1>Super pouvoirs : maquette</h1>
+  <p>Les monstres vaincus lâchent des gemmes. Un héros qui passe dessus la ramasse, elle file dans la jauge. Jauge pleine : les tuiles s'allument, on en touche une. Touchée trop tôt, la jauge refuse d'un petit coup.</p>
+  <p>Le pouvoir dépend du meilleur palier de la classe dans la file. Ici, un même palier pour tout le monde :</p>
+  <div class="ligne" id="paliers"></div>
+  <h2>Pour essayer vite</h2>
+  <div class="ligne">
+    <button id="remplir">Remplir la jauge</button>
+    <button id="tomber">Faire tomber un héros</button>
+    <button id="chef">Faire venir un gros</button>
+  </div>
+  <h2>Ce que fait chaque tuile</h2>
+  <table id="table"></table>
+</div>
+
+<script type="module">
+import { VUE, SPR, SPW } from '/cortege/src/render/sprites.js';
+import { paintFloor } from '/cortege/src/render/floor.js';
+import { paintDecor, PAL_DECOR } from '/cortege/src/render/decor16.js';
+
+const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COLS = 13, ROWS = 15, W = 370, T = W / COLS, H = ROWS * T, dpr = Math.min(devicePixelRatio || 1, 3);
+const $ = (id) => document.getElementById(id);
+const cv = $('jeu'), g = cv.getContext('2d'), fx = $('fx'), gf = fx.getContext('2d');
+cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px';
+g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = false;
+const sol = document.createElement('canvas');
+paintFloor(sol, { cols: COLS, rows: ROWS, T, dpr, world: 0 });
+
+// ---------- Les pouvoirs : nom et effet par palier ----------
+const CLASSES = ['knight', 'archer', 'mage', 'cleric'];
+const NOMS = { knight: 'Chevalier', archer: 'Archère', mage: 'Mage', cleric: 'Clerc' };
+const POUVOIRS = {
+  knight: [['Rempart', 'un bouclier d\'or sur chaque héros : plus aucun coup, les monstres rebondissent (3 s)'], ['Charge', 'la file fonce trois fois plus vite et écrase tout ce qu\'elle touche ; le gros perd 80'], ['Forteresse', 'le rempart, plus une onde qui repousse tout l\'écran et frappe de 40']],
+  archer: [['Volée', 'six flèches sur les six monstres les plus proches (30 chacune)'], ['Pluie de flèches', 'une flèche sur chaque monstre de l\'écran (35), et d\'autres pour le spectacle'], ['Tempête', 'il pleut des flèches pendant 4 s : 12 tous les 0,4 s, et tout le monde ralentit']],
+  mage: [['Boule de feu', 'sur le groupe le plus serré : 60 dans un rayon de deux cases'], ['Embrasement', 'tout l\'écran brûle : 70 à chacun. Les petits meurent, l\'orc et le gros survivent roussis'], ['Météores', 'sept ombres au sol, puis les météores tombent : 120 autour de chaque impact']],
+  cleric: [['Soin', 'toute la file revient à pleine vie'], ['Résurrection', 'un héros tombé revient en fin de file (sinon : soin)'], ['Sanctuaire', 'tous les tombés reviennent, la file est soignée et ne prend plus de coups (3 s)']],
+};
+let PALIER = 2;
+
+// ---------- Le cortège : une boucle autour du plateau ----------
+const BOUCLE = [];
+for (let x = 2; x < 10; x++) BOUCLE.push([x, 3]);
+for (let y = 3; y < 11; y++) BOUCLE.push([10, y]);
+for (let x = 10; x > 2; x--) BOUCLE.push([x, 11]);
+for (let y = 11; y > 3; y--) BOUCLE.push([2, y]);
+const L = BOUCLE.length;
+const heros = ['knight', 'archer', 'mage', 'cleric', 'archer'].map((cls) => ({ cls, hp: 100, max: 100, fl: 0 }));
+const tombes = [{ cls: 'knight', x: 6, y: 7 }];
+let tete = 6, tt = 0, pasT = 0.3;
+const posHeros = (k) => {
+  const a = BOUCLE[((tete - k) % L + L) % L], b = BOUCLE[((tete - k - 1) % L + L) % L];
+  return { x: b[0] + (a[0] - b[0]) * tt + 0.5, y: b[1] + (a[1] - b[1]) * tt + 0.5, dx: a[0] - b[0], dy: a[1] - b[1], pas: (a[0] + a[1]) & 1 };
+};
+
+// ---------- Monstres, tirs, gemmes, effets ----------
+const TYPES = { slime: { hp: 20, sp: 0.9, gem: 0.45 }, bat: { hp: 15, sp: 1.4, gem: 0.4 }, orc: { hp: 120, sp: 0.7, gem: 1 }, wisp: { hp: 25, sp: 1.1, gem: 0.5 } };
+const mobs = [], tirs = [], gemmes = [], vols = [], textes = [], parts = [], effets = [], cratères = [];
+let jauge = 0, bouclierT = 0, chargeT = 0, flash = 0, flashCol = '#ff9a3c', banniere = null, apparition = 0;
+const rnd = Math.random;
+function naitre(type, gros = false) {
+  const bord = Math.floor(rnd() * 4), u = rnd();
+  const x = bord === 0 ? 0.5 : bord === 1 ? COLS - 0.5 : 0.5 + u * (COLS - 1), y = bord === 2 ? 0.5 : bord === 3 ? ROWS - 0.5 : 0.5 + u * (ROWS - 1);
+  const hp = gros ? 400 : TYPES[type].hp;
+  mobs.push({ type, gros, x, y, hp, max: hp, fl: 0, brule: 0, roussi: 0, lent: 0, morsure: 0, ph: rnd() * 6 });
+}
+function texte(x, y, txt, col, gros = 1) { textes.push({ x, y, txt, col, t: 0, gros }); }
+function eclats(x, y, col, n = 8, v = 3) { for (let i = 0; i < n; i++) { const a = rnd() * 6.28, s = v * (0.4 + rnd()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1, t: 0, vie: 0.5 + rnd() * 0.3, col }); } }
+function frapper(m, d, col = '#fff') {
+  if (m.hp <= 0) return;
+  m.hp -= d; m.fl = 0.12;
+  texte(m.x, m.y - 0.4, '-' + Math.round(d), col);
+  if (m.hp <= 0) mourir(m);
+}
+function mourir(m) {
+  eclats(m.x, m.y, m.type === 'orc' ? '#9ac040' : m.type === 'bat' ? '#9b5fe6' : m.type === 'wisp' ? '#9ef0ff' : '#e05a5a', 12);
+  const n = m.gros ? 3 : rnd() < TYPES[m.type].gem ? 1 : 0;
+  for (let i = 0; i < n; i++) gemmes.push({ x: m.x + (i - (n - 1) / 2) * 0.5, y: m.y, t: 0, vy: -3 });
+}
+
+// ---------- Les pouvoirs ----------
+const proches = (x, y) => mobs.filter((m) => m.hp > 0).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+function lancer(cls) {
+  const p = PALIER, [nom] = POUVOIRS[cls][p - 1], H0 = posHeros(0);
+  banniere = { txt: nom, t: 0, col: cls === 'mage' ? '#ffb347' : cls === 'archer' ? '#a6e88a' : cls === 'cleric' ? '#fff6c4' : '#8db8ff' };
+  if (cls === 'knight') {
+    if (p !== 2) { bouclierT = 3; }
+    if (p === 2) { chargeT = 1.6; }
+    if (p === 3) effets.push({ k: 'onde', x: H0.x, y: H0.y, t: 0, faits: new Set() });
+  } else if (cls === 'archer') {
+    if (p === 1) proches(H0.x, H0.y).slice(0, 6).forEach((m, i) => { const h = posHeros(1 + (i % 2) * 3); tirs.push({ x: h.x, y: h.y, cible: m, v: 13, d: 30, k: 'fleche', retard: i * 0.06 }); });
+    if (p === 2) { for (const m of mobs) if (m.hp > 0) effets.push({ k: 'pluie', cible: m, x: m.x, y: m.y, t: -rnd() * 0.6, d: 35 }); for (let i = 0; i < 26; i++) effets.push({ k: 'pluie', x: 0.5 + rnd() * (COLS - 1), y: 0.5 + rnd() * (ROWS - 1), t: -rnd() * 0.8 }); }
+    if (p === 3) effets.push({ k: 'tempete', t: 0, tic: 0 });
+  } else if (cls === 'mage') {
+    if (p === 1) {
+      const vivants = mobs.filter((m) => m.hp > 0);
+      let cible = vivants[0], best = -1;
+      for (const m of vivants) { const n = vivants.filter((o) => Math.hypot(o.x - m.x, o.y - m.y) < 2).length; if (n > best) { best = n; cible = m; } }
+      if (cible) effets.push({ k: 'boule', x: H0.x, y: H0.y, tx: cible.x, ty: cible.y, t: 0 });
+    }
+    if (p === 2) { flash = 0.45; flashCol = '#ff9a3c'; for (const m of mobs) if (m.hp > 0) m.brule = 1; }
+    if (p === 3) {
+      const cibles = proches(COLS / 2, ROWS / 2).slice(0, 7).map((m) => [m.x, m.y]);
+      while (cibles.length < 7) cibles.push([1 + rnd() * (COLS - 2), 1 + rnd() * (ROWS - 2)]);
+      cibles.forEach(([x, y], i) => effets.push({ k: 'meteore', x, y, t: -i * 0.12 }));
+    }
+  } else if (cls === 'cleric') {
+    const soigner = () => (effets.push({ k: 'soin', t: 0 }), heros.forEach((h, i) => { h.hp = h.max; const q = posHeros(i); for (let j = 0; j < 5; j++) parts.push({ x: q.x + (rnd() - 0.5) * 0.6, y: q.y, vx: 0, vy: -2 - rnd() * 2, t: 0, vie: 0.8, col: '#7dff9a', plus: true }); }));
+    if (p === 1) soigner();
+    if (p >= 2) {
+      const n = p === 2 ? 1 : tombes.length;
+      if (!tombes.length) soigner();
+      for (const tb of tombes.splice(0, n)) effets.push({ k: 'colonne', x: tb.x + 0.5, y: tb.y + 0.5, cls: tb.cls, t: 0 });
+      if (p === 3) { soigner(); bouclierT = 3; effets.push({ k: 'sanctuaire', t: 0 }); }
+    }
+  }
+}
+
+// ---------- Interface : jauge, tuiles, panneau ----------
+const seg = $('seg');
+for (let i = 0; i < 8; i++) seg.appendChild(document.createElement('i'));
+function majJauge(pop = -1) {
+  [...seg.children].forEach((e, i) => { e.classList.toggle('plein', i < jauge); if (i === pop) { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } });
+  $('jauge').classList.toggle('pleine', jauge >= 8);
+  $('tel').classList.toggle('pret', jauge >= 8);
+  $('jauge').setAttribute('aria-valuenow', jauge);
+}
+const GEMME = ['..cW..', '.cddb.', 'cddddb', '.bddb.', '..bb..'];
+function peindreGemme(c, x, y, u) {
+  const h = GEMME.length, w = GEMME[0].length, at = (i, j) => i >= 0 && j >= 0 && i < w && j < h && GEMME[j][i] !== '.';
+  for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
+    const col = at(i, j) ? PAL_DECOR[GEMME[j][i]] : (at(i + 1, j) || at(i - 1, j) || at(i, j + 1) || at(i, j - 1)) ? '#1b1424' : null;
+    if (col) { c.fillStyle = col; c.fillRect(x + (i + 1) * u, y + (j + 1) * u, u, u); }
+  }
+}
+const ig = $('gemme'); ig.width = 8; ig.height = 7; peindreGemme(ig.getContext('2d'), 0, 0, 1);
+function tuiles() {
+  const box = $('tuiles'); box.textContent = '';
+  for (const k of CLASSES) {
+    const b = document.createElement('button'), n = heros.filter((h) => h.cls === k).length;
+    b.className = n ? 'chip' : 'chip off'; b.dataset.k = k; b.disabled = !n;
+    b.setAttribute('aria-label', NOMS[k] + ' : ' + POUVOIRS[k][PALIER - 1][0]);
+    const nm = document.createElement('b'), s = document.createElement('span'), c = document.createElement('canvas');
+    nm.textContent = NOMS[k];
+    c.width = c.height = 18; c.getContext('2d').drawImage(VUE[PALIER > 1 ? k + PALIER : k].face[0], 0, 0);
+    s.append(c, '×' + n); b.append(nm, s);
+    b.onclick = () => {
+      if (jauge < 8) { const j = $('jauge'); j.classList.remove('non'); void j.offsetWidth; j.classList.add('non'); return; }
+      jauge = 0; majJauge(); lancer(k); table(k);
+    };
+    box.appendChild(b);
+  }
+}
+function table(actif) {
+  $('table').innerHTML = CLASSES.map((k) => `<tr class="${k === actif ? 'actif' : ''}"><td>${NOMS[k]} : ${POUVOIRS[k][PALIER - 1][0]}</td><td>${POUVOIRS[k][PALIER - 1][1]}</td></tr>`).join('');
+}
+for (const p of [1, 2, 3]) {
+  const b = document.createElement('button');
+  b.textContent = 'Palier ' + p; b.setAttribute('aria-pressed', p === PALIER);
+  b.onclick = () => { PALIER = p; [...$('paliers').children].forEach((e, i) => e.setAttribute('aria-pressed', i + 1 === p)); tuiles(); table(); };
+  $('paliers').appendChild(b);
+}
+$('remplir').onclick = () => { jauge = 8; majJauge(7); };
+$('tomber').onclick = () => { if (heros.length > 2) { const h = heros.pop(), q = posHeros(heros.length); tombes.push({ cls: h.cls, x: Math.floor(q.x), y: Math.floor(q.y) }); eclats(q.x, q.y, '#fff', 10); tuiles(); } };
+$('chef').onclick = () => naitre('orc', true);
+tuiles(); table(); majJauge();
+window.__maquette = { lancer, remplir: () => { jauge = 8; majJauge(); }, get mobs() { return mobs; }, get heros() { return heros; }, get jauge() { return jauge; }, set palier(p) { PALIER = p; tuiles(); table(); }, naitre };
+
+// ---------- Boucle ----------
+function spr(img, cx, cy, sc) { const s = T * sc * 18 / 16; g.drawImage(img, Math.round(cx * T - s / 2), Math.round(cy * T - s / 2), Math.round(s), Math.round(s)); }
+function ombre(x, y, w) { g.fillStyle = '#0007'; g.beginPath(); g.ellipse(x * T, (y + 0.36 * w) * T, T * 0.32 * w, T * 0.09 * w, 0, 0, 7); g.fill(); }
+function barre(x, y, f, col) { const w = T * 0.7, h = Math.max(2, T * 0.09); g.fillStyle = '#000b'; g.fillRect(x * T - w / 2 - 1, y * T - 1, w + 2, h + 2); g.fillStyle = col; g.fillRect(x * T - w / 2, y * T, w * Math.max(0, f), h); }
+let avant = performance.now(), tirT = 0;
+for (let i = 0; i < 7; i++) naitre(['slime', 'bat', 'slime', 'orc', 'wisp', 'slime', 'bat'][i]);
+
+function pas(dt, now) {
+  // Le cortège avance.
+  pasT = chargeT > 0 ? 0.1 : 0.3;
+  tt += dt / pasT;
+  while (tt >= 1) { tt -= 1; tete = (tete + 1) % L; }
+  bouclierT = Math.max(0, bouclierT - dt); chargeT = Math.max(0, chargeT - dt); flash = Math.max(0, flash - dt);
+  const HP = heros.map((_, i) => posHeros(i));
+  // Les monstres viennent ; à côté d'un héros, ils mordent (sauf bouclier).
+  apparition -= dt;
+  if (apparition <= 0 && mobs.filter((m) => m.hp > 0).length < 11) { naitre(['slime', 'slime', 'bat', 'wisp', 'orc'][Math.floor(rnd() * 5)]); apparition = 0.9; }
+  for (const m of mobs) {
+    if (m.hp <= 0) continue;
+    m.fl = Math.max(0, m.fl - dt); m.roussi = Math.max(0, m.roussi - dt); m.lent = Math.max(0, m.lent - dt);
+    if (m.brule > 0) { const d = Math.min(m.brule, dt); m.brule -= d; frapper(m, 70 * d, '#ffb347'); if (m.hp > 0 && m.brule <= 0) m.roussi = 3; if (rnd() < 0.5) parts.push({ x: m.x + (rnd() - 0.5) * 0.5, y: m.y, vx: 0, vy: -2.5, t: 0, vie: 0.4, col: rnd() < 0.5 ? '#ffb347' : '#ff7a66' }); }
+    if (m.hp <= 0) continue;
+    let best = null, bd = 1e9;
+    for (const q of HP) { const d = Math.hypot(q.x - m.x, q.y - m.y); if (d < bd) { bd = d; best = q; } }
+    const sp = TYPES[m.type].sp * (m.gros ? 0.6 : 1) * (m.lent > 0 ? 0.35 : 1);
+    if (best && bd > 0.85) { m.x += (best.x - m.x) / bd * sp * dt; m.y += (best.y - m.y) / bd * sp * dt; }
+    else if (best) {
+      if (bouclierT > 0) { m.x -= (best.x - m.x) / bd * 1.2; m.y -= (best.y - m.y) / bd * 1.2; eclats(best.x, best.y, '#ffe58a', 4, 2); }
+      else if ((m.morsure -= dt) <= 0) { m.morsure = 1; const i = HP.indexOf(best), h = heros[i]; h.hp -= m.gros ? 14 : 5; h.fl = 0.12; if (h.hp <= 0) { heros.splice(i, 1); tombes.push({ cls: h.cls, x: Math.floor(best.x), y: Math.floor(best.y) }); eclats(best.x, best.y, '#fff', 10); tuiles(); } }
+    }
+    if (chargeT > 0) for (const q of HP) if (Math.hypot(q.x - m.x, q.y - m.y) < 0.8) { if (m.gros) { if (!m.charge) { m.charge = 1; frapper(m, 80, '#8db8ff'); } } else frapper(m, 999, '#8db8ff'); }
+    m.x = Math.max(0.5, Math.min(COLS - 0.5, m.x)); m.y = Math.max(0.5, Math.min(ROWS - 0.5, m.y));
+  }
+  if (chargeT <= 0) for (const m of mobs) m.charge = 0;
+  if (chargeT > 0 && rnd() < 0.7) { const q = HP[HP.length - 1]; parts.push({ x: q.x, y: q.y + 0.3, vx: (rnd() - 0.5), vy: -0.5, t: 0, vie: 0.4, col: '#c8b48a' }); }
+  // Les héros tirent tout seuls, doucement : assez pour faire tomber des gemmes.
+  if ((tirT -= dt) <= 0) {
+    tirT = 0.35;
+    const i = Math.floor(rnd() * heros.length), q = HP[i], m = proches(q.x, q.y)[0];
+    if (m && Math.hypot(m.x - q.x, m.y - q.y) < 4.5) tirs.push({ x: q.x, y: q.y, cible: m, v: 10, d: 7, k: heros[i].cls === 'archer' ? 'fleche' : heros[i].cls === 'mage' ? 'feu' : 'coup', retard: 0 });
+  }
+  for (const s of tirs) {
+    if (s.retard > 0) { s.retard -= dt; continue; }
+    const dx = s.cible.x - s.x, dy = s.cible.y - s.y, d = Math.hypot(dx, dy);
+    if (d < 0.3 || s.cible.hp <= 0) { if (s.cible.hp > 0) frapper(s.cible, s.d); s.fini = true; continue; }
+    s.x += dx / d * s.v * dt; s.y += dy / d * s.v * dt; s.a = Math.atan2(dy, dx);
+  }
+  // Gemmes : elles sautent, puis attendent qu'un héros passe dessus.
+  for (const gm of gemmes) {
+    gm.t += dt;
+    if (gm.vy < 0 || gm.dz > 0) { gm.dz = (gm.dz || 0) - gm.vy * dt; gm.vy += 14 * dt; if (gm.dz <= 0) { gm.dz = 0; gm.vy = 0; } }
+    if (HP.some((q) => Math.hypot(q.x - gm.x, q.y - gm.y) < 0.75)) { gm.pris = true; vols.push({ x: gm.x, y: gm.y, t: 0 }); eclats(gm.x, gm.y, '#d8fbff', 6, 2); }
+  }
+  // Effets des pouvoirs.
+  for (const e of effets) {
+    e.t += dt;
+    if (e.k === 'onde' && e.t > 0) { const r = e.t * 14; for (const m of mobs) if (m.hp > 0 && !e.faits.has(m) && Math.hypot(m.x - e.x, m.y - e.y) < r) { e.faits.add(m); const d = Math.hypot(m.x - e.x, m.y - e.y) || 1; m.x += (m.x - e.x) / d * 3; m.y += (m.y - e.y) / d * 3; frapper(m, 40, '#8db8ff'); } if (e.t > 0.7) e.fini = true; }
+    if (e.k === 'pluie') { if (e.cible) { e.x = e.cible.x; e.y = e.cible.y; } if (e.t >= 0.35 && !e.touche) { e.touche = true; if (e.cible && e.d) frapper(e.cible, e.d, '#a6e88a'); eclats(e.x, e.y, '#d99a5a', 3, 1.5); } if (e.t > 0.6) e.fini = true; }
+    if (e.k === 'tempete') { if ((e.tic -= dt) <= 0) { e.tic = 0.4; for (const m of mobs) if (m.hp > 0) { m.lent = 1; effets.push({ k: 'pluie', cible: m, x: m.x, y: m.y, t: -rnd() * 0.3, d: 12 }); } } if (rnd() < 0.6) effets.push({ k: 'pluie', x: 0.5 + rnd() * (COLS - 1), y: 0.5 + rnd() * (ROWS - 1), t: 0 }); if (e.t > 4) e.fini = true; }
+    if (e.k === 'boule') { const f = Math.min(1, e.t / 0.5); e.cx = e.x + (e.tx - e.x) * f; e.cy = e.y + (e.ty - e.y) * f - Math.sin(f * Math.PI) * 1.5; if (f >= 1 && !e.boum) { e.boum = true; flash = 0.15; flashCol = '#ffb347'; for (const m of mobs) if (m.hp > 0 && Math.hypot(m.x - e.tx, m.y - e.ty) < 2) frapper(m, 60, '#ffb347'); eclats(e.tx, e.ty, '#ffb347', 24, 5); eclats(e.tx, e.ty, '#ff7a66', 16, 4); } if (e.t > 0.9) e.fini = true; }
+    if (e.k === 'meteore') { if (e.t >= 0.9 && !e.boum) { e.boum = true; cratères.push({ x: e.x, y: e.y, t: 0 }); flash = Math.max(flash, 0.12); flashCol = '#ffb347'; for (const m of mobs) if (m.hp > 0 && Math.hypot(m.x - e.x, m.y - e.y) < 1.6) frapper(m, 120, '#ffb347'); eclats(e.x, e.y, '#ffb347', 20, 5); eclats(e.x, e.y, '#6b4a33', 10, 3); } if (e.t > 1.3) e.fini = true; }
+    if (e.k === 'colonne' && e.t > 0.8 && !e.fait) { e.fait = true; heros.push({ cls: e.cls, hp: 100, max: 100, fl: 0 }); tuiles(); }
+    if (e.k === 'colonne' && e.t > 1.3) e.fini = true;
+    if (e.k === 'sanctuaire' && e.t > 1.2) e.fini = true;
+    if (e.k === 'soin' && e.t > 0.7) e.fini = true;
+  }
+  for (const c of cratères) c.t += dt;
+  for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (!p.plus) p.vy += 6 * dt; }
+  for (const t of textes) t.t += dt;
+  if (banniere) banniere.t += dt;
+  for (const h of heros) h.fl = Math.max(0, h.fl - dt);
+  // Ménage.
+  const garde = (a, f) => { let j = 0; for (const x of a) if (f(x)) a[j++] = x; a.length = j; };
+  garde(mobs, (m) => m.hp > 0); garde(tirs, (s) => !s.fini); garde(gemmes, (x) => !x.pris); garde(effets, (e) => !e.fini);
+  garde(parts, (p) => p.t < p.vie); garde(textes, (t) => t.t < 0.8); garde(cratères, (c) => c.t < 5);
+  if (banniere && banniere.t > 1.4) banniere = null;
+}
+
+function dessin(now) {
+  g.drawImage(sol, 0, 0, W, H);
+  for (const c of cratères) { g.globalAlpha = Math.max(0, 1 - c.t / 5); g.fillStyle = '#1a130b'; g.beginPath(); g.ellipse(c.x * T, c.y * T, T * 0.75, T * 0.45, 0, 0, 7); g.fill(); g.fillStyle = '#3f311d'; g.beginPath(); g.ellipse(c.x * T, c.y * T - 2, T * 0.55, T * 0.3, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+  for (const tb of tombes) paintDecor(g, 'tombe', (tb.x + 0.5) * T, (tb.y + 0.85) * T, T / 16);
+  // Ombres des météores : elles grandissent avant l'impact.
+  for (const e of effets) if (e.k === 'meteore' && e.t < 0.9) { const f = Math.max(0, e.t / 0.9); g.fillStyle = `rgba(0,0,0,${0.15 + f * 0.4})`; g.beginPath(); g.ellipse(e.x * T, e.y * T, T * (0.3 + f * 0.6), T * (0.15 + f * 0.3), 0, 0, 7); g.fill(); }
+  for (const gm of gemmes) { const b = Math.sin(gm.t * 5) * 1.5 - (gm.dz || 0) * T; g.fillStyle = '#0006'; g.fillRect(gm.x * T - 5, gm.y * T + 5, 10, 3); peindreGemme(g, Math.round(gm.x * T - 8), Math.round(gm.y * T - 9 + b), 2); }
+  // Le cortège.
+  for (let i = heros.length - 1; i >= 0; i--) {
+    const h = heros[i], q = posHeros(i), key = PALIER > 1 ? h.cls + PALIER : h.cls;
+    const vue = q.dx > 0 ? 'cote' : q.dx < 0 ? 'coteG' : q.dy < 0 ? 'dos' : 'face';
+    ombre(q.x, q.y, 1);
+    spr(h.fl > 0 ? SPW[key] : VUE[key][vue][q.pas], q.x, q.y - 0.06 + Math.sin(now / 125 + i) * 0.03, PALIER >= 3 ? 1.02 : PALIER === 2 ? 0.94 : 0.86);
+    if (i === 0) { g.fillStyle = '#ffd84a'; const u = T / 16, c = q.x * T, top = (q.y - 0.62) * T; g.fillRect(c - 3 * u, top, 6 * u, 1.6 * u); g.fillRect(c - 3 * u, top - 1.6 * u, 1.4 * u, 1.6 * u); g.fillRect(c - 0.7 * u, top - 2 * u, 1.4 * u, 2 * u); g.fillRect(c + 1.6 * u, top - 1.6 * u, 1.4 * u, 1.6 * u); }
+    if (bouclierT > 0) { g.strokeStyle = `rgba(255,229,138,${0.5 + 0.3 * Math.sin(now / 80)})`; g.lineWidth = 2.5; g.beginPath(); g.arc(q.x * T, q.y * T, T * 0.55, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,229,138,0.12)'; g.fill(); }
+    if (h.hp < h.max) barre(q.x, q.y + 0.44, h.hp / h.max, '#7dff9a');
+  }
+  // Les monstres.
+  for (const m of mobs) {
+    const sc = m.gros ? 1.7 : m.type === 'bat' || m.type === 'wisp' ? 0.7 : m.type === 'orc' ? 0.95 : 0.78;
+    const vol = m.type === 'bat' ? Math.sin(now / 70 + m.ph) * 0.06 : m.type === 'wisp' ? Math.sin(now / 250 + m.ph) * 0.1 - 0.12 : 0;
+    ombre(m.x, m.y, m.gros ? 1.8 : 0.9);
+    if (m.gros) { g.fillStyle = '#e8574a33'; g.beginPath(); g.arc(m.x * T, m.y * T, T * (1 + 0.08 * Math.sin(now / 160)), 0, 7); g.fill(); }
+    if (m.lent > 0) { g.fillStyle = '#6fd6f044'; g.beginPath(); g.arc(m.x * T, m.y * T, T * 0.5 * sc, 0, 7); g.fill(); }
+    spr(m.fl > 0 ? SPW[m.type] : SPR[m.type], m.x, m.y - 0.05 + vol, sc);
+    if (m.roussi > 0 || m.brule > 0) { g.globalCompositeOperation = 'source-atop'; g.globalCompositeOperation = 'source-over'; g.fillStyle = m.brule > 0 ? '#ff7a2a55' : '#20100844'; g.beginPath(); g.arc(m.x * T, m.y * T, T * 0.42 * sc, 0, 7); g.fill(); }
+    if (m.brule > 0) for (let k = 0; k < 3; k++) { const fx = m.x + (k - 1) * 0.22 * sc, h = 0.25 + 0.12 * Math.sin(now / 60 + k * 2); g.fillStyle = k === 1 ? '#ffe58a' : '#ff9a3c'; g.fillRect(fx * T - 2, (m.y - 0.25 * sc - h) * T, 4, h * T); }
+    if (m.hp < m.max && (m.type === 'orc' || m.gros)) barre(m.x, m.y + sc * 0.5, m.hp / m.max, '#e8574a');
+  }
+  // Tirs.
+  for (const s of tirs) {
+    if (s.retard > 0) continue;
+    if (s.k === 'fleche') { g.save(); g.translate(s.x * T, s.y * T); g.rotate(s.a || 0); g.fillStyle = '#efe2bd'; g.fillRect(-7, -1, 12, 2); g.fillStyle = '#d9d2bf'; g.fillRect(4, -2, 3, 4); g.restore(); }
+    else { g.fillStyle = s.k === 'feu' ? '#ffb347' : '#ffe58a'; g.fillRect(s.x * T - 2, s.y * T - 2, 4, 4); }
+  }
+  // Effets.
+  for (const e of effets) {
+    if (e.k === 'onde' && e.t > 0) { g.strokeStyle = `rgba(141,184,255,${1 - e.t / 0.7})`; g.lineWidth = 6; g.beginPath(); g.arc(e.x * T, e.y * T, e.t * 14 * T, 0, 7); g.stroke(); }
+    if (e.k === 'pluie' && e.t > 0 && e.t < 0.35) { const f = e.t / 0.35, y = (e.y - 4 * (1 - f)) * T; g.fillStyle = '#efe2bd'; g.fillRect(e.x * T - 1, y - 12, 2, 12); g.fillStyle = '#4fb95e'; g.fillRect(e.x * T - 2, y - 14, 4, 3); }
+    if (e.k === 'boule' && !e.boum) { g.fillStyle = '#ff7a2a'; g.beginPath(); g.arc(e.cx * T, e.cy * T, T * 0.3, 0, 7); g.fill(); g.fillStyle = '#ffe58a'; g.beginPath(); g.arc(e.cx * T, e.cy * T, T * 0.16, 0, 7); g.fill(); }
+    if (e.k === 'boule' && e.boum) { const f = (e.t - 0.5) / 0.4; g.fillStyle = `rgba(255,154,60,${0.5 * (1 - f)})`; g.beginPath(); g.arc(e.tx * T, e.ty * T, 2 * T * (0.5 + f * 0.5), 0, 7); g.fill(); }
+    if (e.k === 'meteore' && e.t > 0.3 && e.t < 0.9) { const f = (e.t - 0.3) / 0.6, x = (e.x + 3 * (1 - f)) * T, y = (e.y - 7 * (1 - f)) * T; g.strokeStyle = '#ffb34799'; g.lineWidth = 6; g.beginPath(); g.moveTo(x + 30, y - 60); g.lineTo(x, y); g.stroke(); g.fillStyle = '#6b4a33'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); g.fillStyle = '#ffb347'; g.beginPath(); g.arc(x - 2, y - 2, 4, 0, 7); g.fill(); }
+    if (e.k === 'meteore' && e.boum) { const f = (e.t - 0.9) / 0.4; g.fillStyle = `rgba(255,122,42,${0.6 * (1 - f)})`; g.beginPath(); g.arc(e.x * T, e.y * T, 1.6 * T * (0.4 + f * 0.6), 0, 7); g.fill(); }
+    if (e.k === 'colonne') { const a = Math.min(1, e.t / 0.3) * (e.t > 1 ? Math.max(0, 1 - (e.t - 1) / 0.3) : 1); g.fillStyle = `rgba(255,246,196,${0.55 * a})`; g.fillRect(e.x * T - T * 0.4, 0, T * 0.8, e.y * T + T * 0.3); g.fillStyle = `rgba(255,255,255,${0.8 * a})`; g.fillRect(e.x * T - T * 0.12, 0, T * 0.24, e.y * T + T * 0.3); }
+    if (e.k === 'soin') heros.forEach((_, i) => { const q = posHeros(i), f = e.t / 0.7; g.strokeStyle = `rgba(125,255,154,${1 - f})`; g.lineWidth = 3; g.beginPath(); g.arc(q.x * T, q.y * T, T * (0.3 + f * 0.5), 0, 7); g.stroke(); });
+    if (e.k === 'sanctuaire') { const q = posHeros(0), f = e.t / 1.2; g.strokeStyle = `rgba(255,246,196,${1 - f})`; g.lineWidth = 8; g.beginPath(); g.arc(q.x * T, q.y * T, f * 6 * T, 0, 7); g.stroke(); }
+  }
+  for (const p of parts) { g.globalAlpha = 1 - p.t / p.vie; g.fillStyle = p.col; if (p.plus) { g.fillRect(p.x * T - 3, p.y * T - 1, 6, 2); g.fillRect(p.x * T - 1, p.y * T - 3, 2, 6); } else g.fillRect(p.x * T - 2, p.y * T - 2, 4, 4); }
+  g.globalAlpha = 1;
+  g.font = '700 13px Tiny5, monospace'; g.textAlign = 'center';
+  for (const t of textes) { g.globalAlpha = 1 - t.t / 0.8; g.fillStyle = '#000'; g.fillText(t.txt, t.x * T + 1, (t.y - t.t * 0.8) * T + 1); g.fillStyle = t.col; g.fillText(t.txt, t.x * T, (t.y - t.t * 0.8) * T); }
+  g.globalAlpha = 1;
+  if (flash > 0 && !reduit) { g.fillStyle = flashCol; g.globalAlpha = Math.min(0.55, flash); g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+  if (banniere) { const f = banniere.t, a = f < 0.15 ? f / 0.15 : f > 1.1 ? Math.max(0, 1 - (f - 1.1) / 0.3) : 1, s = reduit ? 1 : 1 + Math.max(0, 0.15 - f) * 2; g.globalAlpha = a; g.font = `700 ${Math.round(30 * s)}px Tiny5, monospace`; g.fillStyle = '#000'; g.fillText(banniere.txt, W / 2 + 3, H * 0.47 + 3); g.fillStyle = banniere.col; g.fillText(banniere.txt, W / 2, H * 0.47); g.globalAlpha = 1; }
+}
+
+// Les gemmes ramassées volent jusqu'à la jauge (calque au-dessus de tout le téléphone).
+function dessinVols(dt) {
+  const tel = $('tel').getBoundingClientRect(), b = cv.getBoundingClientRect(), j = seg.getBoundingClientRect();
+  if (fx.width !== Math.round(tel.width * dpr)) { fx.width = Math.round(tel.width * dpr); fx.height = Math.round(tel.height * dpr); }
+  gf.setTransform(dpr, 0, 0, dpr, 0, 0); gf.clearRect(0, 0, tel.width, tel.height);
+  for (const v of vols) {
+    v.t += dt;
+    const f = Math.min(1, v.t / 0.55), e = f * f * (3 - 2 * f);
+    const x0 = b.left - tel.left + v.x * T, y0 = b.top - tel.top + v.y * T;
+    const idx = Math.min(7, jauge), x1 = j.left - tel.left + (idx + 0.5) * j.width / 8, y1 = j.top - tel.top + j.height / 2;
+    const x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e - Math.sin(e * Math.PI) * 40;
+    peindreGemme(gf, Math.round(x - 8), Math.round(y - 7), 2);
+    if (f >= 1 && !v.fait) { v.fait = true; if (jauge < 8) { jauge++; majJauge(jauge - 1); } }
+  }
+  garde2(vols);
+}
+const garde2 = (a) => { let k = 0; for (const x of a) if (!x.fait) a[k++] = x; a.length = k; };
+
+function boucle(now) {
+  const dt = Math.min(0.05, (now - avant) / 1000); avant = now;
+  pas(dt, now); dessin(now); dessinVols(dt);
+  requestAnimationFrame(boucle);
+}
+document.fonts.ready.then(() => requestAnimationFrame((t) => { avant = t; boucle(t); }));
+</script>
+</body>
+</html>
