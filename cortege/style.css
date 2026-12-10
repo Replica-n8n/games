@@ -111,6 +111,10 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 .fh.tete::before { content: ''; position: absolute; top: 2px; left: 50%; width: 10px; height: 4px; margin-left: -5px; background: var(--gold); }
 .fh.sel { box-shadow: var(--biseau), 0 0 0 3px var(--gold); background: #5a3aa0; }
 .fh:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+/* Paliers 2 et 3 : fond plus riche. */
+.fh.p2 { background: #5a3a2a; }
+.fh.p3 { background: #6a2a4a; }
+
 .fh .pips { position: absolute; bottom: 2px; left: 0; right: 0; display: flex; gap: 2px; justify-content: center; }
 .fh .pips i { width: 6px; height: 6px; box-shadow: 0 0 0 1px #120a24; }
 .aide-file { min-height: 2.6em; margin: 6px 0 0 !important; font-size: 14px !important; color: var(--ink) !important; }
@@ -164,5 +168,8 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 }
 @media (max-height: 760px) {
   .upc b { font-size: 16px; }
+  /* Sur les écrans bas, le titre de la file cède sa place (la file se lit d’elle-même). */
+  .titre-file { display: none; }
+  #upF { margin-top: 8px; }
   .upl { gap: 8px; }
 }

@@ -1,6 +1,8 @@
 // La forme de la file : l'encerclement (la file refermée écrase ce qu'elle enferme)
 // et l'ordre (chaque héros aide ses deux voisins). Pur et déterministe.
-import { ENCIRCLE, NEIGHBOR } from './balance.js';
+import { ENCIRCLE, NEIGHBOR, TIER3 } from './balance.js';
+import { addTail, makeHero } from './grid.js';
+import { countClasses } from './synergies.js';
 import { emit, EV } from './events.js';
 import { hurt } from './combat.js';
 
@@ -99,7 +101,10 @@ export function encircle(S) {
 const GUARD = 1, RATE = 2, DMG = 4, REGEN = 8;
 const BIT = { knight: GUARD, archer: RATE, mage: DMG, cleric: REGEN };
 
-/** Ce que chaque héros reçoit de ses deux voisins : h.nb (bits), h.g, h.r, h.d, h.rg. */
+/**
+ * Ce que chaque héros reçoit de ses deux voisins : h.nb (bits), h.g, h.r, h.d, h.rg.
+ * Un chevalier de palier 2 ou plus protège aussi le deuxième voisin de chaque côté.
+ */
 export function neighborBuffs(S) {
   const H = S.heroes;
   for (let i = 0; i < H.length; i++) {
@@ -107,6 +112,7 @@ export function neighborBuffs(S) {
     let b = 0;
     if (i > 0) b |= BIT[H[i - 1].cls];
     if (i < H.length - 1) b |= BIT[H[i + 1].cls];
+    if ((i > 1 && H[i - 2].cls === 'knight' && H[i - 2].tier >= 2) || (i < H.length - 2 && H[i + 2].cls === 'knight' && H[i + 2].tier >= 2)) b |= GUARD;
     h.nb = b;
     h.g = b & GUARD ? NEIGHBOR.guard : 1;
     h.r = b & RATE ? NEIGHBOR.rate : 1;
@@ -135,9 +141,115 @@ export function swapHeroes(S, i, j) {
   const H = S.heroes;
   if (S.phase !== 'upgrade' || i === j || !H[i] || !H[j]) return false;
   const a = H[i], b = H[j];
-  for (const k of ['cls', 'hp', 'max', 'cd', 'fl']) { const t = a[k]; a[k] = b[k]; b[k] = t; }
+  for (const k of ['cls', 'tier', 'hp', 'max', 'cd', 'fl']) { const t = a[k]; a[k] = b[k]; b[k] = t; }
   neighborBuffs(S);
+  autoFuse(S);
   return true;
 }
 
 export const NEIGHBOR_BITS = BIT;
+
+// ---------- Fusion ----------
+/**
+ * Le premier rang d'un trio fusionnable (même classe, même palier < 3, côte à côte)
+ * qui contient le héros i, ou -1. Le trio le plus en tête l'emporte.
+ */
+export function fusableAt(S, i) {
+  const H = S.heroes;
+  for (let s = Math.max(0, i - 2); s <= i && s + 2 < H.length; s++) {
+    const a = H[s], b = H[s + 1], c = H[s + 2];
+    if (a.tier < 3 && a.cls === b.cls && a.cls === c.cls && a.tier === b.tier && a.tier === c.tier) return s;
+  }
+  return -1;
+}
+
+/**
+ * Le trio qui contient le héros i devient UN héros du palier suivant, à la place du
+ * premier, PV pleins. La file se resserre : chacun reprend la
+ * case du rang qu'il occupe désormais (le chemin reste d'un seul tenant).
+ * Renvoie le rang du nouveau héros, ou -1.
+ */
+export function fuse(S, i) {
+  if (S.phase === 'over') return -1;
+  const s = fusableAt(S, i);
+  if (s < 0) return -1;
+  const H = S.heroes, cells = H.map((h) => [h.x, h.y, h.px, h.py]);
+  const a = H[s], n = makeHero(S, a.cls, a.x, a.y, a.tier + 1);
+  H.splice(s, 3, n);
+  for (let k = 0; k < H.length; k++) { const c = cells[k]; H[k].x = c[0]; H[k].y = c[1]; H[k].px = c[2]; H[k].py = c[3]; H[k].vx = c[0] + 0.5; H[k].vy = c[1] + 0.5; }
+  countClasses(S);
+  neighborBuffs(S);
+  S.fusions++;
+  emit(S, EV.fuse, n.vx, n.vy, n.tier, n.cls);
+  return s;
+}
+
+/**
+ * La fusion est AUTOMATIQUE (choix de Julie : on fusionne toujours, puisqu'on y gagne) :
+ * dès que trois pareils sont côte à côte, en partie comme après un échange. Renvoie le
+ * nombre de fusions faites.
+ */
+export function autoFuse(S) {
+  let n = 0;
+  for (let guard = 0; guard < 12; guard++) {
+    let at = -1;
+    for (let i = 0; i < S.heroes.length && at < 0; i++) at = fusableAt(S, i);
+    if (at < 0) break;
+    fuse(S, at);
+    n++;
+  }
+  return n;
+}
+
+// ---------- Paliers 3 hors combat ----------
+/** Flamboyant (mage palier 3) en vie : la traîne brûle les monstres qui s'y trouvent. */
+export function flameTrail(S, dt) {
+  S.flame = false;
+  for (const h of S.heroes) if (h.cls === 'mage' && h.tier >= 3) { S.flame = true; break; }
+  if (!S.flame || !S.trail.length) return;
+  const E = S.en, cols = S.cols, d = TIER3.flameDps * TIER3.flameTick * S.mods.dmg;
+  for (let i = 0; i < E.length; i++) {
+    const e = E[i];
+    e.burn = (e.burn || 0) + dt;
+    if (e.burn < TIER3.flameTick || e.hp <= 0) continue;
+    const c = Math.floor(e.y) * cols + Math.floor(e.x);
+    if (S.trail.includes(c)) { e.burn = 0; hurt(S, e, d); }
+  }
+}
+
+/**
+ * Un héros vient de tomber : le Saint (clerc palier 3) le relèvera, sinon le Grand
+ * prêtre (palier 2), une fois par vague. Le releveur lui-même ne se relève pas.
+ */
+export function queueRevive(S, dead) {
+  let saint = false, priest = false;
+  for (const h of S.heroes) {
+    if (h === dead || h.cls !== 'cleric' || h.hp <= 0) continue;
+    if (h.tier >= 3) saint = true; else if (h.tier === 2) priest = true;
+  }
+  if (saint) S.revive.push({ cls: dead.cls, tier: dead.tier, t: TIER3.saintDelay });
+  else if (priest && S.priestUsed < TIER3.priestPerWave) { S.priestUsed++; S.revive.push({ cls: dead.cls, tier: dead.tier, t: TIER3.priestDelay }); }
+}
+
+/** Les héros relevés reviennent en queue quand leur délai est écoulé (s'il reste une file). */
+export function updateRevive(S, dt) {
+  const R = S.revive;
+  for (let i = R.length - 1; i >= 0; i--) {
+    const r = R[i];
+    r.t -= dt;
+    if (r.t > 0 || !S.heroes.length) continue;
+    R.splice(i, 1);
+    const tail = S.heroes[S.heroes.length - 1];
+    if (tail.x === tail.px && tail.y === tail.py) { r.t = 0.1; R.push(r); continue; } // pas encore de case libre derrière
+    const h = addTailHero(S, r);
+    emit(S, EV.revive, h.x + 0.5, h.y + 0.5, 0, h.cls);
+  }
+}
+
+/** Un héros relevé rejoint la queue avec une part de ses PV. */
+function addTailHero(S, r) {
+  const h = addTail(S, r.cls, r.tier);
+  h.hp = Math.max(1, Math.round(h.max * TIER3.saintHp));
+  neighborBuffs(S);
+  return h;
+}

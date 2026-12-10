@@ -10,12 +10,12 @@
 import { blocked } from '../cortege/src/core/grid.js';
 import { queueTurn } from '../cortege/src/core/game.js';
 import { UPGRADE_IDS } from '../cortege/src/core/upgrades.js';
-import { swapHeroes, neighborBuffs } from '../cortege/src/core/formation.js';
+import { swapHeroes, neighborBuffs, fuse, fusableAt } from '../cortege/src/core/formation.js';
 import { ENCIRCLE } from '../cortege/src/core/balance.js';
 
 const DIRS = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
 
-export function createBot({ reach = 40, greed = 2, dodge = 0, ring = 0 } = {}) {
+export function createBot({ reach = 40, greed = 2, dodge = 0, ring = 0, focus = null } = {}) {
   let lastX = -1, lastY = -1, lastLen = -1, grid = null, seen = null, stack = null, lock = null;
 
   function space(S, sx, sy) {
@@ -116,10 +116,31 @@ export function createBot({ reach = 40, greed = 2, dodge = 0, ring = 0 } = {}) {
         if (!better) break;
       }
     },
+    /** Regroupe les héros pareils (classe puis palier) : les trios formés fusionnent seuls. */
+    fuseAll(S) {
+      for (let guard = 0; guard < 20; guard++) {
+        const H = S.heroes, key = (h) => h.cls + h.tier;
+        // Tri par sélection : les plus nombreux d'abord, pour former des trios.
+        const n = {};
+        for (const h of H) n[key(h)] = (n[key(h)] || 0) + 1;
+        for (let i = 0; i < H.length; i++) {
+          let b = i;
+          for (let j = i + 1; j < H.length; j++) {
+            const a = key(H[j]), c = key(H[b]);
+            if (n[a] > n[c] || (n[a] === n[c] && a < c)) b = j;
+          }
+          if (b !== i) swapHeroes(S, i, b);
+        }
+        let done = false;
+        for (let i = 0; i < H.length && !done; i++) if (fusableAt(S, i) >= 0) { fuse(S, i); done = true; }
+        if (!done) return;
+      }
+    },
     /** Choisit une amélioration : une recrue s'il en reste la place, sinon les dégâts. */
     choose(S) {
       const c = S.choices;
-      const pref = ['recruit:cleric', 'recruit:knight', 'recruit:archer', 'recruit:mage', 'hp', 'damage', 'rate', 'camp', 'banner', 'slow'];
+      // `focus` : il mise sur une classe (pour mesurer ses paliers).
+      const pref = [...(focus ? ['recruit:' + focus] : []), 'recruit:cleric', 'recruit:knight', 'recruit:archer', 'recruit:mage', 'hp', 'damage', 'rate', 'camp', 'banner', 'slow'];
       let bi = 0, br = 1e9;
       c.forEach((id, i) => { const r = pref.indexOf(id); if (r < br) { br = r; bi = i; } });
       return bi;

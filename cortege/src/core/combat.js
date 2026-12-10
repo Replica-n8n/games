@@ -1,5 +1,6 @@
 // Combat : monstres qui chassent, héros qui attaquent seuls, projectiles.
-import { CLASSES, COMBAT, FROG, POWERS, WISP } from './balance.js';
+import { CLASSES, COMBAT, FROG, POWERS, TIERS, TIER3, WISP } from './balance.js';
+import { queueRevive } from './formation.js';
 import { blocked } from './grid.js';
 import { emit, EV } from './events.js';
 import { synergyMultiplier } from './synergies.js';
@@ -79,7 +80,7 @@ export function updateEnemies(S, dt) {
       e.cd = COMBAT.enemyHitCooldown;
       // boss = true : coup amorti par un chevalier voisin (chiffre bleu).
       emit(S, EV.heroHit, best.vx, best.vy - 0.5, Math.max(1, Math.round(got)), best.cls, best.g < 1);
-      if (best.cls === 'knight' && S.cnt.knight >= 3) { hurt(S, e, thornsDamage(S, e)); emit(S, EV.thorns, e.x, e.y); }
+      if (best.cls === 'knight' && best.tier >= 2) { hurt(S, e, thornsDamage(S, e)); emit(S, EV.thorns, e.x, e.y); }
     }
   }
   // Les monstres se poussent entre eux, puis restent dans l'arène.
@@ -115,12 +116,30 @@ function outOfPillar(S, e) {
   if (best) { e.x += best[1]; e.y += best[2]; }
 }
 
-function fire(S, k, x, y, tg, dm, pierce, r) {
+/**
+ * Vigie (archère palier 3) : un trait part vers le monstre le plus proche, où qu'il soit,
+ * et traverse l'arène : tout monstre à moins de vigieWidth de la ligne est touché.
+ */
+function beam(S, h, i, tg, dm) {
+  const dx = tg.x - h.vx, dy = tg.y - h.vy, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+  const E = S.en;
+  for (let j = 0; j < E.length; j++) {
+    const e = E[j];
+    if (e.hp <= 0) continue;
+    const px = e.x - h.vx, py = e.y - h.vy, along = px * ux + py * uy;
+    if (along < 0) continue;
+    if (Math.abs(px * uy - py * ux) <= TIER3.vigieWidth + (e.sz - 1) * 0.5) hurt(S, e, dm);
+  }
+  emit(S, EV.beam, tg.x, tg.y, i);
+  emit(S, EV.hitSound);
+}
+
+function fire(S, k, x, y, tg, dm, pierce, r, gold = false) {
   const s = S.shotPool.length ? S.shotPool.pop() : {};
   s.k = k; s.x = x; s.y = y;
   s.tg = tg; s.tgId = tg.id; s.tx = tg.x; s.ty = tg.y;
   s.sp = k === 'mage' ? COMBAT.mageShotSpeed : COMBAT.shotSpeed;
-  s.dm = dm; s.pierce = pierce; s.r = r; s.a = 0; s.dead = false;
+  s.dm = dm; s.pierce = pierce; s.r = r; s.a = 0; s.dead = false; s.gold = gold;
   S.shots.push(s);
 }
 
@@ -131,7 +150,7 @@ export function heroesAttack(S, dt) {
     const h = H[i], c = CLASSES[h.cls];
     h.cd -= dt * S.mods.rate * h.r;
     if (h.cd > 0) continue;
-    const m = synergyMultiplier(cnt[h.cls]) * S.mods.dmg * h.d, dm = c.dmg * m;
+    const m = synergyMultiplier(cnt[h.cls]) * S.mods.dmg * h.d * TIERS[h.tier].dmg, dm = c.dmg * m;
     if (h.cls === 'cleric') {
       let low = null;
       for (let j = 0; j < H.length; j++) {
@@ -140,7 +159,7 @@ export function heroesAttack(S, dt) {
       }
       if (low) {
         const amt = COMBAT.healBase * m;
-        if (cnt.cleric >= 3) {
+        if (h.tier >= 2) {
           for (let j = 0; j < H.length; j++) { const o = H[j]; if (o.hp < o.max) heal(S, o, amt); }
           emit(S, EV.bless, h.vx, h.vy);
         } else heal(S, low, amt);
@@ -148,15 +167,21 @@ export function heroesAttack(S, dt) {
         continue;
       }
     }
-    const tg = nearest(S, h.vx, h.vy, c.rng);
+    const vigie = h.cls === 'archer' && h.tier >= 3;
+    const tg = nearest(S, h.vx, h.vy, vigie ? 99 : c.rng);
     if (!tg) { h.cd = COMBAT.retarget; continue; }
     h.cd = c.cd;
     if (h.cls === 'knight') {
       hurt(S, tg, dm);
-      emit(S, EV.slash, tg.x, tg.y);
+      emit(S, EV.slash, tg.x, tg.y, 0, '', h.tier >= 2);
       emit(S, EV.hitSound);
+    } else if (vigie) {
+      beam(S, h, i, tg, dm);
     } else {
-      fire(S, h.cls, h.vx, h.vy, tg, dm, h.cls === 'archer' && cnt.archer >= 3 ? POWERS.bounces : 0, cnt.mage >= 3 ? POWERS.mageRadiusBig : COMBAT.mageRadius);
+      const t2 = h.tier >= 2;
+      fire(S, h.cls, h.vx, h.vy, tg, dm, h.cls === 'archer' && t2 ? POWERS.bounces : 0, h.cls === 'mage' && t2 ? POWERS.mageRadiusBig : COMBAT.mageRadius, t2);
+      // Rôdeuse : une deuxième flèche, vers un autre monstre si possible.
+      if (h.cls === 'archer' && t2) fire(S, 'archer', h.vx, h.vy, nearest(S, h.vx, h.vy, c.rng, tg) || tg, dm, POWERS.bounces, 0, true);
     }
   }
 }
@@ -187,7 +212,7 @@ export function updateShots(S, dt) {
         emit(S, EV.hitSound);
         if (s.pierce) {
           const o = nearest(S, s.tx, s.ty, POWERS.bounceRange, s.tg);
-          if (o) fire(S, s.k, s.tx, s.ty, o, s.dm * POWERS.bounceDamage, s.pierce - 1, s.r);
+          if (o) fire(S, s.k, s.tx, s.ty, o, s.dm * POWERS.bounceDamage, s.pierce - 1, s.r, s.gold);
         }
       }
     } else {
@@ -224,6 +249,7 @@ export function reap(S) {
     const h = H[i];
     if (h.hp <= 0) {
       emit(S, EV.heroDie, h.vx, h.vy - 0.4, 0, h.cls);
+      queueRevive(S, h);
       H.splice(i, 1);
       lost = true;
     }

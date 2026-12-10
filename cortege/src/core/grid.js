@@ -1,5 +1,5 @@
 // La grille : file de virages, déplacement du cortège, collisions et recrues.
-import { CLASSES, COYOTE, MUD, STEP } from './balance.js';
+import { CLASSES, COYOTE, MUD, STEP, TIERS, TIER3 } from './balance.js';
 import { entryPath } from './worlds.js';
 import { emit, EV } from './events.js';
 import { countClasses } from './synergies.js';
@@ -33,16 +33,18 @@ export function queueTurn(S, dx, dy) {
   return true;
 }
 
-export function makeHero(S, cls, x, y) {
-  const m = CLASSES[cls].hp + S.mods.hp;
-  return { cls, x, y, px: x, py: y, vx: x + 0.5, vy: y + 0.5, hp: m, max: m, cd: 0.3 + S.rng() * CLASSES[cls].cd, fl: 0, nb: 0, g: 1, r: 1, d: 1, rg: 0, rgAcc: 0 };
+export function makeHero(S, cls, x, y, tier = 1) {
+  const m = Math.round(CLASSES[cls].hp * TIERS[tier].hp) + S.mods.hp;
+  return { cls, tier, x, y, px: x, py: y, vx: x + 0.5, vy: y + 0.5, hp: m, max: m, cd: 0.3 + S.rng() * CLASSES[cls].cd, fl: 0, nb: 0, g: 1, r: 1, d: 1, rg: 0, rgAcc: 0 };
 }
 
 /** Ajoute un héros en queue, là où la queue se trouvait avant le dernier pas. */
-export function addTail(S, cls) {
+export function addTail(S, cls, tier = 1) {
   const L = S.heroes[S.heroes.length - 1];
-  S.heroes.push(makeHero(S, cls, L.px, L.py));
+  const h = makeHero(S, cls, L.px, L.py, tier);
+  S.heroes.push(h);
   countClasses(S);
+  return h;
 }
 
 /** Repose le cortège le long du chemin d'entrée (au changement de monde), en route vers le haut. */
@@ -91,6 +93,27 @@ function bestSide(S) {
   return best;
 }
 
+/**
+ * Bastion (chevalier palier 3) : il encaisse le choc à la place du meneur, et la file
+ * tourne vers le côté dégagé. Renvoie ce côté, ou null (pas de Bastion assez solide,
+ * ou aucun côté libre).
+ */
+function bastionSave(S) {
+  const H = S.heroes;
+  for (let i = 0; i < H.length; i++) {
+    const b = H[i];
+    if (b.cls !== 'knight' || b.tier < 3) continue;
+    const cost = b.max * TIER3.bastionCrash;
+    if (b.hp <= cost) continue;
+    const side = bestSide(S);
+    if (!side) return null;
+    b.hp -= cost; b.fl = 0.2;
+    emit(S, EV.bastion, H[0].x + 0.5, H[0].y + 0.5, Math.round(cost));
+    return side;
+  }
+  return null;
+}
+
 /** Un pas de grille. Renvoie true si le cortège a avancé. */
 export function moveStep(S) {
   const H = S.heroes;
@@ -106,12 +129,13 @@ export function moveStep(S) {
       S.acc = Math.max(S.acc, S.step - COYOTE.holdMs);
       return;
     }
-    const side = S.time - S.touchAt <= COYOTE.touchWindow ? bestSide(S) : null;
+    const touchedSide = S.time - S.touchAt <= COYOTE.touchWindow ? bestSide(S) : null;
     S.hold = false;
+    const side = touchedSide || bastionSave(S);
     if (!side) { crash(S); return; }
     S.dir = side;
     nx = h.x + side.x; ny = h.y + side.y;
-    emit(S, EV.assist, h.x + 0.5, h.y + 0.5);
+    if (touchedSide) emit(S, EV.assist, h.x + 0.5, h.y + 0.5);
   }
   S.hold = false;
   for (let i = H.length - 1; i >= 0; i--) {

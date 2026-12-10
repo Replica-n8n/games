@@ -75,7 +75,7 @@ function buzz(e) {
 function afterLogic() {
   if (S.phase === 'upgrade' && mode === 'play') {
     mode = 'up';
-    showUpgrades(S, pick, (i, j) => swapHeroes(S, i, j));
+    showUpgrades(S, pick, (i, j) => { swapHeroes(S, i, j); drain(); synergies(S); });
   } else if (S.phase === 'over' && mode === 'play') {
     mode = 'over';
     gameOver();

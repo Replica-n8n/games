@@ -150,3 +150,33 @@ export const ENCIRCLE = { trail: 10, bossShare: 0.25, cooldown: 0.6, ptsBonus: 2
  * cumulent pas ; deux classes différentes, si.
  */
 export const NEIGHBOR = { guard: 0.8, rate: 1.15, dmg: 1.15, regen: 0.25 };
+
+/**
+ * Paliers. Trois héros de la même classe ET du même palier, côte à côte, fusionnent
+ * aussitôt en un héros du palier suivant (3 au plus). Un palier 3 vaut PLUS que les
+ * trois paliers 2 qu'il remplace (en 8 PV / 6 dégâts, il valait moins : +0,4 vague). Il a `hp` fois les PV et
+ * `dmg` fois les dégâts (et les soins) de sa classe. Pour les synergies, un héros compte
+ * pour `weight` héros de sa classe. Pouvoirs : palier 2 = l'ancien pouvoir « ×3 » ;
+ * palier 3 = une règle qui change (voir TIER3).
+ */
+export const TIERS = {
+  1: { hp: 1, dmg: 1, weight: 1 },
+  2: { hp: 3, dmg: 2.5, weight: 3 },
+  3: { hp: 9, dmg: 8, weight: 9 },
+};
+
+export const TIER3 = {
+  /** Bastion : un choc lui coûte cette part de ses PV max, et la file tourne au lieu de perdre son meneur. */
+  bastionCrash: 0.25,
+  /** Vigie : demi-largeur du trait qui traverse l'arène. */
+  vigieWidth: 0.55,
+  /** Flamboyant : dégâts par seconde de la traîne en feu (× bonus de dégâts), appliqués toutes les flameTick s. */
+  flameDps: 6,
+  flameTick: 0.5,
+  /** Saint : un héros tombé revient en queue après saintDelay s, avec saintHp de ses PV. */
+  saintDelay: 4,
+  saintHp: 0.5,
+  /** Grand prêtre : relève priestPerWave héros par vague, après priestDelay s. */
+  priestDelay: 6,
+  priestPerWave: 1,
+};

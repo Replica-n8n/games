@@ -4,12 +4,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, tick, chooseUpgrade, queueTurn, topClass } from '../cortege/src/core/game.js';
 import { moveStep, addTail, makeHero, touched } from '../cortege/src/core/grid.js';
+import { fuse, fusableAt } from '../cortege/src/core/formation.js';
 import { countClasses, synergyMultiplier } from '../cortege/src/core/synergies.js';
 import { heroesAttack, updateEnemies, thornsDamage } from '../cortege/src/core/combat.js';
 import { spawn, pickType, waveCount, isBossWave, stepMs, startWave } from '../cortege/src/core/waves.js';
 import { drawChoices, UPGRADE_IDS } from '../cortege/src/core/upgrades.js';
 import { mulberry32, dailySeed, localDate } from '../cortege/src/core/rng.js';
-import { BOSS, CLASSES, COYOTE, SYNERGY, STEP, POWERS, TICK, WAVES } from '../cortege/src/core/balance.js';
+import { BOSS, CLASSES, COYOTE, SYNERGY, STEP, POWERS, TICK, TIERS, TIER3, WAVES } from '../cortege/src/core/balance.js';
 import { WORLDS, worldOf, loopOf, entryPath } from '../cortege/src/core/worlds.js';
 import { updateOrbs } from '../cortege/src/core/combat.js';
 import { FROG, WISP } from '../cortege/src/core/balance.js';
@@ -127,18 +128,51 @@ test('le dernier héros qui tombe termine la partie', () => {
   assert.equal(events(S, EV.over).length, 1);
 });
 
-test('pouvoir : son éveil s\'annonce quand une classe atteint 3 héros, une fois', () => {
-  const S = calme([[6, 10], [6, 11], [6, 12]], ['knight', 'knight', 'archer']);
-  tick(S, TICK);
-  assert.equal(events(S, EV.power).length, 0);
-  addTail(S, 'knight');
-  tick(S, TICK);
-  assert.equal(events(S, EV.power).length, 1);
-  assert.equal(events(S, EV.power)[0].cls, 'knight');
-  tick(S, TICK);
-  assert.equal(events(S, EV.power).length, 1, 'pas deux fois');
+test('fusion : trois pareils côte à côte deviennent un héros du palier suivant, la file se resserre', () => {
+  const S = calme([[6, 10], [6, 11], [6, 12], [6, 13], [6, 14]], ['archer', 'knight', 'knight', 'knight', 'mage']);
+  assert.equal(fusableAt(S, 0), -1);
+  assert.equal(fusableAt(S, 3), 1);
+  assert.equal(fuse(S, 3), 1);
+  assert.deepEqual(S.heroes.map((h) => h.cls + h.tier), ['archer1', 'knight2', 'mage1']);
+  assert.deepEqual(S.heroes.map((h) => [h.x, h.y]), [[6, 10], [6, 11], [6, 12]], 'chacun reprend la case de son rang');
+  const p = S.heroes[1];
+  assert.equal(p.max, Math.round(CLASSES.knight.hp * TIERS[2].hp));
+  assert.equal(p.hp, p.max);
+  assert.equal(S.cnt.knight, 3, 'un paladin compte pour 3 chevaliers');
+  assert.equal(S.top.knight, 2);
+  const ev = events(S, EV.fuse);
+  assert.equal(ev.length, 1); assert.equal(ev[0].cls, 'knight'); assert.equal(ev[0].n, 2);
 });
 
+test('fusion automatique : une recrue qui forme un trio en queue fusionne en pleine partie', () => {
+  const S = calme([[6, 10], [6, 11], [6, 12], [6, 13]], ['archer', 'mage', 'cleric', 'cleric']);
+  S.dir = { x: 0, y: -1 };
+  moveStep(S);
+  addTail(S, 'cleric');
+  tick(S, TICK);
+  assert.deepEqual(S.heroes.map((h) => h.cls + h.tier), ['archer1', 'mage1', 'cleric2']);
+  assert.equal(events(S, EV.fuse).length, 1);
+});
+
+test('fusion automatique : un échange entre deux vagues qui forme un trio fusionne', () => {
+  const S = calme([[6, 10], [6, 11], [6, 12], [6, 13]], ['knight', 'knight', 'archer', 'knight']);
+  S.phase = 'upgrade';
+  swapHeroes(S, 2, 3);
+  assert.deepEqual(S.heroes.map((h) => h.cls + h.tier), ['knight2', 'archer1']);
+});
+
+test('fusion : jamais deux paliers différents, jamais au-delà du palier 3', () => {
+  const S = calme([[6, 10], [6, 11], [6, 12]], ['knight', 'knight', 'knight']);
+  S.phase = 'upgrade';
+  S.heroes[1] = makeHero(S, 'knight', 6, 11, 2);
+  assert.equal(fusableAt(S, 1), -1);
+  for (let i = 0; i < 3; i++) S.heroes[i] = makeHero(S, 'knight', 6, 10 + i, 3);
+  assert.equal(fusableAt(S, 1), -1);
+  for (let i = 0; i < 3; i++) S.heroes[i] = makeHero(S, 'mage', 6, 10 + i, 2);
+  assert.equal(fuse(S, 0), 0);
+  assert.equal(S.heroes[0].tier, 3);
+  assert.equal(S.heroes.length, 1);
+});
 test('vagues : les monstres arrivent par meutes, d\'un même bord', async () => {
   const { packSize, updateSpawns } = await import('../cortege/src/core/waves.js');
   assert.ok(packSize(10) > packSize(1));
@@ -236,40 +270,103 @@ for (const n of [1, 2, 3]) {
   });
 }
 
-test('pouvoir des chevaliers (3) : les épines renvoient les coups', () => {
-  for (const n of [2, 3]) {
-    const S = calme([[6, 10], [6, 11], [6, 12]].slice(0, n), Array(n).fill('knight'));
+test('paladin : les épines renvoient les coups (pas un simple chevalier)', () => {
+  for (const tier of [1, 2]) {
+    const S = calme([[6, 10]]);
+    S.heroes[0] = makeHero(S, 'knight', 6, 10, tier);
+    countClasses(S);
     const e = spawn(S, 'slime');
     e.x = S.heroes[0].vx; e.y = S.heroes[0].vy + 0.3; e.hp = e.max = 100; e.cd = 0;
     updateEnemies(S, TICK);
-    assert.equal(100 - e.hp, n >= 3 ? thornsDamage(S, e) : 0);
-    if (n >= 3) assert.ok(thornsDamage(S, e) >= e.dmg * 2, 'au moins le double du coup reçu');
+    assert.equal(100 - e.hp, tier >= 2 ? thornsDamage(S, e) : 0);
+    if (tier >= 2) assert.ok(thornsDamage(S, e) >= e.dmg * 2, 'au moins le double du coup reçu');
   }
 });
-
-test('pouvoir des clercs (3) : le soin touche tout le cortège blessé', () => {
-  for (const n of [1, 3]) {
-    const S = calme([[6, 10], [6, 11], [6, 12], [6, 13], [6, 14]], n >= 3 ? ['knight', 'archer', 'cleric', 'cleric', 'cleric'] : ['knight', 'archer', 'cleric', 'mage', 'knight']);
-    for (const h of S.heroes) h.hp = 1;
-    S.heroes.find((h) => h.cls === 'cleric').cd = 0;
+test('grand prêtre : le soin touche tout le cortège blessé', () => {
+  for (const tier of [1, 2]) {
+    const S = calme([[6, 10], [6, 11], [6, 12], [6, 13], [6, 14]], ['knight', 'archer', 'cleric', 'mage', 'knight']);
+    S.heroes[2] = makeHero(S, 'cleric', 6, 12, tier);
+    for (const h of S.heroes) { h.hp = 1; h.cd = 99; }
+    S.heroes[2].cd = 0;
     heroesAttack(S, TICK);
-    const soignes = S.heroes.filter((h) => h.hp > 1).length;
-    assert.equal(soignes, n >= 3 ? 5 : 1);
+    assert.equal(S.heroes.filter((h) => h.hp > 1).length, tier >= 2 ? 5 : 1);
   }
 });
-
-test('pouvoir des archères (3) : la flèche rebondit sur un 2e monstre', () => {
-  for (const n of [2, 3]) {
-    const S = calme([[6, 10], [6, 11], [6, 12]].slice(0, n), Array(n).fill('archer'));
+test('rôdeuse : deux flèches, qui rebondissent sur un 2e monstre', () => {
+  for (const tier of [1, 2]) {
+    const S = calme([[6, 10]]);
+    S.heroes[0] = makeHero(S, 'archer', 6, 10, tier);
     const a = spawn(S, 'orc'), b = spawn(S, 'orc');
-    a.x = 6.5; a.y = 7; b.x = 8; b.y = 7; a.hp = a.max = b.hp = b.max = 100; a.sp = b.sp = 0;
+    a.x = 6.5; a.y = 7; b.x = 9; b.y = 7; a.hp = a.max = b.hp = b.max = 100; a.sp = b.sp = 0;
     S.heroes[0].cd = 0;
-    for (let i = 0; i < 60; i++) { heroesAttack(S, TICK); for (const h of S.heroes) h.cd = 99; tick(S, 0); }
+    heroesAttack(S, TICK);
+    S.heroes[0].cd = 99;
+    assert.equal(S.shots.length, tier >= 2 ? 2 : 1);
     for (let i = 0; i < 60; i++) tick(S, TICK);
-    assert.equal(b.hp < 100, n >= 3, `${n} archères : le 2e monstre ${b.hp < 100 ? 'touché' : 'épargné'}`);
+    assert.equal(b.hp < 100, tier >= 2, `palier ${tier} : le 2e monstre ${b.hp < 100 ? 'touché' : 'épargné'}`);
   }
 });
 
+test('bastion : il encaisse le choc contre un mur, la file tourne sans perdre son meneur', () => {
+  for (const tier of [2, 3]) {
+    const S = calme([[6, 0], [6, 1], [6, 2]], ['archer', 'mage', 'knight']);
+    S.heroes[2] = makeHero(S, 'knight', 6, 2, tier);
+    S.dir = { x: 0, y: -1 };
+    const hp = S.heroes[2].hp;
+    moveStep(S); moveStep(S);
+    if (tier === 3) {
+      assert.equal(S.heroes.length, 3, 'personne ne tombe');
+      assert.equal(S.heroes[0].cls, 'archer');
+      assert.equal(hp - S.heroes[2].hp, S.heroes[2].max * TIER3.bastionCrash);
+      assert.equal(events(S, EV.bastion).length, 1);
+    } else assert.equal(S.heroes.length, 2, 'sans bastion, le meneur tombe');
+  }
+});
+
+test('vigie : son trait traverse l\'arène et touche tout ce qui est sur la ligne', () => {
+  const S = calme([[6, 18]]);
+  S.heroes[0] = makeHero(S, 'archer', 6, 18, 3);
+  const L = [2, 6, 10].map((y) => { const e = spawn(S, 'orc'); e.x = 6.5; e.y = y; e.hp = e.max = 999; e.sp = 0; return e; });
+  const cote = spawn(S, 'orc'); cote.x = 11.5; cote.y = 10; cote.hp = cote.max = 999; cote.sp = 0;
+  S.heroes[0].cd = 0;
+  heroesAttack(S, TICK);
+  assert.ok(L.every((e) => e.hp < 999), 'les trois monstres de la ligne, même à 16 cases');
+  assert.equal(cote.hp, 999);
+  assert.equal(events(S, EV.beam).length, 1);
+});
+
+test('flamboyant : la traîne brûle le monstre qui s\'y trouve', () => {
+  for (const tier of [2, 3]) {
+    const S = calme([[6, 10], [6, 11]]);
+    S.heroes[1] = makeHero(S, 'mage', 6, 11, tier);
+    S.trail = [12 * S.cols + 6];
+    const e = spawn(S, 'orc'); e.x = 6.5; e.y = 12.5; e.hp = e.max = 999; e.sp = 0; e.cd = 99;
+    for (const h of S.heroes) h.cd = 99;
+    for (let i = 0; i < 70; i++) { tick(S, TICK); for (const h of S.heroes) h.cd = 99; }
+    assert.equal(e.hp < 999, tier === 3);
+  }
+});
+
+test('saint : un héros tombé revient en queue ; le grand prêtre, une fois par vague', () => {
+  for (const [tier, attendu] of [[3, 2], [2, 1], [1, 0]]) {
+    const S = calme([[6, 10], [6, 11], [6, 12], [6, 13]], ['knight', 'archer', 'mage', 'cleric']);
+    S.heroes[3] = makeHero(S, 'cleric', 6, 13, tier);
+    for (const h of S.heroes) h.cd = 99;
+    let revenus = 0;
+    for (const k of [1, 1]) {
+      S.heroes[k].hp = 0;
+      for (let i = 0; i < 60 * 8; i++) {
+        tick(S, TICK);
+        revenus += events(S, EV.revive).length;
+        S.ev.n = 0;
+        for (const h of S.heroes) h.cd = 99;
+        // Le cortège doit pouvoir avancer : on le ramène au centre de temps en temps.
+        if (S.heroes[0].y < 3) for (let j = 0; j < S.heroes.length; j++) { S.heroes[j].x = S.heroes[j].px = 6; S.heroes[j].y = S.heroes[j].py = 10 + j; }
+      }
+    }
+    assert.equal(revenus, attendu, `palier ${tier}`);
+  }
+});
 test('acharnement : un monstre qui traîne accélère, sinon une vague pouvait ne jamais finir', () => {
   const S = calme([[0, 0]]);
   const e = spawn(S, 'bat');

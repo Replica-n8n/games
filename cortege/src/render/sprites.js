@@ -21,6 +21,9 @@ export const SPR = {};
 export const SPW = {};
 for (const k in MAPS) { SPR[k] = make(MAPS[k], false); SPW[k] = make(MAPS[k], true); }
 
+/** La clé du sprite d'un héros : sa classe, suivie de son palier à partir de 2 (« knight2 »). */
+export const spriteKey = (cls, tier = 1) => (tier > 1 ? cls + tier : cls);
+
 /** Une petite toile du sprite, pour l'interface (pastilles, cartes). */
 export function spriteCanvas(k) {
   const c = document.createElement('canvas');

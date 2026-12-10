@@ -20,10 +20,13 @@ export const EV = {
   world: 15, // n (numéro du monde), cls (son id)
   orb: 16, // x, y : un feu follet tire
   leap: 17, // x, y : une grenouille bondit
-  power: 20, // cls : une classe atteint 3 héros, son pouvoir s'éveille
   thorns: 21, // x, y : les épines renvoient un coup
   bless: 22, // x, y : la bénédiction soigne tout le cortège
   pack: 19, // x, y, n : une meute entre par un bord
+  beam: 24, // x, y : point visé par la Vigie ; n : son rang dans la file
+  bastion: 25, // x, y, n : le Bastion encaisse un choc (n PV)
+  revive: 26, // x, y, cls : un héros tombé revient en queue
+  fuse: 27, // x, y, cls, n (palier atteint) : trois héros fusionnent
   encircle: 23, // x, y, n : la file refermée écrase n monstres (cases dans S.ringIn)
   assist: 18, // x, y : le meneur a tourné seul devant un mur (écran touché juste avant)
 };

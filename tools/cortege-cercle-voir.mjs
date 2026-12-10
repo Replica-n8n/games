@@ -71,6 +71,38 @@ for (const [w, h] of [[412, 915], [360, 640]]) {
   const a = avant.split(","), b = apres.split(",");
   if (!(a[0] === b[3] && a[3] === b[0])) ko.push(`${h} : l'échange n'a pas eu lieu (${avant} → ${apres})`);
   await p.screenshot({ path: path.join(OUT, `${h}-file-echange.png`) });
+
+  // Fusion automatique : deux chevaliers en tête, une archère, un chevalier ; échanger
+  // l'archère et le chevalier forme deux trios (chevaliers, archères), qui fusionnent aussitôt.
+  await p.evaluate(() => {
+    const S = __cortege.S, k = ["knight", "knight", "archer", "knight", "archer", "archer", "mage", "cleric", "cleric", "mage", "mage", "cleric"];
+    S.heroes.forEach((x, i) => { x.cls = k[i]; x.tier = 1; });
+  });
+  await p.tap("#upF .fh >> nth=7"); await p.tap("#upF .fh >> nth=7"); // reconstruit la file (choisir puis lâcher)
+  await p.screenshot({ path: path.join(OUT, `${h}-fusion-avant.png`) });
+  await p.tap("#upF .fh >> nth=2");
+  await p.tap("#upF .fh >> nth=3");
+  const apres2 = await p.evaluate(() => __cortege.S.heroes.map((x) => x.cls + x.tier).join(","));
+  if (!apres2.startsWith("knight2,archer2")) ko.push(`${h} : l'échange n'a pas fait de paladin (${apres2})`);
+  const pastille = await p.textContent("#syn");
+  if (!/Paladin/.test(pastille)) ko.push(`${h} : la pastille ne dit pas « Paladin » (${pastille})`);
+  await p.screenshot({ path: path.join(OUT, `${h}-fusion-apres.png`) });
+
+  // En jeu : un héros de chaque palier 3, une meute, la traîne en feu et le trait de la Vigie.
+  await p.tap("#upL .upc >> nth=0");
+  await p.waitForTimeout(300);
+  await p.evaluate(async () => {
+    const { makeHero } = await import("/cortege/src/core/grid.js");
+    const { spawn } = await import("/cortege/src/core/waves.js");
+    const S = __cortege.S;
+    const L = [["knight", 3], ["archer", 3], ["mage", 3], ["cleric", 3], ["knight", 2], ["archer", 2]];
+    S.heroes = L.map(([c, t], i) => makeHero(S, c, 6, 9 + i, t));
+    S.dir = { x: 0, y: -1 }; S.q.length = 0; S.trail.length = 0;
+    S.en.length = 0; S.toSpawn = 1; S.spT = 99;
+    for (let i = 0; i < 6; i++) { const e = spawn(S, "orc", false, { x: 6.5, y: 3 }); e.hp = e.max = 400; }
+  });
+  await p.waitForTimeout(900);
+  await p.screenshot({ path: path.join(OUT, `${h}-paliers-jeu.png`) });
   await ctx.close();
 }
 await nav.close();

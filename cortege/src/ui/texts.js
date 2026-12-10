@@ -1,11 +1,30 @@
 // Tous les mots du jeu. Univers et personnages originaux.
 
+/**
+ * Chaque classe et ses paliers (tiers[1] à tiers[3]) : nom et ce que le palier apporte.
+ * Le palier 2 a l'ancien pouvoir « ×3 », le palier 3 change une règle du jeu.
+ */
 export const CLASS_TEXT = {
-  knight: { name: 'Chevalier', power: 'Épines', desc: 'renvoie les coups reçus', aide: 'protège ses voisins : -35 % de dégâts reçus' },
-  archer: { name: 'Archère', power: 'Ricochet', desc: 'flèches qui rebondissent', aide: 'presse ses voisins : +25 % de vitesse d’attaque' },
-  mage: { name: 'Mage', power: 'Déflagration', desc: 'explosions plus larges', aide: 'enflamme ses voisins : +25 % de dégâts' },
-  cleric: { name: 'Clerc', power: 'Bénédiction', desc: 'soigne tout le cortège', aide: 'soigne ses voisins : 1 PV toutes les 2 s' },
+  knight: { name: 'Chevalier', aide: 'protège ses voisins : -20 % de dégâts reçus', tiers: [null,
+    { name: 'Chevalier', power: '' },
+    { name: 'Paladin', power: 'renvoie les coups reçus, et protège jusqu’à deux voisins de chaque côté (-20 % de dégâts)' },
+    { name: 'Bastion', power: 'encaisse les chocs : un mur ne fait plus tomber ton meneur' }] },
+  archer: { name: 'Archère', aide: 'presse ses voisins : +15 % de vitesse d’attaque', tiers: [null,
+    { name: 'Archère', power: '' },
+    { name: 'Rôdeuse', power: 'deux flèches qui rebondissent' },
+    { name: 'Vigie', power: 'tire d’un bout à l’autre de l’arène, à travers tous les monstres' }] },
+  mage: { name: 'Mage', aide: 'enflamme ses voisins : +15 % de dégâts', tiers: [null,
+    { name: 'Mage', power: '' },
+    { name: 'Archimage', power: 'explosions plus larges' },
+    { name: 'Flamboyant', power: 'ta traîne brûle les monstres qui la traversent' }] },
+  cleric: { name: 'Clerc', aide: 'soigne ses voisins : 1 PV toutes les 4 s', tiers: [null,
+    { name: 'Clerc', power: '' },
+    { name: 'Grand prêtre', power: 'soigne toute la file et relève un héros tombé par vague' },
+    { name: 'Saint', power: 'chaque héros tombé revient en queue' }] },
 };
+
+/** Nom d'un héros selon son palier. */
+export const heroName = (h) => CLASS_TEXT[h.cls].tiers[h.tier].name;
 
 export const UPGRADE_TEXT = {
   damage: { icon: '+', title: 'Lames affûtées', desc: '+20 % de dégâts pour tout le cortège' },
@@ -22,10 +41,10 @@ const pct = (m) => Math.round((m - 1) * 100) + ' %';
  * c'est l'accumulation qui doit se sentir, pas seulement le +20 %. */
 export function upgradeText(id, S = null, U = null) {
   if (id.startsWith('recruit:')) {
-    const k = id.slice(8), c = CLASS_TEXT[k];
-    if (!S) return { sprite: k, title: 'Recrue : ' + c.name, desc: 'À 3 : ' + c.desc };
+    const k = id.slice(8), c = CLASS_TEXT[k], up = c.tiers[2];
+    if (!S) return { sprite: k, title: 'Recrue : ' + c.name, desc: '3 côte à côte : ' + up.name };
     const n = S.cnt[k];
-    const next = n + 1 >= 3 ? (n >= 3 ? c.power + ' déjà éveillé' : 'éveille ' + c.power + ' : ' + c.desc) : n + 1 === 2 ? '+30 % de dégâts pour ses ' + c.name.toLowerCase() + 's' : 'à 3 : ' + c.desc;
+    const next = n + 1 === 2 ? '+30 % de dégâts pour ses ' + c.name.toLowerCase() + 's' : '3 côte à côte fusionnent en ' + up.name;
     return { sprite: k, title: 'Recrue : ' + c.name, desc: '×' + n + ' → ×' + (n + 1) + ' · ' + next };
   }
   const t = UPGRADE_TEXT[id];

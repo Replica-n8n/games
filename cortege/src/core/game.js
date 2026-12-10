@@ -8,9 +8,9 @@ import { countClasses } from './synergies.js';
 import { startWave, updateSpawns, updateTokens } from './waves.js';
 import { heroesAttack, reap, updateEnemies, updateOrbs, updateShots } from './combat.js';
 import { applyUpgrade, drawChoices } from './upgrades.js';
-import { encircle, neighborBuffs, neighborRegen, swapHeroes } from './formation.js';
+import { autoFuse, encircle, flameTrail, fuse, fusableAt, neighborBuffs, neighborRegen, swapHeroes, updateRevive } from './formation.js';
 
-export { queueTurn, touched, swapHeroes };
+export { queueTurn, touched, swapHeroes, fuse, fusableAt };
 export { EV } from './events.js';
 
 /**
@@ -30,8 +30,10 @@ export function createGame({ seed, daily = false, slow = false }) {
     cnt: Object.fromEntries(CLASS_KEYS.map((k) => [k, 0])),
     /** Plus grand nombre de héros d'une même classe atteint, par classe (stats de fin). */
     peak: Object.fromEntries(CLASS_KEYS.map((k) => [k, 0])),
-    /** Pouvoirs éveillés (pour annoncer chaque éveil une fois). */
-    pow: Object.fromEntries(CLASS_KEYS.map((k) => [k, false])),
+    /** Plus haut palier présent, par classe. */
+    top: Object.fromEntries(CLASS_KEYS.map((k) => [k, 0])),
+    /** Héros tombés qui reviendront (Saint, Grand prêtre) ; relevés cette vague ; fusions ; traîne en feu. */
+    revive: [], priestUsed: 0, fusions: 0, flame: false,
     /** Traîne (cases quittées par la queue) et encerclement (voir formation.js). */
     trail: [], ringLoop: [], ringIn: [], ringMap: null, ringStack: null, ringCd: 0, rings: 0, loops: 0,
     ev: createEvents(),
@@ -65,22 +67,19 @@ export function tick(S, dt) {
   }
   countClasses(S);
   neighborBuffs(S);
-  for (const k of CLASS_KEYS) {
-    if (S.cnt[k] > S.peak[k]) S.peak[k] = S.cnt[k];
-    // Un pouvoir qui s'éveille (3 héros de la classe) s'annonce à chaque fois.
-    const on = S.cnt[k] >= 3;
-    if (on && !S.pow[k]) emit(S, EV.power, H[0].vx, H[0].vy, 0, k);
-    S.pow[k] = on;
-  }
+  for (const k of CLASS_KEYS) if (S.cnt[k] > S.peak[k]) S.peak[k] = S.cnt[k];
 
   updateSpawns(S, dt);
   updateTokens(S, dt);
   updateEnemies(S, dt);
   heroesAttack(S, dt);
   neighborRegen(S, dt);
+  flameTrail(S, dt);
   updateShots(S, dt);
   updateOrbs(S, dt);
   reap(S);
+  updateRevive(S, dt);
+  autoFuse(S);
 
   if (!H.length) { gameOver(S); return; }
   if (S.toSpawn === 0 && !S.en.length) {
@@ -96,9 +95,11 @@ export function tick(S, dt) {
 export function chooseUpgrade(S, i) {
   if (S.phase !== 'upgrade' || !S.choices || !S.choices[i]) return false;
   applyUpgrade(S, S.choices[i]);
+  autoFuse(S);
   S.choices = null;
   countClasses(S);
   neighborBuffs(S);
+  S.priestUsed = 0;
   startWave(S);
   S.acc = -S.step;
   S.phase = 'play';

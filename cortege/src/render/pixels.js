@@ -6,6 +6,7 @@ export const PAL = {
   G: '#3fae5a', L: '#a0662f', P: '#9a5ce8', T: '#ffe27a', R: '#e8504a', M: '#7d68b0', E: '#ff3b3b',
   O: '#8fb23f', A: '#7a5236', N: '#9aa3ad', C: '#ffffff',
   I: '#9ef0ff', J: '#3fa6c8', F: '#4f9f34', V: '#b5e06a',
+  Q: '#ff9a3c', U: '#2a4fa8', X: '#7a1f2e', Z: '#1f5a5a',
 };
 
 export const MAPS = {
@@ -13,6 +14,16 @@ export const MAPS = {
   archer: ['..GGG...', '.GGGGG.L', '..SSS..L', '.GGGG.LL', 'GGGGGGCL', '.GGGG..L', '.GGGG...', '.DD.DD..'],
   mage: ['...PP..T', '..PPPP.D', '.PPPPPPD', '..SKSK.D', '.PPPPPPD', 'PPPYPPPD', '.PPPPP.D', '.PP.PP.D'],
   cleric: ['..WWWW..', '.WSSSSW.', '..SKSK..', '.WWYWW..', 'WYYYYYW.', '.WWYWW..', '.WWWWW..', '..D..D..'],
+  // Paliers 2 et 3 (fusion de trois). Même silhouette de base, une armure ou une
+  // tenue à part, et un signe qu'on lit de loin : panache, capuche rouge, étoile, mitre, auréole.
+  knight2: ['...RR...', '..YYYY..', '.YKKKKY.', '..SSSS..', 'XWWYYWWX', 'XWYYYYWX', 'XWWYYWWX', '.DD..DD.'],
+  knight3: ['..YNNY..', '.NNNNNN.', '.NKEEKN.', 'YYYSSNN.', 'YUUYNNNN', 'YUYUNNNN', 'YYYYNNN.', '.DD..DD.'],
+  archer2: ['..XXX...', '.XRRRX.L', '..SSS..L', '.RAAR.LL', 'RRAARRCL', '.RAAR..L', '.RRRR...', '.DD.DD..'],
+  archer3: ['..ZZZ.TY', '.ZZZZZ.Y', '..SSS..Y', '.ZZVZ.CY', 'ZZZVZZCY', '.ZZZZ..Y', '.ZZZZ.TY', '.DD.DD..'],
+  mage2: ['...UU..I', '..UYUU.D', '.UUUUUUD', '..SKSK.D', '.UWWWUUD', 'UUUYUUUD', '.UUYUU.D', '.UU.UU.D'],
+  mage3: ['Q.EQE..T', '.EQYQE.Q', '.RRRRRRD', '..SKSK.D', '.RRQRRRD', 'RRQYQRRD', '.RQYQR.D', '.RR.RR.D'],
+  cleric2: ['...Y....', '..YWY..Y', '..YYY..Y', '..SKS..Y', '.WWYWWWY', 'WYYYYYWY', '.WWYWW.Y', '..D..D..'],
+  cleric3: ['.TTTTT..', 'T.....T.', '..SSS...', 'C.SKS.C.', 'CCWYWCC.', '.WYYYW..', '.WWYWW..', '..D..D..'],
   slime: ['........', '..RRRR..', '.RRRRRR.', 'RRCRRCRR', 'RRKRRKRR', 'RRRRRRRR', '.RRRRRR.', '........'],
   bat: ['........', 'M......M', 'MM.MM.MM', 'MMMMMMMM', '.MEMMEM.', '..MMMM..', '...MM...', '........'],
   wisp: ['...I....', '..IIJ...', '..IIIJ..', '.JIIIIJ.', '.ICIICI.', '.IKIIKI.', '..JIIJ..', '...JJ...'],

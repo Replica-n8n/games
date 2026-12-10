@@ -24,7 +24,8 @@ export function jouer(seed, { lent = false } = {}) {
   const bot = createBot();
   // Garde-fou : une partie bloquée (une vague qui ne finit pas) compte comme « au plafond ».
   while (S.phase !== 'over' && S.wave <= PLAFOND && S.time < 3600) {
-    if (S.phase === 'upgrade') chooseUpgrade(S, bot.choose(S));
+    // Le robot moyen fusionne : le jeu le propose à chaque vague.
+    if (S.phase === 'upgrade') { bot.fuseAll(S); chooseUpgrade(S, bot.choose(S)); }
     bot.play(S);
     tick(S, TICK);
     S.ev.n = 0;

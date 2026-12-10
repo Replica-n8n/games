@@ -6,7 +6,7 @@ import { CLASS_TEXT } from '../ui/texts.js';
 import { WORLDS } from '../core/worlds.js';
 
 const MAX = 600;
-const K_TXT = 1, K_P = 2, K_RING = 3, K_SLASH = 4, K_AREA = 5;
+const K_TXT = 1, K_P = 2, K_RING = 3, K_SLASH = 4, K_AREA = 5, K_LINE = 6;
 const pool = [];
 for (let i = 0; i < MAX; i++) pool.push({ k: 0, x: 0, y: 0, vx: 0, vy: 0, col: '', txt: '', t: 0, life: 0, size: 1, r: 0, combo: false, cells: [], cols: 1 });
 let n = 0;
@@ -20,8 +20,10 @@ for (let i = 0; i < 1000; i++) { NUM.push(String(i)); MINUS.push('-' + i); PLUS.
 const num = (a, i) => a[Math.min(999, Math.max(0, i))];
 const JOIN = {}, FALL = {};
 for (const k in CLASS_TEXT) { JOIN[k] = CLASS_TEXT[k].name + ' rejoint !'; FALL[k] = CLASS_TEXT[k].name + ' tombe'; }
-const POWER = {};
-for (const k in CLASS_TEXT) POWER[k] = CLASS_TEXT[k].power + ' !';
+const BACK = {};
+for (const k in CLASS_TEXT) BACK[k] = CLASS_TEXT[k].name + ' revient !';
+const TIER_NAME = {};
+for (const k in CLASS_TEXT) TIER_NAME[k] = CLASS_TEXT[k].tiers.map((t) => (t ? t.name : ""));
 const COMBO = [];
 for (let i = 0; i < 100; i++) COMBO.push('×' + i + ' !');
 const RING = [];
@@ -77,7 +79,7 @@ export function fxEvent(e, S) {
     // Plus le coup est fort, plus le chiffre est gros (et doré au-delà de 10).
     case EV.dmg: text(e.x, e.y, num(NUM, e.n), e.n >= 10 ? '#ffd84a' : '#ffffff', 0.5, Math.min(1.5, 0.75 + e.n * 0.03)); break;
     case EV.heal: text(e.x, e.y, num(PLUS, e.n), '#7dff9a', 0.7, 0.8); break;
-    case EV.slash: add(K_SLASH, e.x, e.y, S.cnt.knight >= 3 ? '#ffd84a' : '#fff', 0.18); break;
+    case EV.slash: add(K_SLASH, e.x, e.y, e.boss ? '#ffd84a' : '#fff', 0.18); break;
     case EV.ring: { const f = add(K_RING, e.x, e.y, '#b583ff', 0.3); if (f) f.r = e.n; break; }
     case EV.kill:
       burst(e.x, e.y, e.boss ? ENEMY_COLORS.boss : ENEMY_COLORS[e.cls]);
@@ -88,8 +90,11 @@ export function fxEvent(e, S) {
     case EV.wave: text(S.cols / 2, S.rows / 2 - 2, (e.boss ? WAVE_BOSS : WAVE)[Math.min(199, e.n)], '#f5c542', 1.8, 1.5); break;
     case EV.world: if (S.wave > 1 || S.loop) text(S.cols / 2, S.rows / 2 - 4, worldText(e.n, S.loop), '#9ef0ff', 2.2, 1.6); break;
     case EV.leap: burst(e.x, e.y + 0.3, '#5a4a32'); break;
-    case EV.power:
-      text(S.cols / 2, S.rows / 2 - 1, POWER[e.cls], '#ffd84a', 1.8, 1.7);
+    case EV.fuse:
+      // Fusion faite sur l’écran d’amélioration : la file la montre déjà, et l’effet
+      // resterait figé derrière la carte puis jaillirait par-dessus « Vague n ».
+      if (S.phase === "upgrade") break;
+      text(e.x, e.y - 0.9, TIER_NAME[e.cls][e.n] + ' !', '#ffd84a', 2.2, 1.4);
       burst(e.x, e.y, CLASS_COLORS[e.cls]); burst(e.x, e.y, '#ffd84a');
       { const f = add(K_RING, e.x, e.y, '#ffd84a', 0.6); if (f) f.r = 3; }
       shake(0.12);
@@ -109,6 +114,21 @@ export function fxEvent(e, S) {
       shake(0.18);
       break;
     }
+    case EV.beam: {
+      // Le trait de la Vigie, du héros au bord de l'arène, à travers le monstre visé.
+      const h = S.heroes[e.n];
+      if (!h) break;
+      const dx = e.x - h.vx, dy = e.y - h.vy, d = Math.hypot(dx, dy) || 1, L = S.cols + S.rows;
+      const f = add(K_LINE, h.vx, h.vy, '#d8ff8a', 0.22);
+      if (f) { f.vx = h.vx + (dx / d) * L; f.vy = h.vy + (dy / d) * L; }
+      break;
+    }
+    case EV.bastion:
+      text(e.x, e.y - 0.5, 'Bastion !', '#9ec9ff', 1.1, 1.1);
+      { const f = add(K_RING, e.x, e.y, '#9ec9ff', 0.45); if (f) f.r = 1.6; }
+      shake(0.2);
+      break;
+    case EV.revive: text(e.x, e.y - 0.4, BACK[e.cls], '#7dff9a', 1.2, 0.9); { const f = add(K_RING, e.x, e.y, '#7dff9a', 0.5); if (f) f.r = 1.2; } break;
     case EV.assist: text(e.x, e.y - 0.4, 'Ouf !', '#f5c542', 1); break;
     case EV.bossArrive: text(S.cols / 2, S.rows / 2, 'Un chef orc arrive !', '#e8574a', 1.6, 1.2); break;
   }
@@ -149,6 +169,9 @@ export function drawFx(ctx, T) {
     } else if (f.k === K_RING) {
       ctx.strokeStyle = f.col; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(f.x * T, f.y * T, f.r * T * (0.3 + 0.7 * k), 0, 7); ctx.stroke();
+    } else if (f.k === K_LINE) {
+      ctx.strokeStyle = f.col; ctx.lineWidth = Math.max(2, T / 6) * (1 - k);
+      ctx.beginPath(); ctx.moveTo(f.x * T, f.y * T); ctx.lineTo(f.vx * T, f.vy * T); ctx.stroke();
     } else if (f.k === K_AREA) {
       // Les cases enfermées s'illuminent, puis s'éteignent.
       ctx.fillStyle = f.col;
