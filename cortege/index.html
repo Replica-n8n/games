@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Cortège</title>
 <meta name="description" content="Mène une file de héros en pixel art à travers des vagues de monstres. Un snake qui se bat tout seul : recrute, combine les classes, choisis une amélioration entre les vagues.">
-<meta name="theme-color" content="#151026">
+<meta name="theme-color" content="#241453">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -19,20 +19,20 @@
 <link rel="preload" href="fonts/pixelify-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="hors-partie">
 <div class="app">
-  <div class="hud">
-    <span class="t">Cortège</span>
-    <span class="stat">Vague <b id="hw">0</b></span>
-    <span class="stat">Score <b id="hs">0</b></span>
-    <button class="ib" id="snd" aria-pressed="true">Son</button>
-    <button class="ib" id="pz" aria-label="Pause">II</button>
+  <!-- Le fronton de la borne : le titre en pixels dessinés (le C de la police se lisait O). -->
+  <div class="fronton">
+    <div class="t"><svg class="logo" viewBox="0 0 42 12" width="126" height="36" shape-rendering="crispEdges" role="img" aria-label="Cortège"><path fill="#4a0a2c" transform="translate(1 1)" d="M25 1h1v1h-1zM1 2h4v1h-4zM20 2h2v1h-2zM26 2h1v1h-1zM0 3h2v1h-2zM4 3h2v1h-2zM20 3h2v1h-2zM0 4h2v1h-2zM8 4h3v1h-3zM13 4h2v1h-2zM16 4h2v1h-2zM19 4h4v1h-4zM25 4h3v1h-3zM31 4h4v1h-4zM37 4h3v1h-3zM0 5h2v1h-2zM7 5h2v1h-2zM10 5h2v1h-2zM13 5h4v1h-4zM20 5h2v1h-2zM24 5h2v1h-2zM27 5h2v1h-2zM30 5h2v1h-2zM33 5h2v1h-2zM36 5h2v1h-2zM39 5h2v1h-2zM0 6h2v1h-2zM7 6h2v1h-2zM10 6h2v1h-2zM13 6h2v1h-2zM20 6h2v1h-2zM24 6h5v1h-5zM30 6h2v1h-2zM33 6h2v1h-2zM36 6h5v1h-5zM0 7h2v1h-2zM4 7h2v1h-2zM7 7h2v1h-2zM10 7h2v1h-2zM13 7h2v1h-2zM20 7h2v1h-2zM24 7h2v1h-2zM31 7h4v1h-4zM36 7h2v1h-2zM1 8h4v1h-4zM8 8h3v1h-3zM13 8h2v1h-2zM21 8h2v1h-2zM25 8h4v1h-4zM33 8h2v1h-2zM37 8h4v1h-4zM30 9h2v1h-2zM33 9h2v1h-2zM31 10h3v1h-3z"/><path fill="#ffe27a" d="M1 3h1v1h-1zM4 3h1v1h-1zM20 3h2v1h-2zM0 4h2v1h-2zM20 4h2v1h-2zM0 5h2v1h-2zM8 5h1v1h-1zM10 5h1v1h-1zM13 5h2v1h-2zM16 5h1v1h-1zM20 5h2v1h-2zM25 5h1v1h-1zM27 5h1v1h-1zM31 5h1v1h-1zM33 5h2v1h-2zM37 5h1v1h-1zM39 5h1v1h-1zM0 6h2v1h-2zM7 6h2v1h-2zM10 6h2v1h-2zM13 6h2v1h-2zM20 6h2v1h-2zM24 6h2v1h-2zM27 6h2v1h-2zM30 6h2v1h-2zM33 6h2v1h-2zM36 6h2v1h-2zM39 6h2v1h-2zM0 7h2v1h-2zM7 7h2v1h-2zM10 7h2v1h-2zM13 7h2v1h-2zM20 7h2v1h-2zM24 7h2v1h-2zM31 7h1v1h-1zM33 7h2v1h-2zM36 7h2v1h-2zM1 8h1v1h-1zM4 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM13 8h2v1h-2zM21 8h1v1h-1zM25 8h1v1h-1zM33 8h2v1h-2zM37 8h1v1h-1zM33 9h2v1h-2zM31 10h1v1h-1zM33 10h1v1h-1z"/><path fill="#fff6c4" d="M25 1h1v1h-1zM1 2h4v1h-4zM20 2h2v1h-2zM26 2h1v1h-1zM0 3h1v1h-1zM5 3h1v1h-1zM8 4h3v1h-3zM13 4h2v1h-2zM16 4h2v1h-2zM19 4h1v1h-1zM22 4h1v1h-1zM25 4h3v1h-3zM31 4h4v1h-4zM37 4h3v1h-3zM7 5h1v1h-1zM11 5h1v1h-1zM15 5h1v1h-1zM24 5h1v1h-1zM28 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM40 5h1v1h-1zM26 6h1v1h-1zM38 6h1v1h-1zM4 7h2v1h-2zM32 7h1v1h-1zM2 8h2v1h-2zM9 8h1v1h-1zM22 8h1v1h-1zM26 8h3v1h-3zM38 8h3v1h-3zM30 9h2v1h-2zM32 10h1v1h-1z"/></svg></div>
+    <button class="bt" id="snd" aria-pressed="true" aria-label="Son"><svg class="ic-son" width="22" height="22" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 4h2v3H1zM3 3h1v5H3zM4 2h1v7H4zM5 1h1v9H5z"/><path class="ondes" fill="currentColor" d="M7 4h1v3H7zM9 2h1v7H9z"/><path class="barre" fill="#ff5f8f" d="M7 3h1v1H7zM8 4h1v1H8zM9 5h1v1H9zM10 6h1v1h-1zM7 7h1v1H7zM9 3h1v1H9zM10 2h1v1h-1zM8 6h1v1H8z"/></svg></button>
+    <button class="bt" id="pz" aria-label="Pause"><svg width="20" height="20" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 1h2v8H2zM6 1h2v8H6z"/></svg></button>
   </div>
+  <div class="compteurs"><div><i>Vague</i><b id="hw">0</b></div><div><i>Score</i><b id="hs">0</b></div></div>
   <div class="arena" id="arena">
-    <canvas id="cv" aria-label="L'arène"></canvas>
+    <div class="borne" id="borne"><div class="crt"><canvas id="cv" aria-label="L'arène"></canvas></div></div>
 
     <div class="ov show" id="menu"><div class="card">
-      <h1>Cortège</h1>
+      <h1><svg class="logo grand" viewBox="0 0 42 12" width="252" height="72" shape-rendering="crispEdges" role="img" aria-label="Cortège"><path fill="#4a0a2c" transform="translate(1 1)" d="M25 1h1v1h-1zM1 2h4v1h-4zM20 2h2v1h-2zM26 2h1v1h-1zM0 3h2v1h-2zM4 3h2v1h-2zM20 3h2v1h-2zM0 4h2v1h-2zM8 4h3v1h-3zM13 4h2v1h-2zM16 4h2v1h-2zM19 4h4v1h-4zM25 4h3v1h-3zM31 4h4v1h-4zM37 4h3v1h-3zM0 5h2v1h-2zM7 5h2v1h-2zM10 5h2v1h-2zM13 5h4v1h-4zM20 5h2v1h-2zM24 5h2v1h-2zM27 5h2v1h-2zM30 5h2v1h-2zM33 5h2v1h-2zM36 5h2v1h-2zM39 5h2v1h-2zM0 6h2v1h-2zM7 6h2v1h-2zM10 6h2v1h-2zM13 6h2v1h-2zM20 6h2v1h-2zM24 6h5v1h-5zM30 6h2v1h-2zM33 6h2v1h-2zM36 6h5v1h-5zM0 7h2v1h-2zM4 7h2v1h-2zM7 7h2v1h-2zM10 7h2v1h-2zM13 7h2v1h-2zM20 7h2v1h-2zM24 7h2v1h-2zM31 7h4v1h-4zM36 7h2v1h-2zM1 8h4v1h-4zM8 8h3v1h-3zM13 8h2v1h-2zM21 8h2v1h-2zM25 8h4v1h-4zM33 8h2v1h-2zM37 8h4v1h-4zM30 9h2v1h-2zM33 9h2v1h-2zM31 10h3v1h-3z"/><path fill="#ffe27a" d="M1 3h1v1h-1zM4 3h1v1h-1zM20 3h2v1h-2zM0 4h2v1h-2zM20 4h2v1h-2zM0 5h2v1h-2zM8 5h1v1h-1zM10 5h1v1h-1zM13 5h2v1h-2zM16 5h1v1h-1zM20 5h2v1h-2zM25 5h1v1h-1zM27 5h1v1h-1zM31 5h1v1h-1zM33 5h2v1h-2zM37 5h1v1h-1zM39 5h1v1h-1zM0 6h2v1h-2zM7 6h2v1h-2zM10 6h2v1h-2zM13 6h2v1h-2zM20 6h2v1h-2zM24 6h2v1h-2zM27 6h2v1h-2zM30 6h2v1h-2zM33 6h2v1h-2zM36 6h2v1h-2zM39 6h2v1h-2zM0 7h2v1h-2zM7 7h2v1h-2zM10 7h2v1h-2zM13 7h2v1h-2zM20 7h2v1h-2zM24 7h2v1h-2zM31 7h1v1h-1zM33 7h2v1h-2zM36 7h2v1h-2zM1 8h1v1h-1zM4 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM13 8h2v1h-2zM21 8h1v1h-1zM25 8h1v1h-1zM33 8h2v1h-2zM37 8h1v1h-1zM33 9h2v1h-2zM31 10h1v1h-1zM33 10h1v1h-1z"/><path fill="#fff6c4" d="M25 1h1v1h-1zM1 2h4v1h-4zM20 2h2v1h-2zM26 2h1v1h-1zM0 3h1v1h-1zM5 3h1v1h-1zM8 4h3v1h-3zM13 4h2v1h-2zM16 4h2v1h-2zM19 4h1v1h-1zM22 4h1v1h-1zM25 4h3v1h-3zM31 4h4v1h-4zM37 4h3v1h-3zM7 5h1v1h-1zM11 5h1v1h-1zM15 5h1v1h-1zM24 5h1v1h-1zM28 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM40 5h1v1h-1zM26 6h1v1h-1zM38 6h1v1h-1zM4 7h2v1h-2zM32 7h1v1h-1zM2 8h2v1h-2zM9 8h1v1h-1zM22 8h1v1h-1zM26 8h3v1h-3zM38 8h3v1h-3zM30 9h2v1h-2zM32 10h1v1h-1z"/></svg></h1>
       <div class="maj" id="maj" role="status" hidden>Nouvelle version disponible. <button class="lien" id="recharger">Recharger</button></div>
       <p>Mène ta file de héros à travers les vagues de monstres. Passe sur les bannières dorées pour recruter, évite les murs et ta propre queue. Toutes les 5 vagues, un chef, puis un nouveau monde.</p>
       <button class="btn" id="bPlay">Jouer</button>

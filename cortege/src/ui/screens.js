@@ -10,6 +10,8 @@ const OVERLAYS = ['menu', 'up', 'go', 'pause'];
 /** Montre un écran (ou aucun avec null) et y place le focus clavier. */
 export function show(id) {
   for (const o of OVERLAYS) $(o).classList.toggle('show', o === id);
+  // Hors partie (menu, fin), les compteurs et les pastilles cèdent leur place à l'écran.
+  document.body.classList.toggle('hors-partie', id === 'menu' || id === 'go');
   if (id) {
     const first = /** @type {HTMLElement|null} */ ($(id).querySelector('button:not([hidden])'));
     first?.focus({ preventScroll: true });
@@ -42,9 +44,10 @@ export function synergies(S) {
     d.title = label;
     d.setAttribute('role', 'img');
     d.setAttribute('aria-label', label);
-    const s = document.createElement('span');
-    s.textContent = '×' + n;
-    d.append(spriteCanvas(k), s);
+    const nm = document.createElement('b'), s = document.createElement('span');
+    nm.textContent = t.name;
+    s.append(spriteCanvas(k), '×' + n);
+    d.append(nm, s);
     box.appendChild(d);
   }
 }

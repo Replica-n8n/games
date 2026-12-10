@@ -1,19 +1,28 @@
-/* VOICE: arcade de poche, chaleureuse, nocturne
-   IDEA: une mini borne d'arcade, un donjon vu de haut
-   COLOUR and TYPE: nuit violette #151026, pierre #2a2340, or #f5c542, rouge #e8574a ; Pixelify Sans (OFL, hébergée ici)
-   LAYOUT: barre d'infos en haut, arène au centre, synergies en bas, écrans en surimpression */
+/* Direction « Borne 16 bits » (choisie par Julie le 2026-12-10, planche docs/cortege/da/) :
+   une borne d'arcade. Fronton rose bordé d'or avec le titre en pixels dessinés, blocs
+   biseautés (lumière en haut à gauche, ombre en bas à droite), écran cathodique arrondi
+   autour de l'arène (lignes de balayage, vignettage, reflet), pastilles en blocs.
+   Nuit violette #241453, bloc #2b1a5a, or #ffd25a, rose #ff5f8f ; Pixelify Sans (OFL, hébergée ici). */
 @font-face {
   font-family: "Pixelify Sans";
   src: url("fonts/pixelify-sans-latin.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
 }
-:root { color-scheme: dark; --bg: #151026; --panel: #211a38; --stone: #3a3058; --ink: #f3ecdc; --dim: #a89cc4; --gold: #f5c542; --red: #e8574a; }
+:root {
+  color-scheme: dark;
+  --nuit: #241453; --bloc: #2b1a5a; --bloc-ombre: #160c36; --bloc-lum: #5b45a8; --fond-noir: #12082c;
+  --ink: #fff3d6; --dim: #c9b9f2; --gold: #ffd25a; --gold-txt: #ffe27a; --gold-ombre: #c48a12; --gold-lum: #fff1b0;
+  --rose: #ff5f8f; --rose-fonce: #c2306a; --red: #e8574a;
+  /* Un bloc biseauté : lumière en haut à gauche, ombre en bas à droite. */
+  --biseau: inset -3px -3px 0 var(--bloc-ombre), inset 3px 3px 0 var(--bloc-lum);
+  --biseau-or: inset -3px -3px 0 var(--gold-ombre), inset 3px 3px 0 var(--gold-lum);
+}
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; }
 body {
   margin: 0;
-  background: radial-gradient(120% 80% at 50% 0%, #221a3d 0%, var(--bg) 60%);
+  background: linear-gradient(180deg, #3a1d6e 0%, var(--nuit) 40%, #1a1046 100%);
   color: var(--ink);
   font: 16px/1.4 "Pixelify Sans", ui-monospace, monospace;
   /* La police hébergée ne contient que le latin : sa ligature « fi » est ailleurs et sortait en « A ». */
@@ -25,8 +34,8 @@ body {
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
 }
-button { font: inherit; color: inherit; cursor: pointer; }
-button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
@@ -34,55 +43,100 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   height: 100dvh; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-.hud { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
-.hud .t { font-size: 22px; font-weight: 700; margin-right: auto; color: var(--gold); text-shadow: 2px 2px 0 #7a3b1c; }
-.stat { font-size: 14px; color: var(--dim); white-space: nowrap; }
-.stat b { font-size: 17px; color: var(--ink); }
-.ib { background: var(--panel); border: 2px solid var(--stone); border-radius: 8px; min-width: 44px; min-height: 44px; padding: 0 10px; font-size: 14px; }
-.arena { flex: 1; display: grid; place-items: center; touch-action: none; overscroll-behavior: none; position: relative; padding: 6px; }
-#cv { display: block; border-radius: 6px; box-shadow: 0 0 0 3px var(--stone), 0 0 0 6px #0c0918, 0 18px 40px #0008; touch-action: none; }
-.syn { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px 12px 12px; height: 60px; }
-/* Une seule rangée de hauteur fixe : à ×3, le nom du pouvoir allongeait la pastille et
-   l'arène rétrécissait. Le nom de la classe et du pouvoir sont dans l'aria-label. */
-.chip { display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--panel); border: 2px solid var(--stone); border-radius: 20px; padding: 0 8px; font-size: 16px; font-weight: 700; color: var(--dim); white-space: nowrap; overflow: hidden; }
-.chip canvas { width: 24px; height: 24px; image-rendering: pixelated; flex: none; }
-.chip.on { border-color: var(--gold); color: var(--ink); }
-.chip.max { background: #3a2c10; color: var(--gold); }
-.chip.max::after { content: "★"; font-size: 14px; }
-.chip.off { opacity: .45; }
 
-/* Écrans en surimpression. Pas de flou pendant le jeu (coûteux sur téléphone) :
-   le voile est opaque à 80 %, il suffit. */
-.ov { position: absolute; inset: 0; display: none; place-items: center; padding: 16px; background: #0d0a1ad0; touch-action: auto; }
+/* ---------- Le fronton ---------- */
+.fronton {
+  flex: none; display: flex; align-items: center; gap: 8px; margin: 14px 12px 0; height: 58px; padding: 0 7px 0 12px;
+  background: linear-gradient(180deg, var(--rose) 0 8%, var(--rose-fonce) 8% 92%, #7a1648 92%);
+  box-shadow: 0 -4px 0 var(--gold), 0 4px 0 var(--gold), -4px 0 0 var(--gold), 4px 0 0 var(--gold), 0 8px 0 var(--fond-noir);
+}
+.fronton .t { margin: 0 auto 0 0; line-height: 0; }
+.logo { display: block; }
+.bt { width: 44px; height: 44px; display: grid; place-items: center; background: var(--bloc); box-shadow: var(--biseau); color: var(--ink); padding: 0; }
+.bt:active { box-shadow: inset 3px 3px 0 var(--bloc-ombre); }
+#snd .barre { display: none; }
+#snd[aria-pressed="false"] .barre { display: inline; }
+#snd[aria-pressed="false"] .ondes { display: none; }
+
+.compteurs { flex: none; display: flex; gap: 8px; margin: 14px 12px 0; }
+.compteurs div { flex: 1; height: 38px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; background: var(--bloc); box-shadow: var(--biseau); }
+.compteurs i { font-style: normal; font-size: 15px; color: var(--dim); text-transform: uppercase; }
+.compteurs b { font-size: 22px; color: var(--gold-txt); font-variant-numeric: tabular-nums; }
+
+/* ---------- La borne et son écran ---------- */
+.arena { flex: 1; display: grid; place-items: center; touch-action: none; overscroll-behavior: none; position: relative; padding: 8px 6px; }
+.borne { padding: 10px; border-radius: 20px; background: linear-gradient(160deg, #3c2d6e, #150c33); box-shadow: inset 0 2px 0 #6b58b0, inset 0 -3px 0 #0b0620, 0 6px 0 #0b0620; }
+.crt { position: relative; border-radius: 14px / 16px; overflow: hidden; box-shadow: 0 0 0 2px #07031a, 0 0 22px #6be3ff55; line-height: 0; }
+/* Le verre de l'écran : lignes de balayage, bords assombris, reflet. Aucun flou (coûteux en jeu). */
+.crt::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(180deg, #00000000 0 2px, #0000002e 2px 3px),
+    radial-gradient(120% 110% at 50% 50%, transparent 62%, #05021288 100%),
+    linear-gradient(170deg, #ffffff14 0 18%, transparent 30%);
+}
+#cv { display: block; touch-action: none; }
+
+/* ---------- Pastilles de synergie : une rangée de blocs, hauteur fixe ---------- */
+.syn { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px 12px 14px; height: 74px; }
+.chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; background: var(--bloc); box-shadow: var(--biseau); color: var(--ink); white-space: nowrap; overflow: hidden; line-height: 1.1; }
+.chip b { font-size: 14px; font-weight: 500; color: #e3d8ff; }
+.chip span { display: inline-flex; align-items: center; gap: 4px; font-size: 19px; font-weight: 700; }
+.chip canvas { width: 18px; height: 18px; image-rendering: pixelated; flex: none; }
+.chip.on { box-shadow: var(--biseau), 0 0 0 2px var(--gold); }
+.chip.max { background: var(--gold); box-shadow: var(--biseau-or), 0 0 0 3px var(--rose); }
+.chip.max b, .chip.max span { color: #2a1405; }
+.chip.off b { color: #b6a6e2; }
+.chip.off span { color: #cfc2f2; }
+
+/* ---------- Écrans en surimpression. Pas de flou pendant le jeu (coûteux sur téléphone). ---------- */
+.ov { position: absolute; inset: 0; display: none; place-items: center; padding: 10px; background: #0d0a1ad0; touch-action: auto; }
 .ov.show { display: grid; }
-.card { background: var(--panel); border: 3px solid var(--stone); border-radius: 12px; padding: 22px 20px; width: min(380px, 100%); max-height: 100%; overflow: auto; text-align: center; box-shadow: 0 10px 0 #0c0918; }
-.card h1 { font-size: 48px; line-height: 1.05; margin: 0 0 6px; color: var(--gold); text-shadow: 3px 3px 0 #7a3b1c; }
-.card h2 { font-size: 30px; line-height: 1.1; margin: 0 0 4px; }
+.card { background: var(--bloc); box-shadow: inset -4px -4px 0 var(--bloc-ombre), inset 4px 4px 0 var(--bloc-lum), 0 0 0 4px var(--gold), 0 10px 0 4px var(--fond-noir); padding: 18px 18px; width: min(380px, 100%); max-height: 100%; overflow: auto; text-align: center; }
+.card h1 .logo { width: 210px; height: 60px; }
+.card h1 { margin: 0 0 8px; line-height: 0; display: flex; justify-content: center; }
+.card h2 { font-size: 30px; line-height: 1.1; margin: 0 0 4px; color: var(--gold-txt); text-shadow: 3px 3px 0 #4a0a2c; }
 .card p { margin: 6px 0 14px; color: var(--dim); font-size: 15px; }
-.btn { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 0; border-radius: 8px; background: var(--gold); color: #2a1a05; font-weight: 700; font-size: 18px; box-shadow: 0 4px 0 #a87a14; }
-.btn.alt { background: var(--stone); color: var(--ink); box-shadow: 0 4px 0 #1c1530; }
-.btn:active { transform: translateY(3px); box-shadow: none; }
-.upl { display: grid; gap: 10px; margin-top: 12px; }
-.upc { display: flex; gap: 12px; align-items: center; text-align: left; background: #2c2448; border: 2px solid #3f3563; border-radius: 10px; padding: 12px; min-height: 64px; }
-.upc:hover, .upc:focus-visible { border-color: var(--gold); }
-.upc b { display: block; font-size: 17px; }
-.upc span { font-size: 14px; color: var(--dim); }
-.upc i { flex: none; width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 18px; color: #2a1a05; background: var(--gold); }
-.upc i.spr { background: var(--stone); }
-.upc i canvas { width: 28px; height: 28px; image-rendering: pixelated; }
-.help { font-size: 14px; color: var(--dim); margin-top: 16px; line-height: 1.5; }
-.rec { font-size: 14px; color: var(--dim); margin-top: 12px; }
-.big { font-size: 56px; color: var(--gold); line-height: 1; margin: 10px 0 4px; font-weight: 700; }
-.tag { font-size: 14px; color: #8d82a8; margin-top: 10px; }
-.maj { margin: 4px 0 10px; padding: 8px 10px; border: 2px solid var(--gold); border-radius: 8px; font-size: 14px; color: var(--ink); }
-.lien { background: none; border: 0; padding: 0 4px; min-height: 44px; color: var(--gold); font-weight: 700; text-decoration: underline; }
+.btn { display: block; width: 100%; min-height: 48px; margin-top: 10px; background: var(--gold); color: #2a1405; font-weight: 700; font-size: 19px; box-shadow: var(--biseau-or), 0 4px 0 var(--fond-noir); }
+.btn.alt { background: var(--bloc); color: var(--ink); box-shadow: var(--biseau), 0 4px 0 var(--fond-noir); }
+.btn:active { transform: translateY(3px); box-shadow: inset 3px 3px 0 #0006; }
+.upl { display: grid; gap: 12px; margin-top: 12px; }
+.upc { display: flex; gap: 12px; align-items: center; text-align: left; background: #3a2670; box-shadow: var(--biseau); padding: 12px; min-height: 64px; }
+.upc:hover, .upc:focus-visible { box-shadow: var(--biseau), 0 0 0 3px var(--gold); outline: none; }
+.upc b { display: block; font-size: 18px; color: var(--gold-txt); }
+.upc span { font-size: 15px; color: #e3d8ff; }
+.upc i { flex: none; width: 48px; height: 48px; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 20px; color: #2a1405; background: var(--gold); box-shadow: var(--biseau-or); }
+.upc i.spr { background: var(--bloc); box-shadow: var(--biseau); }
+.upc i canvas { width: 36px; height: 36px; image-rendering: pixelated; }
+.help { font-size: 14px; color: var(--dim); margin-top: 12px; line-height: 1.4; }
+.rec { font-size: 14px; color: var(--dim); margin-top: 10px; }
+.big { font-size: 56px; color: var(--gold-txt); line-height: 1; margin: 10px 0 4px; font-weight: 700; text-shadow: 3px 3px 0 #4a0a2c; }
+.tag { font-size: 14px; color: #b6a6e2; margin-top: 12px; }
+.maj { margin: 4px 0 10px; padding: 8px 10px; box-shadow: 0 0 0 3px var(--gold); font-size: 14px; color: var(--ink); }
+.lien { background: none; padding: 0 4px; min-height: 44px; color: var(--gold-txt); font-weight: 700; text-decoration: underline; }
 .card .aide { font-size: 14px; color: var(--ink); margin: 8px 0 0; }
-.opts { margin-top: 12px; display: grid; gap: 8px; justify-items: center; }
-.toggle { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 8px; border: 2px solid var(--stone); background: #2c2448; font-size: 15px; }
-.toggle[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.opts { margin-top: 10px; display: grid; gap: 8px; justify-items: center; }
+.toggle { min-height: 44px; min-width: 44px; padding: 0 14px; background: var(--bloc); box-shadow: var(--biseau); font-size: 15px; }
+.toggle[aria-pressed="true"] { color: var(--gold-txt); box-shadow: var(--biseau), 0 0 0 2px var(--gold); }
 .toggle::before { content: "○ "; }
 .toggle[aria-pressed="true"]::before { content: "● "; }
-.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 4px; }
-.stats div { background: #2c2448; border-radius: 8px; padding: 6px 8px; }
-.stats dt { font-size: 14px; color: var(--dim); }
-.stats dd { margin: 0; font-size: 20px; font-weight: 700; }
+.card .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 4px; }
+.card .stats div { background: #3a2670; box-shadow: var(--biseau); padding: 6px 8px; }
+.card .stats dt { font-size: 14px; color: var(--dim); }
+.card .stats dd { margin: 0; font-size: 20px; font-weight: 700; color: var(--gold-txt); }
+
+/* Hors partie : ni compteurs ni pastilles, l'écran prend toute la borne. */
+.hors-partie .compteurs, .hors-partie .syn { display: none; }
+
+/* Petits écrans (360 × 640) : tout se resserre. */
+@media (max-height: 700px) {
+  .fronton { margin-top: 8px; height: 50px; }
+  .compteurs { margin-top: 10px; }
+  .compteurs div { height: 32px; }
+  .syn { height: 64px; padding-bottom: 8px; }
+  .chip b { display: none; }
+  .card h1 .logo { width: 168px; height: 48px; }
+  .card { padding: 12px 14px; }
+  .card p { margin: 4px 0 8px; font-size: 14px; }
+  .help { margin-top: 8px; }
+}

@@ -20,7 +20,7 @@ export function initRender(canvas) {
 /** Ajuste la toile (w = numéro du monde) à la place disponible ; le sol est repeint seulement si besoin. */
 export function layout(box, c, r, w) {
   const nd = Math.min(window.devicePixelRatio || 1, 3);
-  const nT = Math.max(10, Math.floor(Math.min((box.width - 20) / c, (box.height - 20) / r)));
+  const nT = Math.max(10, Math.floor(Math.min((box.width - 36) / c, (box.height - 40) / r)));
   if (nT === T && nd === dpr && c === cols && r === rows && w === world && floorC.width) return;
   T = nT; dpr = nd; cols = c; rows = r; world = w;
   cv.width = Math.round(T * cols * dpr);
@@ -32,8 +32,9 @@ export function layout(box, c, r, w) {
   paintFloor(floorC, { cols, rows, T, dpr, world });
 }
 
+/** Un sprite dont le DESSIN (16 px sur 18) fait sc case. */
 function spr(img, cx, cy, sc) {
-  const s = T * sc;
+  const s = T * sc * 18 / 16;
   ctx.drawImage(img, Math.round(cx * T - s / 2), Math.round(cy * T - s / 2), Math.round(s), Math.round(s));
 }
 function shadow(cx, cy, w) {

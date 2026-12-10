@@ -187,7 +187,7 @@ $('bCopy').addEventListener('click', async () => {
 });
 
 const sb = $('snd');
-const setSndBtn = () => { sb.textContent = soundOn() ? 'Son' : 'Muet'; sb.setAttribute('aria-pressed', String(soundOn())); };
+const setSndBtn = () => { sb.setAttribute('aria-label', soundOn() ? 'Son' : 'Muet'); sb.setAttribute('aria-pressed', String(soundOn())); };
 setSndBtn();
 sb.addEventListener('click', () => {
   setSound(!soundOn());

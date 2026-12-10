@@ -2,11 +2,15 @@
 import { mulberry32 } from '../core/rng.js';
 import { WORLDS } from '../core/worlds.js';
 
-/** Couleurs du sol de chaque monde : case claire, case sombre, liseré, rayure. */
+/**
+ * Sol de chaque monde, façon borne 16 bits : dalle claire, dalle sombre, joint sombre
+ * (bas et droite), arête claire (haut), puis le détail (touffes, fissures, roseaux) et
+ * ses deux couleurs, les petites taches (fleurs, os, lucioles), et la lueur.
+ */
 const SOLS = {
-  plaine: ['#241d3b', '#211a35', '#2d2549', '#1a142b'],
-  crypte: ['#1d2333', '#1a1f2e', '#283047', '#12161f'],
-  marais: ['#1a2a24', '#172520', '#223a30', '#101c17'],
+  plaine: { a: '#215466', b: '#1d4a5a', joint: '#17394a', arete: '#2b6a78', d1: '#3f8c7e', d2: '#6cc7a0', taches: ['#ff8fb8', '#ffe27a'], lueur: '#9ef0ff30', detail: 'touffe' },
+  crypte: { a: '#30365a', b: '#2a2f50', joint: '#1c1f38', arete: '#414a78', d1: '#1c1f38', d2: '#5a6496', taches: ['#d9d2bf', '#8a93c8'], lueur: '#b583ff26', detail: 'fissure' },
+  marais: { a: '#24473a', b: '#1f3f33', joint: '#163026', arete: '#2f5c48', d1: '#4f8f5a', d2: '#b5e06a', taches: ['#e8f59a', '#9ef0ff'], lueur: '#b5e06a22', detail: 'roseau' },
 };
 
 /**
@@ -15,21 +19,34 @@ const SOLS = {
  */
 export function paintFloor(c, v) {
   const { cols, rows, T, dpr } = v;
-  const W = WORLDS[v.world] || WORLDS[0], [a, b, liseré, rayure] = SOLS[W.id];
+  const W = WORLDS[v.world] || WORLDS[0], P = SOLS[W.id];
   c.width = Math.round(cols * T * dpr);
   c.height = Math.round(rows * T * dpr);
   const g = c.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const r = mulberry32(7 + v.world);
+  const r = mulberry32(7 + v.world), u = T / 16;
+  const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w * u, h * u); };
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
-      g.fillStyle = (x + y) % 2 ? a : b;
-      g.fillRect(x * T, y * T, T, T);
-      g.fillStyle = liseré;
-      g.fillRect(x * T, y * T, T, Math.max(1, T / 12));
-      if (r() < 0.14) {
-        g.fillStyle = rayure;
-        g.fillRect(x * T + r() * T * 0.6, y * T + r() * T * 0.6, T * 0.28, Math.max(1, T / 14));
+      const X = x * T, Y = y * T;
+      g.fillStyle = (x + y) % 2 ? P.a : P.b;
+      g.fillRect(X, Y, T, T);
+      px(X, Y + 15 * u, 16, 1, P.joint);
+      px(X + 15 * u, Y, 1, 16, P.joint);
+      px(X, Y, 15, 1, P.arete);
+      if (r() < 0.45) {
+        const dx = X + (2 + Math.floor(r() * 10)) * u, dy = Y + (4 + Math.floor(r() * 8)) * u;
+        if (P.detail === 'touffe') {
+          px(dx, dy, 1, 3, P.d1); px(dx + 2 * u, dy - u, 1, 4, P.d1); px(dx + 4 * u, dy + u, 1, 2, P.d1); px(dx + 2 * u, dy - u, 1, 1, P.d2);
+        } else if (P.detail === 'fissure') {
+          px(dx, dy, 2, 1, P.d1); px(dx + 2 * u, dy + u, 2, 1, P.d1); px(dx + 4 * u, dy + u, 1, 2, P.d1); px(dx, dy - u, 2, 1, P.d2);
+        } else {
+          px(dx, dy - u, 1, 4, P.d1); px(dx + 2 * u, dy - 2 * u, 1, 5, P.d1); px(dx + 2 * u, dy - 3 * u, 1, 2, '#7a5236'); px(dx, dy - 2 * u, 1, 1, P.d2);
+        }
+      }
+      if (r() < 0.08) {
+        const fx = X + (4 + Math.floor(r() * 8)) * u, fy = Y + (4 + Math.floor(r() * 8)) * u;
+        px(fx, fy, 2, 2, P.taches[r() < 0.5 ? 0 : 1]); px(fx, fy, 1, 1, '#ffffff');
       }
     }
   }
@@ -40,6 +57,11 @@ export function paintFloor(c, v) {
     if (W.id === 'marais') stump(g, x * T, y * T, T);
     else pillar(g, x * T, y * T, T);
   }
+  // La lueur du monde (lune, bougies, brume), en haut à droite.
+  const L = g.createRadialGradient(cols * T * 0.75, rows * T * 0.15, 4, cols * T * 0.75, rows * T * 0.15, rows * T * 0.6);
+  L.addColorStop(0, P.lueur); L.addColorStop(1, P.lueur.slice(0, 7) + '00');
+  g.fillStyle = L;
+  g.fillRect(0, 0, cols * T, rows * T);
 }
 
 /** Un pilier de pierre vu de haut, avec son ombre portée. */
@@ -47,6 +69,8 @@ function pillar(g, x, y, T) {
   const u = T / 8;
   g.fillStyle = '#0c0918aa';
   g.fillRect(x + u, y + u * 2, T, T - u);
+  g.fillStyle = '#120a24';
+  g.fillRect(x, y, T, T);
   g.fillStyle = '#4a4f6e';
   g.fillRect(x + u * 0.5, y + u * 0.5, T - u, T - u);
   g.fillStyle = '#6a7096';
