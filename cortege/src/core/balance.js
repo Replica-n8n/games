@@ -68,7 +68,17 @@ export const ENEMIES = {
   slime: { hp: 5, sp: 1.1, dmg: 2, pts: 10 },
   bat: { hp: 3, sp: 2.1, dmg: 1, pts: 12 },
   orc: { hp: 14, sp: 0.8, dmg: 4, pts: 30 },
+  /** La crypte : il garde ses distances et tire des orbes (que les piliers arrêtent). */
+  wisp: { hp: 4, sp: 1.2, dmg: 2, pts: 20 },
+  /** Le marais : elle avance lentement puis bondit sur le cortège. */
+  frog: { hp: 7, sp: 0.7, dmg: 3, pts: 25 },
 };
+
+export const WISP = { keepMin: 3, keepMax: 4.2, shootEvery: 2.2, orbSpeed: 4, orbLife: 3, orbHit: 0.45 };
+export const FROG = { leapEvery: 2.6, leapTime: 0.4, leapDist: 3.5, leapFrom: 5 };
+
+/** Boue du marais : le pas suivant du cortège dure mudSlow fois plus longtemps. */
+export const MUD = { slow: 1.5 };
 
 export const BOSS = { every: 5, type: 'orc', hpBase: 50, hpPerWave: 8, sp: 0.7, dmg: 6, pts: 300, size: 2 };
 

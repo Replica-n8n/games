@@ -103,11 +103,13 @@ await photo("5-fin");
 const petites = await p.$$eval("button", (l) => l.filter((b) => b.offsetParent && (b.getBoundingClientRect().height < 44 || b.getBoundingClientRect().width < 44)).map((b) => b.id || b.textContent));
 verifie("aucun bouton visible sous 44 px", petites.length === 0, petites.join(", "));
 
-// Menu : options. L'arène à piliers est fermée tant que la vague 10 n'est pas atteinte.
+// Menu : options.
+await p.evaluate(() => { /** @type {any} */ (window).__botOff = true; });
 await p.click("#bMenu");
-verifie("arène à piliers fermée au début", !(await p.isVisible("#arenas")) && (await p.isVisible("#arenaLock")));
+verifie("plus de choix d'arène au menu", (await p.$("#arenas")) === null);
 await p.click("#oSlow");
 verifie("« Vitesse réduite » s'allume", (await p.getAttribute("#oSlow", "aria-pressed")) === "true");
+await photo("6-menu-options");
 await p.click("#bPlay");
 const lent = await p.evaluate(() => __cortege.S.slowOption === true);
 verifie("la vitesse réduite part avec la partie", lent);
@@ -116,24 +118,26 @@ await p.waitForSelector("#go.show");
 await p.click("#bMenu");
 await p.click("#oSlow");
 
-// Ouverture des piliers : une partie qui atteint la vague 10.
-await p.click("#bPlay");
-await p.evaluate(() => { const S = __cortege.S; S.wave = 10; for (const h of S.heroes) h.hp = 0; });
-await p.waitForSelector("#go.show");
-verifie("la fin annonce la nouvelle arène", await p.isVisible("#goU"));
-await p.click("#bMenu");
-verifie("le choix d'arène apparaît au menu", await p.isVisible("#arenas"));
-await photo("6-menu-options");
-await p.click("#a-pillars");
-await p.click("#bPlay");
-verifie("la partie se joue sur l'arène à piliers", await p.evaluate(() => __cortege.S.walls !== null && __cortege.S.arena === "pillars"));
-await p.evaluate(() => { /** @type {any} */ (window).__botOff = false; });
-await p.waitForTimeout(5000);
-await photo("7-piliers");
+// Mondes enchaînés : finir la vague 5 (puis 10) mène à la crypte (puis au marais).
 await p.evaluate(() => { /** @type {any} */ (window).__botOff = true; });
-await p.click("#pz"); await p.click("#bQuit");
+await p.click("#bPlay");
+for (const [vague, monde, nom] of [[5, 1, "7-crypte"], [10, 2, "8-marais"]]) {
+  await p.evaluate((v) => { const S = __cortege.S; S.wave = v; S.toSpawn = 0; S.en.length = 0; }, vague);
+  await p.waitForSelector("#up.show", { timeout: 3000 });
+  await p.click("#upL .upc >> nth=0", { timeout: 5000 });
+  await p.waitForTimeout(300);
+  verifie(`la vague ${vague + 1} entre dans le monde ${monde}`, await p.evaluate((m) => __cortege.S.world === m && __cortege.S.walls !== null, monde));
+  await p.evaluate(() => { /** @type {any} */ (window).__botOff = false; });
+  await p.waitForTimeout(5000);
+  await photo(nom);
+  await p.evaluate(() => { /** @type {any} */ (window).__botOff = true; });
+}
+await p.evaluate(() => { for (const h of __cortege.S.heroes) h.hp = 0; });
+await p.waitForSelector("#go.show");
+verifie("la fin dit où l'on est tombé", /marais/.test(await p.textContent("#goD")), await p.textContent("#goD"));
+await p.click("#bMenu");
 await p.click("#bDaily");
-verifie("le défi du jour se joue toujours sans piliers", await p.evaluate(() => __cortege.S.walls === null && __cortege.S.daily));
+verifie("le défi du jour commence dans la plaine", await p.evaluate(() => __cortege.S.world === 0 && __cortege.S.walls === null && __cortege.S.daily));
 
 // Animations réduites : aucun tremblement d'écran, même au choc.
 const ctx2 = await nav.newContext({ ...devices["Pixel 7"], reducedMotion: "reduce" });
@@ -143,7 +147,7 @@ await p2.click("#bPlay");
 const secousse = await p2.evaluate(async () => {
   const { view } = await import("/cortege/src/render/fx.js");
   const S = __cortege.S; S.heroes[0].y = 0; S.dir = { x: 0, y: -1 }; S.acc = S.step;
-  await new Promise((r) => setTimeout(r, 120));
+  for (let i = 0; i < 100 && S.heroes.length > 1; i++) await new Promise((r) => setTimeout(r, 20));
   return { shake: view.shake, reduced: view.reduced, heroes: S.heroes.length };
 });
 verifie("animations réduites : pas de tremblement au choc", secousse.reduced && secousse.shake === 0 && secousse.heroes === 1, JSON.stringify(secousse));

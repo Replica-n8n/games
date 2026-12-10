@@ -2,32 +2,33 @@
 import { SPR, SPW } from './sprites.js';
 import { drawFx, view } from './fx.js';
 import { paintFloor } from './floor.js';
+import { FROG } from '../core/balance.js';
 
 /** @type {HTMLCanvasElement} */
 let cv;
 /** @type {CanvasRenderingContext2D} */
 let ctx;
 const floorC = document.createElement('canvas');
-let T = 24, dpr = 1, cols = 13, rows = 19, walls = null;
+let T = 24, dpr = 1, cols = 13, rows = 19, world = -1;
 
 export function initRender(canvas) {
   cv = canvas;
   ctx = cv.getContext('2d');
 }
 
-/** Ajuste la toile à la place disponible ; le sol est repeint seulement si besoin. */
+/** Ajuste la toile (w = numéro du monde) à la place disponible ; le sol est repeint seulement si besoin. */
 export function layout(box, c, r, w) {
   const nd = Math.min(window.devicePixelRatio || 1, 3);
   const nT = Math.max(10, Math.floor(Math.min((box.width - 20) / c, (box.height - 20) / r)));
-  if (nT === T && nd === dpr && c === cols && r === rows && w === walls && floorC.width) return;
-  T = nT; dpr = nd; cols = c; rows = r; walls = w;
+  if (nT === T && nd === dpr && c === cols && r === rows && w === world && floorC.width) return;
+  T = nT; dpr = nd; cols = c; rows = r; world = w;
   cv.width = Math.round(T * cols * dpr);
   cv.height = Math.round(T * rows * dpr);
   cv.style.width = T * cols + 'px';
   cv.style.height = T * rows + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  paintFloor(floorC, { cols, rows, T, dpr, walls });
+  paintFloor(floorC, { cols, rows, T, dpr, world });
 }
 
 function spr(img, cx, cy, sc) {
@@ -106,13 +107,15 @@ export function drawFrame(S, lead, now) {
   }
 
   for (const e of S.en) {
-    const sc = e.sz > 1 ? 1.7 : e.type === 'bat' ? 0.7 : e.type === 'orc' ? 0.95 : 0.78;
+    const sc = e.sz > 1 ? 1.7 : e.type === 'bat' || e.type === 'wisp' ? 0.7 : e.type === 'orc' ? 0.95 : 0.78;
     shadow(e.x, e.y, e.sz > 1 ? 1.8 : 0.9);
     if (e.boss) {
       ctx.fillStyle = '#e8574a33';
       ctx.beginPath(); ctx.arc(e.x * T, e.y * T, T * (1 + 0.08 * Math.sin(now * 6)), 0, 7); ctx.fill();
     }
-    const fly = e.type === 'bat' ? Math.sin(now * 14 + e.ph) * 0.06 : 0;
+    // Chauve-souris et feu follet flottent ; la grenouille en plein bond s'élève.
+    const fly = e.type === 'bat' ? Math.sin(now * 14 + e.ph) * 0.06 : e.type === 'wisp' ? Math.sin(now * 4 + e.ph) * 0.1 - 0.12 : e.leap > 0 ? -0.45 * Math.sin(Math.PI * (1 - e.leap / FROG.leapTime)) : 0;
+    if (e.type === 'wisp') { ctx.fillStyle = '#9ef0ff22'; ctx.beginPath(); ctx.arc(e.x * T, (e.y - 0.15) * T, T * 0.5, 0, 7); ctx.fill(); }
     spr(e.fl > 0 ? SPW[e.type] : SPR[e.type], e.x, e.y - 0.05 + fly, sc);
     if ((e.type === 'orc' || e.boss) && e.hp < e.max) bar(e.x, e.y + sc * 0.5, e.hp / e.max, '#e8574a');
   }
@@ -128,6 +131,12 @@ export function drawFrame(S, lead, now) {
     } else {
       ctx.fillStyle = '#ffe27a'; ctx.fillRect(x - T * 0.07, y - T * 0.07, T * 0.14, T * 0.14);
     }
+  }
+  // Les orbes des feux follets : halo, cœur clair.
+  for (const o of S.orbs) {
+    const x = o.x * T, y = o.y * T;
+    ctx.fillStyle = '#3fa6c866'; ctx.beginPath(); ctx.arc(x, y, T * 0.24, 0, 7); ctx.fill();
+    ctx.fillStyle = '#e8fbff'; ctx.beginPath(); ctx.arc(x, y, T * 0.11, 0, 7); ctx.fill();
   }
   drawFx(ctx, T);
   ctx.restore();

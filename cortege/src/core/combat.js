@@ -1,5 +1,6 @@
 // Combat : monstres qui chassent, héros qui attaquent seuls, projectiles.
-import { CLASSES, COMBAT, POWERS } from './balance.js';
+import { CLASSES, COMBAT, FROG, POWERS, WISP } from './balance.js';
+import { blocked } from './grid.js';
 import { emit, EV } from './events.js';
 import { synergyMultiplier } from './synergies.js';
 
@@ -44,13 +45,30 @@ export function updateEnemies(S, dt) {
         ax += -by * w; ay += bx * w;
       }
       let sp = e.sp;
-      if (e.age > COMBAT.rageAfter) {
+      const enraged = e.age > COMBAT.rageAfter;
+      if (enraged) {
         const catchUp = (COMBAT.rageCatchUp * 1000) / S.step; // cases par seconde
         sp = Math.max(e.sp, Math.min(catchUp, e.sp * (1 + (e.age - COMBAT.rageAfter) * COMBAT.rageGain)));
       }
+      if (e.type === 'wisp' && !e.boss && !enraged) {
+        // Le feu follet garde ses distances : il recule s'il est trop près, attend entre deux.
+        if (d < WISP.keepMin) { ax = -ax; ay = -ay; } else if (d < WISP.keepMax) sp = 0;
+        e.shootT -= dt;
+        if (e.shootT <= 0 && d < WISP.keepMax + 1.5) { orb(S, e, best); e.shootT = WISP.shootEvery; }
+      }
+      if (e.type === 'frog' && !e.boss) {
+        // La grenouille avance lentement, puis bondit droit sur le héros visé.
+        if (e.leap > 0) {
+          e.leap -= dt;
+          ax = e.lx; ay = e.ly; sp = FROG.leapDist / FROG.leapTime;
+        } else {
+          e.leapT -= dt;
+          if (e.leapT <= 0 && d < FROG.leapFrom) { e.leap = FROG.leapTime; e.lx = ax; e.ly = ay; e.leapT = FROG.leapEvery; emit(S, EV.leap, e.x, e.y); }
+        }
+      }
       e.x += ax * sp * dt;
       e.y += ay * sp * dt;
-    }
+    } else if (e.leap > 0) e.leap = 0;
     if (d < reach && e.cd <= 0) {
       best.hp -= e.dmg;
       best.fl = 0.15;
@@ -73,7 +91,7 @@ export function updateEnemies(S, dt) {
     const e = E[i];
     e.x = Math.min(S.cols - 0.3, Math.max(0.3, e.x));
     e.y = Math.min(S.rows - 0.3, Math.max(0.3, e.y));
-    if (S.walls !== null && e.type !== 'bat' && !e.boss) outOfPillar(S, e);
+    if (S.walls !== null && e.type !== 'bat' && e.type !== 'wisp' && !e.boss) outOfPillar(S, e);
   }
 }
 
@@ -205,4 +223,37 @@ export function reap(S) {
     }
   }
   return lost;
+}
+
+// ---------- Orbes des feux follets ----------
+/** Un orbe part vers la place du héros visé (il ne le suit pas : on peut l'esquiver). */
+function orb(S, e, h) {
+  const o = S.orbPool.length ? S.orbPool.pop() : {};
+  const dx = h.vx - e.x, dy = h.vy - e.y, d = Math.hypot(dx, dy) || 1;
+  o.x = e.x; o.y = e.y; o.vx = (dx / d) * WISP.orbSpeed; o.vy = (dy / d) * WISP.orbSpeed;
+  o.t = 0; o.dmg = e.dmg; o.dead = false;
+  S.orbs.push(o);
+  emit(S, EV.orb, e.x, e.y);
+}
+
+/** Les orbes volent en ligne droite ; un pilier ou un mur les arrête. */
+export function updateOrbs(S, dt) {
+  const L = S.orbs, H = S.heroes;
+  for (let i = 0; i < L.length; i++) {
+    const o = L[i];
+    o.t += dt;
+    o.x += o.vx * dt; o.y += o.vy * dt;
+    if (o.t > WISP.orbLife || blocked(S, Math.floor(o.x), Math.floor(o.y))) { o.dead = true; continue; }
+    for (let j = 0; j < H.length; j++) {
+      const h = H[j];
+      if (Math.abs(h.vx - o.x) < WISP.orbHit && Math.abs(h.vy - o.y) < WISP.orbHit) {
+        h.hp -= o.dmg; h.fl = 0.15; o.dead = true;
+        emit(S, EV.heroHit, h.vx, h.vy - 0.5, o.dmg, h.cls);
+        break;
+      }
+    }
+  }
+  let w = 0;
+  for (let i = 0; i < L.length; i++) { const o = L[i]; if (o.dead) S.orbPool.push(o); else L[w++] = o; }
+  L.length = w;
 }

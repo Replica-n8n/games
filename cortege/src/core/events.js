@@ -17,6 +17,9 @@ export const EV = {
   bossArrive: 12,
   cleared: 13, // n (vague)
   over: 14,
+  world: 15, // n (numéro du monde), cls (son id)
+  orb: 16, // x, y : un feu follet tire
+  leap: 17, // x, y : une grenouille bondit
 };
 
 const SIZE = 1024;

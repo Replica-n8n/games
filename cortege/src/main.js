@@ -1,7 +1,7 @@
 // Cortège : branche le cœur, le rendu, les commandes, le son, les écrans.
 import { TICK } from './core/balance.js';
 import { chooseUpgrade, createGame, queueTurn, tick, topClass, EV } from './core/game.js';
-import { ARENAS } from './core/arenas.js';
+import { WORLDS } from './core/worlds.js';
 import { dailySeed, localDate } from './core/rng.js';
 import { initRender, layout, drawFrame } from './render/draw.js';
 import { clearFx, fxEvent, tickFx, view } from './render/fx.js';
@@ -27,22 +27,17 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)');
 view.reduced = motion.matches;
 motion.addEventListener('change', () => { view.reduced = motion.matches; });
 
-/** Arène choisie au menu ('plain' ou 'pillars'). Le défi du jour se joue toujours sans piliers. */
-let arenaId = 'plain';
-
 const arena = $('arena');
 initRender(/** @type {HTMLCanvasElement} */ ($('cv')));
-const relayout = () => layout(arena.getBoundingClientRect(), S ? S.cols : 13, S ? S.rows : 19, S ? S.walls : null);
+const relayout = () => layout(arena.getBoundingClientRect(), S ? S.cols : 13, S ? S.rows : 19, S ? S.world : 0);
 new ResizeObserver(relayout).observe(arena);
 relayout();
 
 // ---------- Partie ----------
 function newGame(daily) {
   const date = localDate();
-  const a = daily ? ARENAS.plain : ARENAS[arenaId];
-  S = createGame({ seed: daily ? dailySeed(date) : (Date.now() >>> 0), daily, walls: a.walls(), slow: store.get().prefs.slow });
+  S = createGame({ seed: daily ? dailySeed(date) : (Date.now() >>> 0), daily, slow: store.get().prefs.slow });
   S.date = date;
-  S.arena = a.id;
   clearFx();
   acc = 0;
   relayout();
@@ -57,6 +52,7 @@ function drain() {
   const E = S.ev;
   for (let i = 0; i < E.n; i++) {
     const e = E.list[i];
+    if (e.k === EV.world) relayout(); // nouveau sol
     fxEvent(e, S);
     soundEvent(e);
     buzz(e);
@@ -96,16 +92,15 @@ function pick(i) {
 
 function gameOver() {
   const { prev, rec } = store.recordGame({ score: S.score, wave: S.wave, daily: S.daily, date: S.date });
-  const unlocked = S.wave >= ARENAS.pillars.unlockWave && store.unlock('pillars');
   $('goS').textContent = String(S.score);
-  $('goD').textContent = S.daily ? 'Défi du ' + S.date : S.arena === 'pillars' ? 'Arène à piliers' : '';
+  const lieu = WORLDS[S.world].name + (S.loop ? ', ' + (S.loop + 1) + 'e tour' : '');
+  $('goD').textContent = (S.daily ? 'Défi du ' + S.date + ' · ' : 'Tombé dans ') + lieu.charAt(0).toLowerCase() + lieu.slice(1);
   $('stWave').textContent = String(S.wave);
   $('stKills').textContent = String(S.kills);
   $('stRec').textContent = String(S.recruited);
   const top = topClass(S);
   $('stTop').textContent = CLASS_TEXT[top].name + ' ×' + S.peak[top];
   $('goR').textContent = rec ? 'Nouveau record !' : 'Record : ' + prev;
-  $('goU').hidden = !unlocked;
   const share = $('bCopy');
   share.hidden = !S.daily;
   share.textContent = navigator.share ? 'Partager mon résultat' : 'Copier mon résultat';
@@ -131,11 +126,6 @@ function toMenu() {
 function records() {
   const d = store.get(), today = d.daily[localDate()];
   $('recs').textContent = 'Record : ' + d.best + (today != null ? ' · Défi du jour : ' + today : '');
-  const open = d.unlocked.pillars;
-  if (!open) arenaId = 'plain';
-  $('arenas').hidden = !open;
-  $('arenaLock').hidden = open;
-  for (const id of ['plain', 'pillars']) $('a-' + id).setAttribute('aria-pressed', String(arenaId === id));
   $('oSlow').setAttribute('aria-pressed', String(d.prefs.slow));
 }
 
@@ -175,7 +165,6 @@ addEventListener('keydown', unlockAudio, { capture: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') togglePause(); });
 
 $('bPlay').addEventListener('click', () => newGame(false));
-for (const id of ['plain', 'pillars']) $('a-' + id).addEventListener('click', () => { arenaId = id; records(); });
 $('oSlow').addEventListener('click', () => { store.setPref('slow', !store.get().prefs.slow); records(); });
 $('bDaily').addEventListener('click', () => newGame(true));
 $('bAgain').addEventListener('click', () => newGame(!!(S && S.daily)));

@@ -1,5 +1,6 @@
 // La grille : file de virages, déplacement du cortège, collisions et recrues.
-import { CLASSES, STEP } from './balance.js';
+import { CLASSES, MUD, STEP } from './balance.js';
+import { entryPath } from './worlds.js';
 import { emit, EV } from './events.js';
 import { countClasses } from './synergies.js';
 
@@ -43,6 +44,18 @@ export function addTail(S, cls) {
   countClasses(S);
 }
 
+/** Repose le cortège le long du chemin d'entrée (au changement de monde), en route vers le haut. */
+export function placeCortege(S) {
+  const P = entryPath(), H = S.heroes;
+  for (let i = 0; i < H.length; i++) {
+    const [x, y] = P[Math.min(i, P.length - 1)];
+    H[i].x = H[i].px = x; H[i].y = H[i].py = y;
+    H[i].vx = x + 0.5; H[i].vy = y + 0.5;
+  }
+  S.dir = { x: 0, y: -1 };
+  S.q.length = 0;
+}
+
 /** Un pas de grille. */
 export function moveStep(S) {
   const H = S.heroes;
@@ -56,6 +69,8 @@ export function moveStep(S) {
     if (i) { c.x = H[i - 1].x; c.y = H[i - 1].y; }
   }
   h.x = nx; h.y = ny;
+  // Dans la boue, le pas suivant se fait attendre.
+  if (S.mud !== null && S.mud[ny * S.cols + nx] === 1) S.acc -= S.step * (MUD.slow - 1);
   for (let i = 0; i < S.tok.length; i++) {
     const t = S.tok[i];
     if (t.x === nx && t.y === ny) {

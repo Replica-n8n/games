@@ -21,7 +21,7 @@ var SHELL = [
   "./apple-touch-icon.png",
   "./src/main.js",
   "./src/audio/audio.js",
-  "./src/core/arenas.js",
+  "./src/core/worlds.js",
   "./src/core/balance.js",
   "./src/core/combat.js",
   "./src/core/events.js",

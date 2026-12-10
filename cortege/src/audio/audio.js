@@ -46,6 +46,9 @@ export function soundEvent(e) {
     case EV.kill: if (e.boss) beep(330, 0.3, 'square', 0.06); break;
     case EV.heroDie: beep(150, 0.2, 'sawtooth', 0.05); break;
     case EV.cleared: beep(523, 0.1); beep(784, 0.15, 'square', 0.035, 0.09); break;
+    case EV.world: beep(392, 0.12, 'triangle', 0.05); beep(523, 0.12, 'triangle', 0.05, 0.12); beep(659, 0.2, 'triangle', 0.05, 0.24); break;
+    case EV.orb: beep(880, 0.06, 'sine', 0.025); break;
+    case EV.leap: beep(140, 0.08, 'sine', 0.04); break;
     case EV.over: beep(200, 0.2, 'sawtooth'); beep(130, 0.4, 'sawtooth', 0.035, 0.18); break;
   }
 }

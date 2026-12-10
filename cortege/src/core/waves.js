@@ -1,7 +1,8 @@
 // Vagues de monstres et bannières de recrutement.
 import { BOSS, CLASS_KEYS, ENEMIES, STEP, TOKENS, WAVES } from './balance.js';
 import { emit, EV } from './events.js';
-import { blocked } from './grid.js';
+import { blocked, placeCortege } from './grid.js';
+import { WORLDS, worldOf, isWorldStart, loopOf } from './worlds.js';
 
 /** Durée d'un pas de grille pour la vague en cours, en ms. */
 export function stepMs(S) {
@@ -23,8 +24,21 @@ export const dmgScale = (w) => 1 + Math.max(0, w - WAVES.gentleUntil) * WAVES.dm
 
 export const isBossWave = (wave) => wave % BOSS.every === 0;
 
+/** Entre dans le monde de la vague en cours : décor, cortège reposé, bannières effacées. */
+function enterWorld(S) {
+  const w = worldOf(S.wave), W = WORLDS[w];
+  S.world = w;
+  S.walls = W.walls;
+  S.mud = W.mud;
+  S.tok.length = 0;
+  if (S.wave > 1) placeCortege(S);
+  emit(S, EV.world, 0, 0, w, W.id, false);
+  S.loop = loopOf(S.wave);
+}
+
 export function startWave(S) {
   S.wave++;
+  if (isWorldStart(S.wave)) enterWorld(S);
   S.toSpawn = waveCount(S.wave);
   S.boss = isBossWave(S.wave);
   S.spT = WAVES.firstSpawn;
@@ -34,7 +48,8 @@ export function startWave(S) {
 
 /** Type d'un monstre ordinaire pour la vague en cours. */
 export function pickType(S) {
-  const r = S.rng();
+  let r = S.rng();
+  for (const [type, part] of WORLDS[S.world].extra) { if (r < part) return type; r = (r - part) / (1 - part); }
   if (S.wave >= WAVES.orcFromWave && r < WAVES.orcChanceBase + S.wave * WAVES.orcChancePerWave) return 'orc';
   return r < WAVES.slimeShare ? 'slime' : 'bat';
 }
@@ -58,6 +73,7 @@ export function spawn(S, type, boss = false) {
   e.dmg = Math.round((boss ? BOSS.dmg : b.dmg) * dmgScale(S.wave));
   e.pts = boss ? BOSS.pts : b.pts;
   e.cd = 0; e.fl = 0; e.sz = boss ? BOSS.size : 1; e.boss = boss; e.ph = S.rng() * 6; e.dead = false; e.age = 0;
+  e.shootT = 1 + S.rng(); e.leapT = 1 + S.rng() * 2; e.leap = 0; e.lx = 0; e.ly = 0;
   S.en.push(e);
   return e;
 }

@@ -6,22 +6,21 @@ import { createEvents, emit, EV } from './events.js';
 import { makeHero, moveStep, queueTurn } from './grid.js';
 import { countClasses } from './synergies.js';
 import { startWave, updateSpawns, updateTokens } from './waves.js';
-import { heroesAttack, reap, updateEnemies, updateShots } from './combat.js';
+import { heroesAttack, reap, updateEnemies, updateOrbs, updateShots } from './combat.js';
 import { applyUpgrade, drawChoices } from './upgrades.js';
 
 export { queueTurn };
 export { EV } from './events.js';
 
 /**
- * @param {{seed:number, daily?:boolean, walls?:Uint8Array|null, slow?:boolean}} opts
- * walls : une case par élément (1 = pilier), ligne par ligne ; null = arène sans piliers.
+ * @param {{seed:number, daily?:boolean, slow?:boolean}} opts
  */
-export function createGame({ seed, daily = false, walls = null, slow = false }) {
+export function createGame({ seed, daily = false, slow = false }) {
   const S = {
     seed, daily, rng: mulberry32(seed),
-    cols: GRID.cols, rows: GRID.rows, walls, slowOption: slow,
+    cols: GRID.cols, rows: GRID.rows, walls: null, mud: null, world: 0, loop: 0, slowOption: slow,
     heroes: [], dir: { x: 0, y: -1 }, q: [], step: 200, acc: 0,
-    en: [], enPool: [], shots: [], shotPool: [], tok: [], nextId: 0,
+    en: [], enPool: [], shots: [], shotPool: [], orbs: [], orbPool: [], tok: [], nextId: 0,
     wave: 0, toSpawn: 0, boss: false, spT: 1, tokT: TOKENS.firstDelay,
     score: 0, kills: 0, recruited: 0, ticks: 0, time: 0,
     /** 'play' | 'upgrade' | 'over' */
@@ -65,10 +64,12 @@ export function tick(S, dt) {
   updateEnemies(S, dt);
   heroesAttack(S, dt);
   updateShots(S, dt);
+  updateOrbs(S, dt);
   reap(S);
 
   if (!H.length) { gameOver(S); return; }
   if (S.toSpawn === 0 && !S.en.length) {
+    S.orbs.length = 0;
     S.score += S.wave * WAVES.clearBonusPerWave;
     S.choices = drawChoices(S);
     S.phase = 'upgrade';

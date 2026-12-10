@@ -1,6 +1,6 @@
 // Cortège : simulation d'équilibrage, sans navigateur. Le robot (cortege-bot.mjs)
 // joue N parties à graines fixes ; on lit la vague atteinte.
-//   node tools/cortege-simulation.mjs [--parties 200] [--piliers] [--lent] [--controle]
+//   node tools/cortege-simulation.mjs [--parties 200] [--lent] [--controle]
 // --controle échoue si la courbe sort des bornes de CIBLE (voir plus bas).
 // Rien ne se règle au jugé : après un changement de balance.js, relancer ceci.
 import os from 'node:os';
@@ -8,7 +8,6 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { fileURLToPath } from 'node:url';
 import { createGame, tick, chooseUpgrade } from '../cortege/src/core/game.js';
 import { TICK } from '../cortege/src/core/balance.js';
-import { ARENAS } from '../cortege/src/core/arenas.js';
 import { createBot } from './cortege-bot.mjs';
 
 /** Une partie s'arrête au plus tard à cette vague (au-delà, le robot « ne meurt plus »). */
@@ -20,8 +19,8 @@ export const PLAFOND = 40;
  */
 export const CIBLE = { mortsAvant5: 0.1, moyenneMin: 12, moyenneMax: 24, auPlafondMax: 0.05 };
 
-export function jouer(seed, { piliers = false, lent = false } = {}) {
-  const S = createGame({ seed, walls: piliers ? ARENAS.pillars.walls() : null, slow: lent });
+export function jouer(seed, { lent = false } = {}) {
+  const S = createGame({ seed, slow: lent });
   const bot = createBot();
   // Garde-fou : une partie bloquée (une vague qui ne finit pas) compte comme « au plafond ».
   while (S.phase !== 'over' && S.wave <= PLAFOND && S.time < 3600) {
@@ -39,7 +38,7 @@ if (!isMainThread) {
 } else if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? Number(process.argv[i + 1]) : d; };
   const N = arg('--parties', 200);
-  const opts = { piliers: process.argv.includes('--piliers'), lent: process.argv.includes('--lent') };
+  const opts = { lent: process.argv.includes('--lent') };
   const t0 = Date.now();
   const seeds = Array.from({ length: N }, (_, i) => 1000 + i);
   const nW = Math.max(1, Math.min(os.cpus().length - 1, 8));
@@ -55,7 +54,7 @@ if (!isMainThread) {
   const mortsAvant5 = waves.filter((w) => w < 5).length / N;
   const auPlafond = waves.filter((w) => w > PLAFOND).length / N;
   const duree = res.reduce((a, r) => a + r.time, 0) / N;
-  console.log(`${N} parties${opts.piliers ? ', arène à piliers' : ''}${opts.lent ? ', vitesse réduite' : ''} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+  console.log(`${N} parties${opts.lent ? ', vitesse réduite' : ''} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   console.log(`vague moyenne ${moy.toFixed(1)}, médiane ${med}, mortes avant la vague 5 : ${(mortsAvant5 * 100).toFixed(0)} %, au plafond (${PLAFOND}) : ${(auPlafond * 100).toFixed(0)} %, durée moyenne ${(duree / 60).toFixed(1)} min`);
   const hist = {};
   for (const w of waves) { const b = w > PLAFOND ? `${PLAFOND}+` : String(Math.floor((w - 1) / 5) * 5 + 1).padStart(2) + '-' + String(Math.floor((w - 1) / 5) * 5 + 5).padStart(2); hist[b] = (hist[b] || 0) + 1; }

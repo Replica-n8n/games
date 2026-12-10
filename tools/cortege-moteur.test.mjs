@@ -10,7 +10,9 @@ import { spawn, pickType, waveCount, isBossWave, stepMs, startWave } from '../co
 import { drawChoices, UPGRADE_IDS } from '../cortege/src/core/upgrades.js';
 import { mulberry32, dailySeed, localDate } from '../cortege/src/core/rng.js';
 import { BOSS, CLASSES, SYNERGY, STEP, POWERS, TICK } from '../cortege/src/core/balance.js';
-import { ARENAS } from '../cortege/src/core/arenas.js';
+import { WORLDS, worldOf, loopOf, entryPath } from '../cortege/src/core/worlds.js';
+import { updateOrbs } from '../cortege/src/core/combat.js';
+import { FROG, WISP } from '../cortege/src/core/balance.js';
 import { normalize, SCHEMA } from '../cortege/src/storage/storage.js';
 import { EV } from '../cortege/src/core/events.js';
 import { createBot } from './cortege-bot.mjs';
@@ -323,37 +325,121 @@ test('sauvegarde : une fiche abîmée ou absente repart propre, avec son numéro
 test('sauvegarde : garde les 30 derniers défis, ignore les clés étranges', () => {
   const daily = { 'pas-une-date': 9 };
   for (let i = 1; i <= 40; i++) daily[`2026-11-${String(i).padStart(2, '0')}`] = i;
-  const d = normalize({ best: 120.7, daily, prefs: { sound: false, slow: true }, unlocked: { pillars: true } });
+  const d = normalize({ best: 120.7, daily, prefs: { sound: false, slow: true } });
   assert.equal(d.best, 120);
   assert.equal(Object.keys(d.daily).length, 30);
   assert.ok(!('pas-une-date' in d.daily));
   assert.equal(d.daily['2026-11-40'], 40);
   assert.deepEqual(d.prefs, { sound: false, slow: true });
-  assert.equal(d.unlocked.pillars, true);
 });
 
-// ---------- Arène à piliers ----------
-test('piliers : la colonne de départ est libre, un pilier fait tomber le meneur', () => {
-  const walls = ARENAS.pillars.walls();
-  const S = createGame({ seed: 2, walls });
-  for (let y = 0; y < S.rows; y++) assert.equal(walls[y * S.cols + 6], 0, `case (6,${y})`);
-  S.heroes = [makeHero(S, 'knight', 3, 6), makeHero(S, 'archer', 3, 7)];
-  S.dir = { x: 0, y: -1 };
-  moveStep(S);
-  assert.equal(S.heroes.length, 1, 'le pilier en (3,5) arrête le meneur');
+// ---------- Mondes ----------
+test('mondes : 5 vagues chacun, dans l’ordre, puis la boucle reprend', () => {
+  assert.deepEqual([1, 5, 6, 10, 11, 15, 16, 31].map(worldOf), [0, 0, 1, 1, 2, 2, 0, 0]);
+  assert.deepEqual([1, 15, 16, 30, 31].map(loopOf), [0, 0, 1, 1, 2]);
 });
 
-test('piliers : jamais de bannière dessus, les monstres au sol en sortent', () => {
-  const walls = ARENAS.pillars.walls();
-  const S = createGame({ seed: 6, walls });
-  const bot = createBot();
-  for (let i = 0; i < 60 * 90 && S.phase !== 'over'; i++) {
+test('mondes : le chemin d’entrée est continu et libre partout', () => {
+  const P = entryPath();
+  assert.ok(P.length >= 50);
+  for (let i = 1; i < P.length; i++) assert.equal(Math.abs(P[i][0] - P[i - 1][0]) + Math.abs(P[i][1] - P[i - 1][1]), 1, `saut en ${i}`);
+  for (const W of WORLDS) if (W.walls) for (const [x, y] of P) assert.equal(W.walls[y * 13 + x], 0, `${W.id} : (${x},${y}) bouché`);
+  // La tête part vers le haut : la case au-dessus est libre partout.
+  for (const W of WORLDS) if (W.walls) assert.equal(W.walls[8 * 13 + 6], 0);
+});
+
+function versVague(S, n) {
+  while (S.wave < n) { S.phase = 'upgrade'; S.choices = ['damage', 'rate', 'hp']; chooseUpgrade(S, 0); }
+}
+
+test('changement de monde : décor, cortège reposé hors des murs, bannières effacées', () => {
+  const S = createGame({ seed: 3 });
+  for (const c of ['mage', 'cleric', 'knight', 'archer', 'mage', 'knight']) addTail(S, c);
+  S.tok.push({ x: 3, y: 4, cls: 'mage', t: 0 });
+  versVague(S, 6);
+  assert.equal(S.world, 1);
+  assert.equal(S.walls, WORLDS[1].walls);
+  assert.equal(S.tok.length, 0);
+  for (const h of S.heroes) assert.equal(S.walls[h.y * S.cols + h.x], 0);
+  assert.deepEqual([S.heroes[0].x, S.heroes[0].y], [6, 9]);
+  assert.deepEqual(S.dir, { x: 0, y: -1 });
+  const ev = events(S, EV.world);
+  assert.equal(ev.at(-1).cls, 'crypte');
+  versVague(S, 16);
+  assert.equal(S.world, 0);
+  assert.equal(S.walls, null);
+  assert.equal(S.loop, 1);
+});
+
+test('marais : la boue fait attendre le pas suivant', () => {
+  const S = createGame({ seed: 3 });
+  versVague(S, 11);
+  assert.equal(S.world, 2);
+  S.heroes.length = 1;
+  const h = S.heroes[0];
+  h.x = 6; h.y = 9; S.dir = { x: 0, y: -1 }; S.acc = 0;
+  moveStep(S); // (6,8) : pas de boue
+  assert.equal(S.acc, 0);
+  moveStep(S); // (6,7) : boue
+  assert.ok(S.acc < 0);
+});
+
+test('feu follet : garde ses distances, tire, et un pilier arrête son orbe', () => {
+  const S = calme([[6, 10]]);
+  S.walls = WORLDS[1].walls;
+  const w = spawn(S, 'wisp');
+  w.x = 6.5; w.y = 8.5; w.shootT = 0;
+  const d0 = Math.hypot(w.x - 6.5, w.y - 10.5);
+  updateEnemies(S, 0.1);
+  assert.ok(Math.hypot(w.x - 6.5, w.y - 10.5) > d0, 'il recule');
+  assert.equal(S.orbs.length, 1, 'il tire');
+  // Un orbe lancé vers un pilier s'y arrête.
+  S.orbs.length = 0;
+  S.orbs.push({ x: 2.5, y: 4.5, vx: 4, vy: 0, t: 0, dmg: 2, dead: false });
+  updateOrbs(S, 0.2);
+  assert.equal(S.orbs.length, 0);
+  // Un orbe qui atteint un héros le blesse.
+  const h = S.heroes[0], hp = h.hp;
+  S.orbs.push({ x: h.vx - 0.3, y: h.vy, vx: WISP.orbSpeed, vy: 0, t: 0, dmg: 2, dead: false });
+  updateOrbs(S, 0.05);
+  assert.equal(h.hp, hp - 2);
+});
+
+test('grenouille : elle bondit, bien plus vite qu’elle ne marche', () => {
+  const S = calme([[6, 10]]);
+  const f = spawn(S, 'frog');
+  f.x = 6.5; f.y = 14.5; f.leapT = 0;
+  updateEnemies(S, 0.01);
+  assert.ok(f.leap > 0, 'le bond part');
+  const y0 = f.y;
+  updateEnemies(S, 0.1);
+  assert.ok(y0 - f.y > 0.5, `bond de ${(y0 - f.y).toFixed(2)} en 0,1 s`);
+  assert.ok(FROG.leapDist / FROG.leapTime > 5 * f.sp);
+});
+
+test('crypte : jamais de bannière dans un pilier, les monstres au sol en sortent', () => {
+  const S = createGame({ seed: 6 });
+  versVague(S, 6);
+  const walls = S.walls, bot = createBot();
+  for (let i = 0; i < 60 * 90 && S.phase !== 'over' && S.world === 1; i++) {
     if (S.phase === 'upgrade') chooseUpgrade(S, 0);
     bot.play(S);
     tick(S, TICK);
     S.ev.n = 0;
     for (const t of S.tok) assert.equal(walls[t.y * S.cols + t.x], 0, 'bannière sur un pilier');
-    for (const e of S.en) if (e.type !== 'bat' && !e.boss) assert.equal(walls[Math.floor(e.y) * S.cols + Math.floor(e.x)], 0, `${e.type} dans un pilier`);
+    for (const e of S.en) if (e.type !== 'bat' && e.type !== 'wisp' && !e.boss) assert.equal(walls[Math.floor(e.y) * S.cols + Math.floor(e.x)], 0, `${e.type} dans un pilier`);
+  }
+});
+
+test('mondes : chacun fait apparaître son monstre', () => {
+  for (const [w, type] of [[1, 'wisp'], [2, 'frog']]) {
+    const S = createGame({ seed: 11 });
+    S.world = w;
+    let n = 0;
+    for (let i = 0; i < 400; i++) if (pickType(S) === type) n++;
+    assert.ok(n > 40, `${type} : ${n} sur 400`);
+    S.world = 0;
+    for (let i = 0; i < 400; i++) assert.notEqual(pickType(S), type);
   }
 });
 

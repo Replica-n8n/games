@@ -14,7 +14,6 @@ const blank = () => ({
   /** Record du défi par date locale : { 'AAAA-MM-JJ': score } */
   daily: {},
   prefs: { sound: true, slow: false },
-  unlocked: { pillars: false },
 });
 
 /** Remet d'aplomb une fiche lue (ancienne, abîmée ou absente). */
@@ -29,7 +28,6 @@ export function normalize(raw) {
     for (const k of days) d.daily[k] = num(raw.daily[k]);
   }
   if (raw.prefs) { d.prefs.sound = raw.prefs.sound !== false; d.prefs.slow = raw.prefs.slow === true; }
-  if (raw.unlocked) d.unlocked.pillars = raw.unlocked.pillars === true;
   return d;
 }
 
@@ -63,4 +61,3 @@ export function recordGame({ score, wave, daily, date }) {
   return { prev, rec };
 }
 
-export function unlock(k) { if (!data.unlocked[k]) { data.unlocked[k] = true; save(); return true; } return false; }

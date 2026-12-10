@@ -3,6 +3,7 @@
 import { EV } from '../core/events.js';
 import { CLASS_COLORS, ENEMY_COLORS } from './pixels.js';
 import { CLASS_TEXT } from '../ui/texts.js';
+import { WORLDS } from '../core/worlds.js';
 
 const MAX = 600;
 const K_TXT = 1, K_P = 2, K_RING = 3, K_SLASH = 4;
@@ -21,6 +22,9 @@ const JOIN = {}, FALL = {};
 for (const k in CLASS_TEXT) { JOIN[k] = CLASS_TEXT[k].name + ' rejoint !'; FALL[k] = CLASS_TEXT[k].name + ' tombe'; }
 const WAVE = [], WAVE_BOSS = [];
 for (let i = 0; i < 200; i++) { WAVE.push('Vague ' + i); WAVE_BOSS.push('Vague ' + i + ' · boss'); }
+
+// Le nom du monde, et son tour de boucle (« La crypte · 2e tour »).
+const worldText = (w, loop) => WORLDS[w].name + (loop ? ' · ' + (loop + 1) + 'e tour' : '');
 
 function add(k, x, y, col, life) {
   if (n >= MAX) return null;
@@ -56,6 +60,8 @@ export function fxEvent(e, S) {
       break;
     case EV.heroDie: burst(e.x, e.y + 0.4, CLASS_COLORS[e.cls]); text(e.x, e.y, FALL[e.cls], '#e8574a', 1.1, 0.8); shake(0.15); break;
     case EV.wave: text(S.cols / 2, S.rows / 2 - 2, (e.boss ? WAVE_BOSS : WAVE)[Math.min(199, e.n)], '#f5c542', 1.8, 1.5); break;
+    case EV.world: if (S.wave > 1 || S.loop) text(S.cols / 2, S.rows / 2 - 4, worldText(e.n, S.loop), '#9ef0ff', 2.2, 1.6); break;
+    case EV.leap: burst(e.x, e.y + 0.3, '#5a4a32'); break;
     case EV.bossArrive: text(S.cols / 2, S.rows / 2, 'Un chef orc arrive !', '#e8574a', 1.6, 1.2); break;
   }
 }
