@@ -12,3 +12,4 @@ s'affiche en bas du menu (« Version x.y.z »).
 |---|---|---|
 | 1.0.0 | 2026-12-09 | Première version : la POC rendue installable et jouable hors ligne |
 | 1.1.0 | 2026-12-10 | Super pouvoirs : les monstres lâchent des gemmes, une jauge commune ; pleine, chaque tuile de classe lance son pouvoir selon son palier (Rempart, Charge, Forteresse ; Volée, Pluie de flèches, Tempête ; Boule de feu, Embrasement, Météores ; Soin, Résurrection, Sanctuaire). Aussi : palette Sous-bois, héros et décor redessinés en 16 bits, nouvelle icône |
+| 1.1.1 | 2026-12-10 | Les tuiles du bas étaient coupées sur téléphone depuis la jauge : la page se mesurait en 100dvh, qui compte la barre de navigation d’Android sur le Pixel 9 ; elle se mesure maintenant sur la fenêtre, comme Dig |

@@ -43,7 +43,10 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 .app {
-  height: 100dvh; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto;
+  /* 100 % comme Dig, PAS 100dvh : sur le Pixel 9 (Android, bord à bord), 100dvh comptait la barre
+     de navigation et les tuiles passaient dessous (1.1.0). La Bataille et Dig, mesurées sur la
+     fenêtre, tenaient. tools/cortege-tient.mjs vérifie que tout tient. */
+  height: 100%; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
@@ -67,7 +70,7 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 .compteurs b { font-size: 22px; color: var(--gold-txt); font-variant-numeric: tabular-nums; }
 
 /* ---------- La borne et son écran ---------- */
-.arena { flex: 1; display: grid; place-items: center; touch-action: none; overscroll-behavior: none; position: relative; padding: 8px 6px; }
+.arena { flex: 1; min-height: 0; display: grid; place-items: center; touch-action: none; overscroll-behavior: none; position: relative; padding: 8px 6px; }
 /* Le dehors (arbres, maisons, tombes…) sous toute la page : sur un PC il remplit les côtés. */
 .dehors { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; image-rendering: pixelated; pointer-events: none; }
 .app { position: relative; z-index: 1; }
