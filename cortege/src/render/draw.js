@@ -1,5 +1,5 @@
 // Dessin d'une image de la partie. Ne modifie JAMAIS la partie.
-import { SPR, SPW, spriteKey } from './sprites.js';
+import { SPR, SPW, VUE, VUEW, spriteKey } from './sprites.js';
 import { drawFx, view } from './fx.js';
 import { paintFloor } from './floor.js';
 import { FROG } from '../core/balance.js';
@@ -31,6 +31,9 @@ export function layout(box, c, r, w) {
   ctx.imageSmoothingEnabled = false;
   paintFloor(floorC, { cols, rows, T, dpr, world });
 }
+
+/** Où regarde chaque héros : gardé ici, l'état du jeu n'en sait rien. */
+const REGARD = new WeakMap();
 
 /** Un sprite dont le DESSIN (16 px sur 18) fait sc case. */
 function spr(img, cx, cy, sc) {
@@ -117,7 +120,11 @@ export function drawFrame(S, lead, now) {
     }
     shadow(x, y, tier >= 3 ? 1.15 : 1);
     const bob = Math.sin(now * 8 + i) * 0.03, key = spriteKey(h.cls, tier);
-    spr(h.fl > 0 ? SPW[key] : SPR[key], x, y - 0.06 + bob, tier >= 3 ? 1.02 : tier === 2 ? 0.94 : 0.86);
+    // Il regarde où il va (le dernier sens reste quand il ne bouge pas) et change de pied à chaque case.
+    const dx = h.x - h.px, dy = h.y - h.py;
+    if (dx || dy) REGARD.set(h, dx > 0 ? 'cote' : dx < 0 ? 'coteG' : dy < 0 ? 'dos' : 'face');
+    const vues = (h.fl > 0 ? VUEW : VUE)[key];
+    spr(vues ? vues[REGARD.get(h) || 'face'][(h.x + h.y) & 1] : h.fl > 0 ? SPW[key] : SPR[key], x, y - 0.06 + bob, tier >= 3 ? 1.02 : tier === 2 ? 0.94 : 0.86);
     if (i === 0) {
       // La couronne du meneur.
       const c = x * T, top = (y - 0.52 + bob) * T, u = T / 16;

@@ -1,6 +1,18 @@
 // Le sol du monde, dessiné UNE fois à chaque changement de taille ou de monde.
 import { mulberry32 } from '../core/rng.js';
 import { WORLDS } from '../core/worlds.js';
+import { PAL16 } from './pixels16.js';
+
+/**
+ * Les détails du sol, dessinés comme les personnages : 1 = clair du monde, 2 = moyen,
+ * 3 = joint, une autre lettre = une couleur de pixels16. [dessin, part des cases].
+ */
+const touffe = ['.1..1.', '.21.12', '2.22.2'];
+const DETAILS = {
+  plaine: [[touffe, 0.38], [['1.1', '212', '.2.'], 0.2], [['.E.', 'EYE', '.E.', '.2.'], 0.05], [['.W.', 'WYW', '.W.', '.2.'], 0.04], [['.II.', 'IJJK', '.KK.'], 0.04]],
+  crypte: [[['3...', '.3..', '.33.', '...3'], 0.18], [['.gh', 'ghh', '.h.'], 0.08], [['.J.J', 'J.J.'], 0.1], [['W..W', '.WW.', 'W..W'], 0.03], [['.ww.', 'wkkw', '.ww.', '.v.v'], 0.015]],
+  marais: [[['.1..1', '.2.12', '.2.2.', '2..2.'], 0.28], [['.cdd.', 'dbbbd', '.ddd.'], 0.07], [['.EE.', 'EoEe', '.ww.'], 0.035], [touffe, 0.12]],
+};
 
 /**
  * Sol de chaque monde, façon borne 16 bits : dalle claire, dalle sombre, joint sombre
@@ -26,27 +38,27 @@ export function paintFloor(c, v) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const r = mulberry32(7 + v.world), u = T / 16;
   const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w * u, h * u); };
+  const lettre = (ch) => (ch === '1' ? P.d2 : ch === '2' ? P.d1 : ch === '3' ? P.joint : PAL16[ch]);
+  const mini = (X, Y, m) => m.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') px(X + i * u, Y + j * u, 1, 1, lettre(ch)); }));
+  const choix = DETAILS[W.id] || DETAILS.plaine;
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       const X = x * T, Y = y * T;
       g.fillStyle = (x + y) % 2 ? P.a : P.b;
       g.fillRect(X, Y, T, T);
+      // Une dalle a du relief : arête claire en haut et à gauche, joint sombre en bas et à droite.
       px(X, Y + 15 * u, 16, 1, P.joint);
       px(X + 15 * u, Y, 1, 16, P.joint);
       px(X, Y, 15, 1, P.arete);
-      if (r() < 0.45) {
-        const dx = X + (2 + Math.floor(r() * 10)) * u, dy = Y + (4 + Math.floor(r() * 8)) * u;
-        if (P.detail === 'touffe') {
-          px(dx, dy, 1, 3, P.d1); px(dx + 2 * u, dy - u, 1, 4, P.d1); px(dx + 4 * u, dy + u, 1, 2, P.d1); px(dx + 2 * u, dy - u, 1, 1, P.d2);
-        } else if (P.detail === 'fissure') {
-          px(dx, dy, 2, 1, P.d1); px(dx + 2 * u, dy + u, 2, 1, P.d1); px(dx + 4 * u, dy + u, 1, 2, P.d1); px(dx, dy - u, 2, 1, P.d2);
-        } else {
-          px(dx, dy - u, 1, 4, P.d1); px(dx + 2 * u, dy - 2 * u, 1, 5, P.d1); px(dx + 2 * u, dy - 3 * u, 1, 2, '#7a5236'); px(dx, dy - 2 * u, 1, 1, P.d2);
-        }
+      if (W.id === 'crypte') {
+        px(X, Y, 1, 15, P.arete);
+        if (r() < 0.3) { px(X + 7 * u, Y + u, 1, 14, P.joint); px(X + 8 * u, Y + u, 1, 14, P.arete); } // dalle fendue en deux
       }
-      if (r() < 0.08) {
-        const fx = X + (4 + Math.floor(r() * 8)) * u, fy = Y + (4 + Math.floor(r() * 8)) * u;
-        px(fx, fy, 2, 2, P.taches[r() < 0.5 ? 0 : 1]); px(fx, fy, 1, 1, '#ffffff');
+      // Un détail dessiné, posé au hasard dans la case (jamais sur ses bords).
+      let t = r();
+      for (const [m, p] of choix) {
+        if (t < p) { const w = m[0].length, h = m.length; mini(X + (2 + Math.floor(r() * (12 - w))) * u, Y + (2 + Math.floor(r() * (12 - h))) * u, m); break; }
+        t -= p;
       }
     }
   }
@@ -146,33 +158,45 @@ function stump(g, x, y, T) {
 }
 
 /**
- * Les flaques de boue : des taches ARRONDIES qui se fondent entre cases voisines
- * (des carrés à bord net se lisaient comme des caisses, donc des obstacles).
- * Trois passes sur toutes les flaques : bord sombre, boue, reflets.
+ * Les flaques de boue, en PIXELS comme le reste (avant : des formes lisses qui juraient) :
+ * un masque au pixel près (coins arrondis là où la flaque s'arrête), un bord sombre, la
+ * boue en deux tons, des reflets mouillés et des bulles. Les cases voisines se fondent.
  */
 function mudPools(g, m, cols, rows, T, r) {
-  const cells = [];
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (m[y * cols + x]) cells.push([x, y]);
+  const W = cols * 16, H = rows * 16, u = T / 16, R = 8;
   const has = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && m[y * cols + x];
-  const blob = (k, col) => {
-    g.fillStyle = col;
-    for (const [x, y] of cells) {
-      const cx = (x + 0.5) * T, cy = (y + 0.5) * T;
-      g.beginPath(); g.arc(cx, cy, T * k, 0, 7); g.fill();
-      // Pont vers la voisine de droite et celle du dessous : les taches se rejoignent.
-      if (has(x + 1, y)) g.fillRect(cx, cy - T * k, T, T * 2 * k);
-      if (has(x, y + 1)) g.fillRect(cx - T * k, cy, T * 2 * k, T);
-      // Quatre cases en carré : le milieu aussi.
-      if (has(x + 1, y) && has(x, y + 1) && has(x + 1, y + 1)) g.fillRect(cx, cy, T, T);
+  const dans = new Uint8Array(W * H);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    if (!has(x, y)) continue;
+    for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
+      // Un coin s'arrondit quand rien ne continue ni d'un côté ni de l'autre.
+      const cx = i < R ? -1 : i >= 16 - R ? 1 : 0, cy = j < R ? -1 : j >= 16 - R ? 1 : 0;
+      if (cx && cy && !has(x + cx, y) && !has(x, y + cy)) {
+        const ox = cx < 0 ? R - 0.5 : 15.5 - R, oy = cy < 0 ? R - 0.5 : 15.5 - R;
+        if ((i - ox) ** 2 + (j - oy) ** 2 > R * R) continue;
+      }
+      dans[(y * 16 + j) * W + x * 16 + i] = 1;
     }
-  };
-  blob(0.62, '#21190f');
-  blob(0.52, '#3b2e1d');
-  blob(0.36, '#45361f');
-  g.fillStyle = '#6b5a3c';
-  for (const [x, y] of cells) {
-    const u = Math.max(1, T / 12);
-    g.fillRect((x + 0.25 + r() * 0.3) * T, (y + 0.3 + r() * 0.3) * T, T * 0.2, u);
-    if (r() < 0.5) { g.beginPath(); g.arc((x + 0.3 + r() * 0.4) * T, (y + 0.3 + r() * 0.4) * T, T * 0.05, 0, 7); g.fill(); }
+  }
+  const at = (i, j) => i >= 0 && j >= 0 && i < W && j < H && dans[j * W + i];
+  const bord = (i, j) => !at(i - 1, j) || !at(i + 1, j) || !at(i, j - 1) || !at(i, j + 1);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    if (!at(i, j)) continue;
+    let c;
+    if (bord(i, j)) c = '#1a130b';
+    else if (bord(i - 1, j) || bord(i + 1, j) || bord(i, j - 1) || bord(i, j + 1)) c = !at(i, j - 2) || !at(i - 2, j) ? '#2c2214' : '#5a4628';
+    else c = (i * 7 + j * 13) % 11 < 2 ? '#3f311d' : '#4a3a22';
+    g.fillStyle = c; g.fillRect(i * u, j * u, Math.ceil(u), Math.ceil(u));
+  }
+  // Reflets mouillés et bulles, seulement bien à l'intérieur.
+  const loin = (i, j) => [-3, 0, 3].every((d) => at(i + d, j - 3) && at(i + d, j + 3) && at(i - 3, j + d) && at(i + 3, j + d));
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    if (!has(x, y)) continue;
+    for (let n = 0; n < 2; n++) {
+      const i = x * 16 + 3 + Math.floor(r() * 9), j = y * 16 + 3 + Math.floor(r() * 9);
+      if (!loin(i, j)) continue;
+      if (n === 0) { g.fillStyle = '#8a7650'; g.fillRect(i * u, j * u, 3 * u, u); g.fillStyle = '#c4ad7a'; g.fillRect(i * u, j * u, u, u); }
+      else { g.fillStyle = '#6b5a3c'; g.fillRect((i + 1) * u, j * u, u, u); g.fillRect(i * u, (j + 1) * u, u, u); g.fillRect((i + 2) * u, (j + 1) * u, u, u); g.fillRect((i + 1) * u, (j + 2) * u, u, u); g.fillStyle = '#c4ad7a'; g.fillRect((i + 1) * u, (j + 1) * u, u, u); }
+    }
   }
 }

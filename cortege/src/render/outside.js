@@ -2,6 +2,7 @@
 // par taille et par monde, comme le sol ; rien ne s'y joue, rien n'y bouge.
 import { mulberry32 } from '../core/rng.js';
 import { WORLDS } from '../core/worlds.js';
+import { DECOR16, paintDecor } from './decor16.js';
 
 /** Couleurs du dehors, un ton sous le plateau pour qu'il reste au premier plan. */
 const DEHORS = {
@@ -45,7 +46,7 @@ export function paintOutside(c, v) {
   const pasY = 11 * u, pasX = 13 * u;
   for (let y = 4 * u, l = 0; y < h + pasY; y += pasY, l++) {
     for (let x = 6 * u + (l % 2) * pasX / 2; x < w; x += pasX) {
-      if (r() > 0.7) continue;
+      if (r() > 0.42) continue;
       for (let essai = 0; essai < 4; essai++) {
         const k = tire(), [ww, hh] = TAILLE[k], X = x + (r() - 0.5) * 4 * u, Y = y + (r() - 0.5) * 3 * u;
         const bx = X - ww * u / 2, by = Y - hh * u;
@@ -57,22 +58,35 @@ export function paintOutside(c, v) {
     }
   }
   items.sort((a, b) => a.Y - b.Y);
-  for (const it of items) DESSINS[it.k](px, it.X, it.Y, u, P, it.s, g);
+  for (const it of items) dessiner(g, px, it.k, it.X, it.Y, u, P, it.s);
 }
 
-/** Largeur et hauteur de chaque chose, en pixels de dessin (u). */
-const TAILLE = {
-  arbre: [12, 15], maison: [14, 14], buisson: [8, 5], fleurs: [7, 3], cloture: [13, 5],
-  tombe: [7, 9], croix: [7, 10], arbreMort: [12, 14], bougies: [7, 6], grille: [13, 7],
-  roseaux: [8, 10], saule: [14, 15], cabane: [12, 15], nenuphars: [11, 5], lucioles: [9, 6],
-};
+/** Largeur et hauteur de chaque chose, en pixels de dessin (u), contour compris. */
+const TAILLE = Object.fromEntries(Object.entries(DECOR16).map(([k, m]) => [k, [m[0].length + 2, m.length + 2]]));
+TAILLE.lucioles = [9, 6];
 
-/** Une rangée de pixels centrée, cernée du trait du monde. */
-function rang(px, x, y, n, u, col, trait) {
-  px(x - (n / 2 + 1) * u, y, n + 2, 1, trait);
-  px(x - (n / 2) * u, y, n, 1, col);
+/**
+ * Une chose du dehors : sa grille dessinée (decor16.js), une ombre au pied, une lueur
+ * pour les bougies, l'eau sous les nénuphars ; les lucioles restent des points.
+ */
+function dessiner(g, px, k, x, y, u, P, s) {
+  if (k === 'lucioles') { DESSINS.lucioles(px, x, y, u); return; }
+  const m = DECOR16[k], w = m[0].length;
+  if (k === 'nenuphars') {
+    g.fillStyle = '#1d4a52';
+    g.beginPath(); g.ellipse(x, y - 2 * u, (w / 2 + 1) * u, 4 * u, 0, 0, 7); g.fill();
+  } else {
+    g.fillStyle = '#00000055';
+    g.beginPath(); g.ellipse(x, y, (w / 2) * u, 1.6 * u, 0, 0, 7); g.fill();
+  }
+  if (k === 'bougies') for (const bx of [1.5, 5.5, 8.5]) {
+    const cx = x + (bx - w / 2) * u, cy = y - 6 * u, L = g.createRadialGradient(cx, cy, 1, cx, cy, 8 * u);
+    L.addColorStop(0, '#ffd27a66'); L.addColorStop(1, '#ffd27a00');
+    g.fillStyle = L; g.fillRect(cx - 8 * u, cy - 8 * u, 16 * u, 16 * u);
+  }
+  const v = k === 'arbre' && s > 0.5 ? 'arbre2' : k === 'maison' && s > 0.5 ? 'maison2' : k;
+  paintDecor(g, v, x, y, u, P.trait);
 }
-function ombre(px, x, y, n, u) { px(x - (n / 2) * u, y - u, n, 1, '#00000055'); }
 
 const DESSINS = {
   arbre(px, x, y, u, P, s) {

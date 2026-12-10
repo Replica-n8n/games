@@ -185,27 +185,222 @@ export const MAPS16 = {
   ]
 };
 
-// Paliers 2 et 3 : le même héros, recoloré, et un signe qu'on lit de loin.
+// Dos et profil (tourné à droite ; à gauche, le profil est retourné au dessin).
+export const DOS16 = {
+  'knight': [
+    '......HYUI......',
+    '....HHHYUIII....',
+    '...HHHHYUIIIJ...',
+    '.H.HHHHYUIIIJ...',
+    'IH.HHHHYUIIIJ...',
+    'IH.HHHHHIIIIJ...',
+    'IH.IHHHIIIIJJ...',
+    'IH.IIIIIIIJJK...',
+    'IH.JIIIIJJJKK...',
+    'UUUJJKKKKKKJIK..',
+    '.VBJkRRRRRRkRRQ.',
+    '.VkTRkRRRRkRRRTQ',
+    '...TRkRRRRRRRRTQ',
+    '...TkTTTTTTkRRTQ',
+    '.....KJ..KJ.TTT.',
+    '....ZZZ..ZZZ....'
+  ],
+  'archer': [
+    '................',
+    '.....hhhhh......',
+    '....hgGGggh.....',
+    '...hgGGgggghL...',
+    '...hgGggggghlL..',
+    '...hgGgggggh.l..',
+    '.W.hgggggggh.lw.',
+    '.WlhhgggggghB.l.',
+    '..lLhhhggghh...l',
+    '...LlhhhhhhiB..l',
+    '..lLlgggggggih.l',
+    '..llmlgggggih..l',
+    '...lglgggggghl.l',
+    '....hhmmmmhh..l.',
+    '.....hl..hl..L..',
+    '....ZZZ..ZZZ....'
+  ],
+  'mage': [
+    '......qq....Y...',
+    '.....qpq...YUY..',
+    '....qPpq....Y...',
+    '...qPPpUq...l...',
+    '..qPPpUYUq..l...',
+    '.qqqqqqqqqq.l...',
+    '...qwwwwwwq.l...',
+    '...qwwwwwvq.l...',
+    '....qwwwvvqBl...',
+    '...qPppppppqB...',
+    '..qPppppppqqql..',
+    '..qPpppppppqql..',
+    '..qPPppppppq.l..',
+    '...qPppppqqq.l..',
+    '...qqqqqqqqq.l..',
+    '....ZZZ..ZZZ.l..'
+  ],
+  'cleric': [
+    '.......UU.......',
+    '......wYUw......',
+    '.....wWYUwv.....',
+    '....wWWYUwwv....',
+    '....wWYYYUwv....',
+    '...wWWWWWwwvw...',
+    '...wWWwwwwwvw...',
+    '...wWwwwwwvvw..U',
+    '....wwwwwvvv.YUY',
+    '...WwwwwwwwwwB.l',
+    '..WWwwwYUwwwv..l',
+    '..WWwwwYUwwvv..l',
+    '..WwwwwYUwwvv..l',
+    '...wwvwYUvvv...l',
+    '....vvvvvvvv...l',
+    '....ZZZ..ZZZ...l'
+  ]
+};
+export const COTE16 = {
+  'knight': [
+    '.....HYUI.......',
+    '....HHYUIII.....',
+    '...HHHYUIIIJ....',
+    '...HHHHIIIIJ....',
+    '...HHHIJKKKKK...',
+    '...IHHIKABBBB...',
+    '...IHIIKBBBkB...',
+    '...JIIIKBBBkC...',
+    '...JJJJKBBCCC...',
+    '....JKKKKKKK....',
+    '..QRRRRUURk.....',
+    '.QRURRRUUkBVHHHI',
+    '.QUUURRUURRk....',
+    '.QRURkTVVTTk....',
+    '..RT.JK..JK.....',
+    '....ZZZ...ZZZ...'
+  ],
+  'archer': [
+    '................',
+    '....hhhhh.......',
+    '...hgGGggh......',
+    '..hgGGggggh.....',
+    '..hgGgggggh..L..',
+    '..hgggNNNNNh.Lw.',
+    '..hhgNBBBkBh.lw.',
+    '..hhgNBBBkCh.lw.',
+    '...hhNBBCCh..lw.',
+    '..W.hhhhhhBBBlw.',
+    '..Wlgggggih..lw.',
+    '...lggLgggih.lw.',
+    '...lgLgggggh.Lw.',
+    '....hmmmmhh..L..',
+    '....hl...hl.....',
+    '...ZZZ...ZZZ....'
+  ],
+  'mage': [
+    '.....qq.....Y...',
+    '......qq...YUY..',
+    '.....qPq....Y...',
+    '....qPPpq...l...',
+    '...qPPUYUq..l...',
+    '.qqqqqqqqqqql...',
+    '....qqBBkBB.l...',
+    '....qqBBkBC.l...',
+    '....qwwBCCwBl...',
+    '....qwwwwwwBl...',
+    '...qPpwwwwpql...',
+    '...qPpppUppql...',
+    '...qPPppUppql...',
+    '....qPppUpqq....',
+    '....qqqqqqqq....',
+    '...ZZZ...ZZZ....'
+  ],
+  'cleric': [
+    '......UU........',
+    '.....wYUw.......',
+    '....wWYUwv......',
+    '...wWWYUwwv.....',
+    '...wWYYYUwv.....',
+    '...wvvvvvvvv....',
+    '...wwwBBBkB.....',
+    '...wwvBBBkC....U',
+    '....wvBBCCC..YUY',
+    '...WwwvvvvvwB..l',
+    '..WWwwwUYUwB...l',
+    '..WWwwwUYUwv...l',
+    '..WwwwwUYUwv...l',
+    '...wwvvUYUvv...l',
+    '....vvvvvvvv...l',
+    '...ZZZ...ZZZ...l'
+  ]
+};
+const COTE_PAS = {
+  'knight': [
+    '.....JKJK.......',
+    '.....ZZZZZZ.....'
+  ],
+  'archer': [
+    '.....hlhl.......',
+    '....ZZZZZZ......'
+  ],
+  'mage': [
+    '....qqqqqqqq....',
+    '.....ZZZZZZ.....'
+  ],
+  'cleric': [
+    '....vvvvvvvv...l',
+    '.....ZZZZZZ....l'
+  ]
+};
+
+// Paliers 2 et 3 : le même héros, recoloré, et un signe qu'on lit de loin ; la même
+// recette pour les trois vues.
 const swap = (m, t, de = 0, a = 16) => m.map((r, y) => (y < de || y >= a ? r : [...r].map((c) => t[c] ?? c).join('')));
 const patch = (m, l) => m.map((r, y) => { let o = r; for (const [py, px, txt] of l) if (py === y) o = o.slice(0, px) + txt + o.slice(px + txt.length); return o; });
-const M = MAPS16;
-// Paladin : tunique blanche et or, panache rouge.
-M.knight2 = patch(swap(swap(M.knight, { Q: 'W', R: 'w', T: 'v' }, 9), { Y: 'E', U: 'e' }, 0, 3), [[0, 6, '.EEe'], [1, 6, 'HEe']]);
-// Bastion : armure d'or, plates d'acier, cornes.
-M.knight3 = patch(swap(swap(M.knight, { H: 'Y', I: 'U', J: 'V', Y: 'W', U: 'w' }, 0, 9), { Q: 'I', R: 'J', T: 'K', H: 'Y', I: 'U' }, 9), [[1, 2, 'W'], [2, 1, 'WW'], [1, 13, 'W'], [2, 13, 'WW']]);
-// Rôdeuse : capuche et tunique rouges.
-M.archer2 = swap(M.archer, { G: 'E', g: 'e', h: 'f', i: 'm' });
-// Vigie : cape sarcelle, arc d'or, plume blanche.
-M.archer3 = patch(swap(M.archer, { G: 'S', g: 's', h: 't', i: 't', L: 'Y', l: 'U' }), [[0, 7, 'WW'], [1, 9, 'W']]);
-// Mage de givre : robe bleue, orbe de glace.
-M.mage2 = swap(swap(M.mage, { P: 'Q', p: 'R', q: 'T' }), { Y: 'c', U: 'd' }, 0, 3);
-// Flamboyant : robe de feu, flamme au bâton.
-M.mage3 = patch(swap(swap(M.mage, { P: 'E', p: 'e', q: 'f' }), { Y: 'F', U: 'e' }, 0, 3), [[0, 11, 'FYF'], [1, 11, 'YWY']]);
-// Grand clerc : mitre d'or à croix blanche.
-M.cleric2 = swap(M.cleric, { w: 'U', W: 'Y', v: 'V', Y: 'W', U: 'w' }, 0, 5);
-// Saint : auréole, petites ailes.
-M.cleric3 = patch(M.cleric, [[0, 4, 'YYYYYYYY'], [9, 0, 'WW'], [10, 0, 'Ww'], [11, 1, 'w']]);
+const PALIERS = {
+  // Paladin : tunique blanche et or, panache rouge.
+  knight2: ['knight', (m) => swap(swap(m, { Q: 'W', R: 'w', T: 'v' }, 9), { Y: 'E', U: 'e' }, 0, 3), (v) => (v === 'cote' ? [[0, 5, '.EEe'], [1, 5, 'HEe']] : [[0, 6, '.EEe'], [1, 6, 'HEe']])],
+  // Bastion : armure d'or, plates d'acier, cornes.
+  knight3: ['knight', (m) => swap(swap(m, { H: 'Y', I: 'U', J: 'V', Y: 'W', U: 'w' }, 0, 9), { Q: 'I', R: 'J', T: 'K', H: 'Y', I: 'U' }, 9), (v) => (v === 'cote' ? [[1, 2, 'W'], [2, 1, 'WW']] : [[1, 2, 'W'], [2, 1, 'WW'], [1, 13, 'W'], [2, 13, 'WW']])],
+  // Rôdeuse : capuche et tunique rouges.
+  archer2: ['archer', (m) => swap(m, { G: 'E', g: 'e', h: 'f', i: 'm' }), () => []],
+  // Vigie : cape sarcelle, arc d'or, plume blanche.
+  archer3: ['archer', (m) => swap(m, { G: 'S', g: 's', h: 't', i: 't', L: 'Y', l: 'U' }), (v) => (v === 'cote' ? [[0, 5, 'WW'], [1, 7, 'W']] : [[0, 7, 'WW'], [1, 9, 'W']])],
+  // Mage de givre : robe bleue, orbe de glace.
+  mage2: ['mage', (m) => swap(swap(m, { P: 'Q', p: 'R', q: 'T' }), { Y: 'c', U: 'd' }, 0, 3), () => []],
+  // Flamboyant : robe de feu, flamme au bâton.
+  mage3: ['mage', (m) => swap(swap(m, { P: 'E', p: 'e', q: 'f' }), { Y: 'F', U: 'e' }, 0, 3), () => [[0, 11, 'FYF'], [1, 11, 'YWY']]],
+  // Grand clerc : mitre d'or à croix blanche.
+  cleric2: ['cleric', (m) => swap(m, { w: 'U', W: 'Y', v: 'V', Y: 'W', U: 'w' }, 0, 5), () => []],
+  // Saint : auréole, petites ailes.
+  cleric3: ['cleric', (m) => m, (v) => (v === 'cote' ? [[0, 3, 'YYYYYYYY'], [9, 0, 'WW'], [10, 0, 'Ww'], [11, 1, 'w']] : [[0, 4, 'YYYYYYYY'], [9, 0, 'WW'], [10, 0, 'Ww'], [11, 1, 'w'], [9, 14, 'WW'], [10, 14, 'wW']])],
+};
+const VUES = { face: MAPS16, dos: DOS16, cote: COTE16 };
+for (const [k, [base, couleurs, signes]] of Object.entries(PALIERS)) {
+  for (const [v, M] of Object.entries(VUES)) M[k] = patch(couleurs(M[base]), signes(v));
+  COTE_PAS[k] = couleurs([...Array(14).fill('................'), ...COTE_PAS[base]]).slice(14);
+}
 
+/** Les héros qui ont dos, profil et pas ; les monstres n'ont que leur face. */
+export const HEROS16 = Object.keys(COTE16);
+
+/**
+ * Les deux images de marche d'un héros dans une vue. Face et dos : un pied levé puis
+ * l'autre (la botte monte d'un pixel) ; profil : jambes écartées puis serrées.
+ */
+export function pas16(k, vue) {
+  const m = (vue === 'dos' ? DOS16 : vue === 'cote' ? COTE16 : MAPS16)[k];
+  if (vue === 'cote') return [m, [...m.slice(0, 14), ...COTE_PAS[k]]];
+  const leve = (gauche) => m.map((r, y) => {
+    if (y < 14) return r;
+    return [...r].map((c, x) => {
+      if ((x < 8) !== gauche) return c;
+      if (y === 15) return c === 'Z' ? '.' : c;
+      return m[15][x] === 'Z' ? 'Z' : c;
+    }).join('');
+  });
+  return [leve(true), leve(false)];
+}
 
 /** Le sprite 16×16 dans un carré de 18, avec un contour sombre là où il touche le vide. */
 export function trace16(map, white = false) {

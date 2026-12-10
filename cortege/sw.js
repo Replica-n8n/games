@@ -27,6 +27,7 @@ var SHELL = [
   "./src/core/events.js",
   "./src/core/formation.js",
   "./src/render/outside.js",
+  "./src/render/decor16.js",
   "./src/core/game.js",
   "./src/core/grid.js",
   "./src/core/rng.js",

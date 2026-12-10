@@ -1,15 +1,16 @@
 // Sprites pré-rendus une fois, en 16 bits (18 × 18 avec le contour) : normal et
 // blanc (flash quand on est touché).
 import { MAPS, shade16 } from './pixels.js';
-import { MAPS16, trace16 } from './pixels16.js';
+import { MAPS16, HEROS16, pas16, trace16 } from './pixels16.js';
 
 /** Côté d'un sprite en pixels, contour compris ; le dessin fait 16 de ces 18. */
 export const SPRITE_PX = 18;
 
-function make(map, white) {
+function make(map, white, miroir = false) {
   const c = document.createElement('canvas');
   c.width = c.height = SPRITE_PX;
-  const g = c.getContext('2d'), px = typeof map === 'string' ? trace16(MAPS16[map], white) : shade16(map, white);
+  const g = c.getContext('2d'), px = typeof map === 'string' ? trace16(MAPS16[map], white) : Array.isArray(map[0]) ? map : map.length === 16 ? trace16(map, white) : shade16(map, white);
+  if (miroir) { g.translate(SPRITE_PX, 0); g.scale(-1, 1); }
   for (let y = 0; y < SPRITE_PX; y++) for (let x = 0; x < SPRITE_PX; x++) {
     if (px[y][x]) { g.fillStyle = px[y][x]; g.fillRect(x, y, 1, 1); }
   }
@@ -22,6 +23,22 @@ export const SPR = {};
 export const SPW = {};
 // Un personnage dessiné en 16×16 (pixels16.js) remplace son ancien 8×8 agrandi.
 for (const k in MAPS) { const m = MAPS16[k] ? k : MAPS[k]; SPR[k] = make(m, false); SPW[k] = make(m, true); }
+
+/**
+ * Les héros en marche : VUE[clé][vue][pas] (et VUEW, blancs), vue = face, dos, cote
+ * (vers la droite) ou coteG (le profil retourné).
+ * @type {Record<string, Record<string, HTMLCanvasElement[]>>}
+ */
+export const VUE = {};
+/** @type {Record<string, Record<string, HTMLCanvasElement[]>>} */
+export const VUEW = {};
+for (const k of HEROS16) {
+  VUE[k] = {}; VUEW[k] = {};
+  for (const [v, src, mir] of [['face', 'face', false], ['dos', 'dos', false], ['cote', 'cote', false], ['coteG', 'cote', true]]) {
+    VUE[k][v] = pas16(k, src).map((m) => make(trace16(m), false, mir));
+    VUEW[k][v] = pas16(k, src).map((m) => make(trace16(m, true), true, mir));
+  }
+}
 
 /** La clé du sprite d'un héros : sa classe, suivie de son palier à partir de 2 (« knight2 »). */
 export const spriteKey = (cls, tier = 1) => (tier > 1 ? cls + tier : cls);
