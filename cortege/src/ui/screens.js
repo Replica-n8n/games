@@ -58,6 +58,37 @@ export function synergies(S) {
 }
 
 // ---------- Choix d'amélioration ----------
+
+/**
+ * L’aide reçue d’un voisin, en symbole plutôt qu’en carré de couleur (une couleur ne
+ * dit pas « protège » ou « soigne ») : bouclier, chevrons de vitesse, flamme, cœur,
+ * dans la couleur de la classe qui aide. Grilles de 7 sur 7, « + » = cœur clair.
+ */
+const ICONES = {
+  knight: ['#######', '#######', '#######', '#######', '#######', '.#####.', '..###..'],
+  archer: ['#..#...', '##.##..', '.##.##.', '..##.##', '.##.##.', '##.##..', '#..#...'],
+  mage: ['...#...', '...##..', '..###..', '.##+##.', '.#+++#.', '##+++##', '.#####.'],
+  cleric: ['.##.##.', '#######', '#######', '#######', '.#####.', '..###..', '...#...'],
+};
+const NOMS_AIDE = { knight: 'protégé', archer: 'pressé', mage: 'enflammé', cleric: 'soigné' };
+const SVG = 'http://www.w3.org/2000/svg';
+function icone(k) {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 7 7');
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.dataset.aide = k;
+  for (const [c, col] of [['#', CLASS_COLORS[k]], ['+', '#e6d2ff']]) {
+    let d = '';
+    ICONES[k].forEach((row, y) => { for (let x = 0; x < 7; x++) if (row[x] === c) d += 'M' + x + ' ' + y + 'h1v1h-1z'; });
+    if (!d) continue;
+    const p = document.createElementNS(SVG, 'path');
+    p.setAttribute('d', d);
+    p.setAttribute('fill', col);
+    svg.appendChild(p);
+  }
+  return svg;
+}
 let sel = -1;
 
 /**
@@ -71,12 +102,13 @@ function showFile(S, onSwap) {
   S.heroes.forEach((h, i) => {
     const b = document.createElement('button');
     b.className = 'fh' + (i === 0 ? ' tete' : '') + (i === sel ? ' sel' : '') + (h.tier > 1 ? ' p' + h.tier : '');
-    b.setAttribute('aria-label', (i + 1) + ' : ' + heroName(h) + (i === 0 ? ', en tête' : ''));
+    const aides = CLASS_KEYS.filter((k) => h.nb & NEIGHBOR_BITS[k]).map((k) => NOMS_AIDE[k]);
+    b.setAttribute('aria-label', (i + 1) + ' : ' + heroName(h) + (i === 0 ? ', en tête' : '') + (aides.length ? ', ' + aides.join(', ') : ''));
     b.setAttribute('aria-pressed', String(i === sel));
     b.appendChild(spriteCanvas(spriteKey(h.cls, h.tier)));
     const pips = document.createElement('span');
     pips.className = 'pips';
-    for (const k of CLASS_KEYS) if (h.nb & NEIGHBOR_BITS[k]) { const p = document.createElement('i'); p.style.background = CLASS_COLORS[k]; pips.appendChild(p); }
+    for (const k of CLASS_KEYS) if (h.nb & NEIGHBOR_BITS[k]) pips.appendChild(icone(k));
     b.appendChild(pips);
     b.addEventListener('click', () => {
       if (sel < 0) sel = i;

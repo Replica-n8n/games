@@ -114,8 +114,10 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 .fh.p2 { background: #5a3a2a; }
 .fh.p3 { background: #6a2a4a; }
 
-.fh .pips { position: absolute; bottom: 2px; left: 0; right: 0; display: flex; gap: 2px; justify-content: center; }
-.fh .pips i { width: 6px; height: 6px; box-shadow: 0 0 0 1px #120a24; }
+.fh { grid-template-rows: auto 10px; gap: 2px; align-content: center; }
+.fh .pips { display: flex; gap: 1px; justify-content: center; height: 10px; }
+/* Contour sombre en 4 ombres d’un pixel : le symbole se lit sur tous les fonds de case. */
+.fh .pips svg { width: 10px; height: 10px; filter: drop-shadow(1px 0 0 #120a24) drop-shadow(-1px 0 0 #120a24) drop-shadow(0 1px 0 #120a24) drop-shadow(0 -1px 0 #120a24); }
 .aide-file:empty { display: none; }
 .aide-file { margin: 6px 0 0 !important; font-size: 14px !important; color: var(--ink) !important; }
 .upc { display: flex; gap: 12px; align-items: center; text-align: left; background: #3a2670; box-shadow: var(--biseau); padding: 12px; min-height: 64px; }
