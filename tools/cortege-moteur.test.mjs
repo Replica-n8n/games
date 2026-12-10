@@ -10,6 +10,7 @@ import { spawn, pickType, waveCount, isBossWave, stepMs, startWave } from '../co
 import { drawChoices, UPGRADE_IDS } from '../cortege/src/core/upgrades.js';
 import { mulberry32, dailySeed, localDate } from '../cortege/src/core/rng.js';
 import { BOSS, CLASSES, SYNERGY, STEP, POWERS, TICK } from '../cortege/src/core/balance.js';
+import { ARENAS } from '../cortege/src/core/arenas.js';
 import { normalize, SCHEMA } from '../cortege/src/storage/storage.js';
 import { EV } from '../cortege/src/core/events.js';
 import { createBot } from './cortege-bot.mjs';
@@ -329,4 +330,43 @@ test('sauvegarde : garde les 30 derniers défis, ignore les clés étranges', ()
   assert.equal(d.daily['2026-11-40'], 40);
   assert.deepEqual(d.prefs, { sound: false, slow: true });
   assert.equal(d.unlocked.pillars, true);
+});
+
+// ---------- Arène à piliers ----------
+test('piliers : la colonne de départ est libre, un pilier fait tomber le meneur', () => {
+  const walls = ARENAS.pillars.walls();
+  const S = createGame({ seed: 2, walls });
+  for (let y = 0; y < S.rows; y++) assert.equal(walls[y * S.cols + 6], 0, `case (6,${y})`);
+  S.heroes = [makeHero(S, 'knight', 3, 6), makeHero(S, 'archer', 3, 7)];
+  S.dir = { x: 0, y: -1 };
+  moveStep(S);
+  assert.equal(S.heroes.length, 1, 'le pilier en (3,5) arrête le meneur');
+});
+
+test('piliers : jamais de bannière dessus, les monstres au sol en sortent', () => {
+  const walls = ARENAS.pillars.walls();
+  const S = createGame({ seed: 6, walls });
+  const bot = createBot();
+  for (let i = 0; i < 60 * 90 && S.phase !== 'over'; i++) {
+    if (S.phase === 'upgrade') chooseUpgrade(S, 0);
+    bot.play(S);
+    tick(S, TICK);
+    S.ev.n = 0;
+    for (const t of S.tok) assert.equal(walls[t.y * S.cols + t.x], 0, 'bannière sur un pilier');
+    for (const e of S.en) if (e.type !== 'bat' && !e.boss) assert.equal(walls[Math.floor(e.y) * S.cols + Math.floor(e.x)], 0, `${e.type} dans un pilier`);
+  }
+});
+
+test('vitesse réduite : le pas de grille est plus long', () => {
+  const a = createGame({ seed: 1 }), b = createGame({ seed: 1, slow: true });
+  assert.ok(Math.abs(b.step - a.step * STEP.slowOption) < 1e-9);
+});
+
+test('courbe : douce jusqu’à la vague 10, puis elle monte plus vite', async () => {
+  const { hpScale, dmgScale } = await import('../cortege/src/core/waves.js');
+  assert.equal(dmgScale(10), 1);
+  assert.ok(dmgScale(11) > 1);
+  const pente = (w) => hpScale(w + 1) - hpScale(w);
+  assert.ok(Math.abs(pente(3) - pente(8)) < 1e-9, 'linéaire au début');
+  assert.ok(pente(15) > pente(11) && pente(11) > pente(8), 'puis de plus en plus raide');
 });

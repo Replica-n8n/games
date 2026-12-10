@@ -12,6 +12,15 @@ export function stepMs(S) {
 /** Nombre de monstres ordinaires d'une vague (le chef vient en plus). */
 export const waveCount = (wave) => WAVES.countBase + wave * WAVES.countPerWave;
 
+/** Multiplicateur des PV des monstres à la vague w. */
+export function hpScale(w) {
+  const late = Math.max(0, w - WAVES.gentleUntil);
+  return 1 + w * WAVES.hpGrowth + late * late * WAVES.hpLate;
+}
+
+/** Multiplicateur des coups des monstres à la vague w. */
+export const dmgScale = (w) => 1 + Math.max(0, w - WAVES.gentleUntil) * WAVES.dmgLate;
+
 export const isBossWave = (wave) => wave % BOSS.every === 0;
 
 export function startWave(S) {
@@ -32,7 +41,7 @@ export function pickType(S) {
 
 /** Fait entrer un monstre par un bord, loin du meneur si possible. */
 export function spawn(S, type, boss = false) {
-  const b = ENEMIES[type], k = 1 + S.wave * WAVES.hpGrowth, h = S.heroes[0];
+  const b = ENEMIES[type], k = hpScale(S.wave), h = S.heroes[0];
   let x = 0, y = 0, tries = 0;
   do {
     const s = Math.floor(S.rng() * 4);
@@ -46,7 +55,7 @@ export function spawn(S, type, boss = false) {
   e.id = ++S.nextId;
   e.type = type; e.x = x; e.y = y; e.hp = hp; e.max = hp;
   e.sp = boss ? BOSS.sp : b.sp * (1 + S.wave * WAVES.speedGrowth);
-  e.dmg = boss ? BOSS.dmg : b.dmg;
+  e.dmg = Math.round((boss ? BOSS.dmg : b.dmg) * dmgScale(S.wave));
   e.pts = boss ? BOSS.pts : b.pts;
   e.cd = 0; e.fl = 0; e.sz = boss ? BOSS.size : 1; e.boss = boss; e.ph = S.rng() * 6; e.dead = false; e.age = 0;
   S.en.push(e);

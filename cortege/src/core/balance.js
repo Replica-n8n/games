@@ -56,12 +56,12 @@ export const COMBAT = {
   batWobbleFreq: 7,
   batWobble: 0.8,
   /** Acharnement : un monstre vivant depuis plus de rageAfter secondes accélère de
-   * rageGain par seconde, jusqu'à ×rageMax. Sans ça, une chauve-souris qui poursuit
-   * un cortège plus rapide qu'elle tournait en rond hors de portée et la vague ne
-   * finissait jamais (graine 1002 de la simulation). */
+   * rageGain par seconde, jusqu'à aller rageCatchUp fois plus vite que le cortège.
+   * Sans ça, un monstre qui poursuit un cortège plus rapide que lui tournait en rond
+   * hors de portée et la vague ne finissait jamais (graines 1002 et 1004). */
   rageAfter: 12,
   rageGain: 0.08,
-  rageMax: 2.5,
+  rageCatchUp: 1.2,
 };
 
 export const ENEMIES = {
@@ -79,8 +79,13 @@ export const WAVES = {
   gapBase: 1.3,
   gapPerWave: 0.07,
   gapMin: 0.35,
-  /** PV des monstres : ×(1 + hpGrowth × vague). */
+  /** Courbe de difficulté. Jusqu'à la vague `gentleUntil`, les PV montent en ligne
+   * droite (×(1 + hpGrowth × vague)) ; ensuite s'ajoute hpLate × (vague - gentleUntil)²,
+   * et les coups des monstres frappent de dmgLate en plus par vague. */
+  gentleUntil: 10,
   hpGrowth: 0.12,
+  hpLate: 0.1,
+  dmgLate: 0.2,
   /** Vitesse des monstres : ×(1 + speedGrowth × vague). */
   speedGrowth: 0.02,
   orcFromWave: 3,

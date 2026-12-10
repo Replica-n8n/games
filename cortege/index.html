@@ -38,6 +38,15 @@
       <button class="btn" id="bPlay">Jouer</button>
       <button class="btn alt" id="bDaily">Défi du jour</button>
       <div class="rec" id="recs"></div>
+      <div class="opts">
+        <div class="seg" id="arenas" role="group" aria-label="Arène" hidden>
+          <span>Arène</span>
+          <button id="a-plain" aria-pressed="true">Plaine</button>
+          <button id="a-pillars" aria-pressed="false">Piliers</button>
+        </div>
+        <p class="lock" id="arenaLock">Arène à piliers : atteins la vague 10 pour l'ouvrir.</p>
+        <button class="toggle" id="oSlow" aria-pressed="false">Vitesse réduite</button>
+      </div>
       <div class="help">Balaye l'écran ou utilise les flèches, ZQSD ou WASD. Espace : pause.<br>2 héros de la même classe : +30 % de dégâts. 3 : pouvoir spécial.</div>
       <button class="btn alt" id="installer" hidden>Installer le jeu</button>
       <p class="aide" id="aide-installer" hidden></p>
@@ -60,7 +69,14 @@
       <h2 id="goT">Le cortège est tombé</h2>
       <div class="big" id="goS">0</div>
       <p id="goD"></p>
+      <dl class="stats">
+        <div><dt>Vague</dt><dd id="stWave">0</dd></div>
+        <div><dt>Monstres</dt><dd id="stKills">0</dd></div>
+        <div><dt>Recrues</dt><dd id="stRec">0</dd></div>
+        <div><dt>Classe phare</dt><dd id="stTop">-</dd></div>
+      </dl>
       <div class="rec" id="goR"></div>
+      <p class="unlock" id="goU" hidden>Nouvelle arène ouverte : les piliers !</p>
       <button class="btn" id="bAgain">Rejouer</button>
       <button class="btn alt" id="bCopy" hidden>Copier mon résultat</button>
       <button class="btn alt" id="bMenu">Menu</button>

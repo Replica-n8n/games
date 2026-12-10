@@ -43,9 +43,13 @@ export function updateEnemies(S, dt) {
         const w = Math.sin(e.ph) * COMBAT.batWobble, bx = ax, by = ay;
         ax += -by * w; ay += bx * w;
       }
-      const rage = e.age > COMBAT.rageAfter ? Math.min(COMBAT.rageMax, 1 + (e.age - COMBAT.rageAfter) * COMBAT.rageGain) : 1;
-      e.x += ax * e.sp * rage * dt;
-      e.y += ay * e.sp * rage * dt;
+      let sp = e.sp;
+      if (e.age > COMBAT.rageAfter) {
+        const catchUp = (COMBAT.rageCatchUp * 1000) / S.step; // cases par seconde
+        sp = Math.max(e.sp, Math.min(catchUp, e.sp * (1 + (e.age - COMBAT.rageAfter) * COMBAT.rageGain)));
+      }
+      e.x += ax * sp * dt;
+      e.y += ay * sp * dt;
     }
     if (d < reach && e.cd <= 0) {
       best.hp -= e.dmg;
@@ -69,7 +73,23 @@ export function updateEnemies(S, dt) {
     const e = E[i];
     e.x = Math.min(S.cols - 0.3, Math.max(0.3, e.x));
     e.y = Math.min(S.rows - 0.3, Math.max(0.3, e.y));
+    if (S.walls !== null && e.type !== 'bat' && !e.boss) outOfPillar(S, e);
   }
+}
+
+/** Un monstre au sol ne traverse pas un pilier : il en sort par le côté le plus proche. */
+function outOfPillar(S, e) {
+  const cx = Math.floor(e.x), cy = Math.floor(e.y);
+  if (cx < 0 || cy < 0 || cx >= S.cols || cy >= S.rows || S.walls[cy * S.cols + cx] !== 1) return;
+  const fx = e.x - cx, fy = e.y - cy;
+  const m = 0.02, opts = [[fx, -fx - m, 0, -1, 0], [1 - fx, 1 - fx + m, 0, 1, 0], [fy, 0, -fy - m, 0, -1], [1 - fy, 0, 1 - fy + m, 0, 1]];
+  let best = null;
+  for (const o of opts) {
+    const nx = cx + o[3], ny = cy + o[4];
+    const free = nx >= 0 && ny >= 0 && nx < S.cols && ny < S.rows && S.walls[ny * S.cols + nx] !== 1;
+    if (free && (!best || o[0] < best[0])) best = o;
+  }
+  if (best) { e.x += best[1]; e.y += best[2]; }
 }
 
 function fire(S, k, x, y, tg, dm, pierce, r) {

@@ -1,14 +1,15 @@
 // Cortège : branche le cœur, le rendu, les commandes, le son, les écrans.
 import { TICK } from './core/balance.js';
-import { chooseUpgrade, createGame, queueTurn, tick, EV } from './core/game.js';
+import { chooseUpgrade, createGame, queueTurn, tick, topClass, EV } from './core/game.js';
+import { ARENAS } from './core/arenas.js';
 import { dailySeed, localDate } from './core/rng.js';
 import { initRender, layout, drawFrame } from './render/draw.js';
-import { clearFx, fxEvent, tickFx } from './render/fx.js';
+import { clearFx, fxEvent, tickFx, view } from './render/fx.js';
 import { attachInput } from './input/input.js';
 import { setSound, soundEvent, soundOn, unlockAudio, beep } from './audio/audio.js';
 import * as store from './storage/storage.js';
 import { $, show, hud, synergies, showUpgrades } from './ui/screens.js';
-import { plural } from './ui/texts.js';
+import { CLASS_TEXT } from './ui/texts.js';
 
 /** 'menu' | 'play' | 'pause' | 'up' | 'over' */
 let mode = 'menu';
@@ -21,6 +22,14 @@ let frozen = false;
 store.load();
 setSound(store.get().prefs.sound);
 
+// Animations réduites (réglage du téléphone) : aucun tremblement d'écran.
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+view.reduced = motion.matches;
+motion.addEventListener('change', () => { view.reduced = motion.matches; });
+
+/** Arène choisie au menu ('plain' ou 'pillars'). Le défi du jour se joue toujours sans piliers. */
+let arenaId = 'plain';
+
 const arena = $('arena');
 initRender(/** @type {HTMLCanvasElement} */ ($('cv')));
 const relayout = () => layout(arena.getBoundingClientRect(), S ? S.cols : 13, S ? S.rows : 19, S ? S.walls : null);
@@ -30,8 +39,10 @@ relayout();
 // ---------- Partie ----------
 function newGame(daily) {
   const date = localDate();
-  S = createGame({ seed: daily ? dailySeed(date) : (Date.now() >>> 0) });
+  const a = daily ? ARENAS.plain : ARENAS[arenaId];
+  S = createGame({ seed: daily ? dailySeed(date) : (Date.now() >>> 0), daily, walls: a.walls(), slow: store.get().prefs.slow });
   S.date = date;
+  S.arena = a.id;
   clearFx();
   acc = 0;
   relayout();
@@ -48,8 +59,21 @@ function drain() {
     const e = E.list[i];
     fxEvent(e, S);
     soundEvent(e);
+    buzz(e);
   }
   E.n = 0;
+}
+
+/** Vibration courte quand le cortège souffre, là où le téléphone sait vibrer. */
+let lastBuzz = 0;
+function buzz(e) {
+  if (!navigator.vibrate) return;
+  const ms = e.k === EV.crash ? 70 : e.k === EV.heroDie ? 50 : e.k === EV.heroHit ? 15 : 0;
+  if (!ms) return;
+  const now = performance.now();
+  if (e.k === EV.heroHit && now - lastBuzz < 250) return;
+  lastBuzz = now;
+  try { navigator.vibrate(ms); } catch { /* refusé : rien */ }
 }
 
 function afterLogic() {
@@ -72,9 +96,16 @@ function pick(i) {
 
 function gameOver() {
   const { prev, rec } = store.recordGame({ score: S.score, wave: S.wave, daily: S.daily, date: S.date });
+  const unlocked = S.wave >= ARENAS.pillars.unlockWave && store.unlock('pillars');
   $('goS').textContent = String(S.score);
-  $('goD').textContent = 'Vague ' + S.wave + ' · ' + plural(S.kills, 'monstre', 'monstres') + (S.daily ? ' · défi du ' + S.date : '');
+  $('goD').textContent = S.daily ? 'Défi du ' + S.date : S.arena === 'pillars' ? 'Arène à piliers' : '';
+  $('stWave').textContent = String(S.wave);
+  $('stKills').textContent = String(S.kills);
+  $('stRec').textContent = String(S.recruited);
+  const top = topClass(S);
+  $('stTop').textContent = CLASS_TEXT[top].name + ' ×' + S.peak[top];
   $('goR').textContent = rec ? 'Nouveau record !' : 'Record : ' + prev;
+  $('goU').hidden = !unlocked;
   const share = $('bCopy');
   share.hidden = !S.daily;
   share.textContent = navigator.share ? 'Partager mon résultat' : 'Copier mon résultat';
@@ -100,6 +131,12 @@ function toMenu() {
 function records() {
   const d = store.get(), today = d.daily[localDate()];
   $('recs').textContent = 'Record : ' + d.best + (today != null ? ' · Défi du jour : ' + today : '');
+  const open = d.unlocked.pillars;
+  if (!open) arenaId = 'plain';
+  $('arenas').hidden = !open;
+  $('arenaLock').hidden = open;
+  for (const id of ['plain', 'pillars']) $('a-' + id).setAttribute('aria-pressed', String(arenaId === id));
+  $('oSlow').setAttribute('aria-pressed', String(d.prefs.slow));
 }
 
 // ---------- Boucle : logique à pas fixe (60 Hz), dessin à chaque image ----------
@@ -138,6 +175,8 @@ addEventListener('keydown', unlockAudio, { capture: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') togglePause(); });
 
 $('bPlay').addEventListener('click', () => newGame(false));
+for (const id of ['plain', 'pillars']) $('a-' + id).addEventListener('click', () => { arenaId = id; records(); });
+$('oSlow').addEventListener('click', () => { store.setPref('slow', !store.get().prefs.slow); records(); });
 $('bDaily').addEventListener('click', () => newGame(true));
 $('bAgain').addEventListener('click', () => newGame(!!(S && S.daily)));
 $('bMenu').addEventListener('click', toMenu);

@@ -45,7 +45,7 @@ export function fxEvent(e, S) {
   switch (e.k) {
     case EV.recruit: text(e.x, e.y, JOIN[e.cls], '#f5c542', 1); break;
     case EV.crash: text(e.x, e.y, 'Aïe !', '#e8574a', 1); burst(e.x, e.y, CLASS_COLORS[e.cls]); shake(0.25); break;
-    case EV.heroHit: text(e.x, e.y, num(MINUS, e.n), '#e8574a', 0.6, 0.8); break;
+    case EV.heroHit: text(e.x, e.y, num(MINUS, e.n), '#e8574a', 0.6, 0.8); shake(0.08); break;
     case EV.dmg: text(e.x, e.y, num(NUM, e.n), '#ffffff', 0.5, 0.8); break;
     case EV.heal: text(e.x, e.y, num(PLUS, e.n), '#7dff9a', 0.7, 0.8); break;
     case EV.slash: add(K_SLASH, e.x, e.y, '#fff', 0.18); break;
@@ -54,7 +54,7 @@ export function fxEvent(e, S) {
       burst(e.x, e.y, e.boss ? ENEMY_COLORS.boss : ENEMY_COLORS[e.cls]);
       if (e.boss) text(e.x, e.y, 'Chef vaincu !', '#f5c542', 1.4, 1.2);
       break;
-    case EV.heroDie: burst(e.x, e.y + 0.4, CLASS_COLORS[e.cls]); text(e.x, e.y, FALL[e.cls], '#e8574a', 1.1, 0.8); break;
+    case EV.heroDie: burst(e.x, e.y + 0.4, CLASS_COLORS[e.cls]); text(e.x, e.y, FALL[e.cls], '#e8574a', 1.1, 0.8); shake(0.15); break;
     case EV.wave: text(S.cols / 2, S.rows / 2 - 2, (e.boss ? WAVE_BOSS : WAVE)[Math.min(199, e.n)], '#f5c542', 1.8, 1.5); break;
     case EV.bossArrive: text(S.cols / 2, S.rows / 2, 'Un chef orc arrive !', '#e8574a', 1.6, 1.2); break;
   }
