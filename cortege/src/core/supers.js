@@ -72,14 +72,15 @@ export function useSuper(S, cls) {
       alive.sort((a, b) => Math.hypot(a.x - L.vx, a.y - L.vy) - Math.hypot(b.x - L.vx, b.y - L.vy));
       alive.slice(0, P.volley).forEach((e, i) => arrow(S, e, P.volleyDmg * U, P.arrowBoss, P.arrowDelay + i * 0.05));
     } else if (tier === 2) {
-      for (const e of alive) arrow(S, e, P.rainDmg * U, P.arrowBoss, P.arrowDelay + S.rng() * 0.4);
+      for (const e of alive) arrow(S, e, P.rainDmg * U, P.arrowBoss, P.arrowDelay + S.rng() * P.rainSpread);
     } else { S.storm = P.storm; S.stormT = 0; }
   } else if (cls === 'mage') {
     if (tier === 1) {
       const tg = densest(S, alive, P.fireballR);
       if (tg) { blast(S, 'boule', tg.x, tg.y, P.fireballTime, P.fireballR, P.fireballDmg * U, P.fireballBoss, L.vx, L.vy); emit(S, EV.fireball, L.vx, L.vy, Math.round(P.fireballTime * 1000)); }
     } else if (tier === 2) {
-      for (const e of alive) { e.fire = P.blazeTime; e.fireDps = (e.boss ? e.max * P.blazeBoss : P.blazeDmg * U) / P.blazeTime; }
+      // Une vague de feu part du meneur : chaque monstre s'embrase quand elle l'atteint.
+      for (const e of alive) { e.fireWait = Math.hypot(e.x - L.vx, e.y - L.vy) / P.blazeSpeed; e.fire = P.blazeTime; e.fireDps = (e.boss ? e.max * P.blazeBoss : P.blazeDmg * U) / P.blazeTime; }
     } else {
       // Les météores tombent sur les monstres (les plus gros groupes d'abord), puis au hasard.
       const pts = [], pool = alive.slice();
@@ -191,6 +192,7 @@ export function updateSupers(S, dt) {
     if (e.slowT > 0) e.slowT -= dt;
     if (e.scorch > 0) e.scorch -= dt;
     if (!(e.fire > 0) || e.hp <= 0) continue;
+    if (e.fireWait > 0) { e.fireWait -= dt; continue; }
     const d = Math.min(e.fire, dt);
     e.fire -= d;
     e.hp -= e.fireDps * d;

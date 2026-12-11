@@ -4,9 +4,12 @@ import { EV } from '../core/events.js';
 import { CLASS_COLORS, ENEMY_COLORS } from './pixels.js';
 import { CLASS_TEXT, SUPER_TEXT } from '../ui/texts.js';
 import { WORLDS } from '../core/worlds.js';
+import { SUPER } from '../core/balance.js';
 
 const MAX = 600;
-const K_TXT = 1, K_P = 2, K_RING = 3, K_SLASH = 4, K_AREA = 5, K_LINE = 6, K_FALL = 7, K_FLASH = 8, K_COLUMN = 9;
+const K_TXT = 1, K_P = 2, K_RING = 3, K_SLASH = 4, K_AREA = 5, K_LINE = 6, K_FALL = 7, K_FLASH = 8, K_COLUMN = 9, K_WAVE = 10, K_EMBER = 11, K_CRATER = 12, K_DIM = 13;
+// Au sol (sous les monstres) : flammes de l'Embrasement, cratères.
+const SOL = (k) => k === K_EMBER || k === K_CRATER;
 const pool = [];
 for (let i = 0; i < MAX; i++) pool.push({ k: 0, x: 0, y: 0, vx: 0, vy: 0, col: '', txt: '', t: 0, life: 0, size: 1, r: 0, combo: false, cells: [], cols: 1 });
 let n = 0;
@@ -136,25 +139,59 @@ export function fxEvent(e, S) {
     case EV.super: {
       const t = SUPER_TEXT[e.cls][e.n];
       text(S.cols / 2, S.rows / 2 - 1, t.name, SUPER_COL[e.cls], 1.8, 3);
-      if (e.cls === 'mage' && e.n === 2) add(K_FLASH, 0, 0, '#ff9a3c', 0.6);
+      if (e.cls === 'mage' && e.n === 2) blaze(S, e.x, e.y);
       else add(K_FLASH, 0, 0, SUPER_COL[e.cls], 0.25);
+      // Pluie de flèches et météores : le ciel s'assombrit le temps du pouvoir.
+      if ((e.cls === 'archer' && e.n === 2) || (e.cls === 'mage' && e.n === 3)) add(K_DIM, 0, 0, '#0c0918', e.cls === 'mage' ? 2.6 : 2);
+      if (e.cls === 'archer' && e.n === 2) rain(S);
       if (e.cls === 'cleric') for (const h of S.heroes) { const f = add(K_RING, h.vx, h.vy, '#7dff9a', 0.7); if (f) f.r = 1; }
       if (e.cls === 'knight' && e.n !== 3) for (const h of S.heroes) { const f = add(K_RING, h.vx, h.vy, '#ffd84a', 0.4); if (f) f.r = 0.9; }
       shake(0.15);
       break;
     }
     case EV.shock: { const f = add(K_RING, e.x, e.y, '#9ec9ff', 0.7); if (f) f.r = 14; shake(0.3); break; }
-    case EV.arrowRain: { const f = add(K_FALL, e.x, e.y, '#efe2bd', Math.max(0.05, e.n / 1000) + 0.15); if (f) f.r = Math.max(0.05, e.n / 1000); break; }
+    case EV.arrowRain: arrowFx(e.x, e.y, e.n / 1000, e.n >= 300 ? 1.3 : 0.4); break;
     case EV.impact: {
-      const f = add(K_RING, e.x, e.y, '#ff9a3c', 0.45); if (f) f.r = e.n;
-      const g = add(K_RING, e.x, e.y, '#ffe58a', 0.3); if (g) g.r = e.n * 0.6;
-      burst(e.x, e.y, '#ffb347'); burst(e.x, e.y, e.cls === 'meteore' ? '#6b4a33' : '#ff7a2a');
-      shake(e.cls === 'meteore' ? 0.2 : 0.12);
+      const big = e.cls === 'meteore';
+      const f = add(K_RING, e.x, e.y, '#ff9a3c', 0.5); if (f) f.r = e.n * (big ? 1.4 : 1);
+      const g = add(K_RING, e.x, e.y, '#ffe58a', 0.35); if (g) g.r = e.n * 0.8;
+      burst(e.x, e.y, '#ffb347'); burst(e.x, e.y, big ? '#6b4a33' : '#ff7a2a'); burst(e.x, e.y, '#ffe58a');
+      const c = add(K_CRATER, e.x, e.y, '#2a1408', big ? 3.5 : 2); if (c) c.r = e.n * (big ? 0.75 : 0.5);
+      if (big) { const w = add(K_FLASH, 0, 0, '#ffe2b0', 0.18); if (w) w.size = 0.5; }
+      shake(big ? 0.35 : 0.15);
       break;
     }
     case EV.assist: text(e.x, e.y - 0.4, 'Ouf !', '#f5c542', 1); break;
     case EV.bossArrive: text(S.cols / 2, S.rows / 2, 'Un chef orc arrive !', '#e8574a', 1.6, 1.2); break;
   }
+}
+
+// Embrasement : une vague de feu part du meneur et traverse le plateau ; derrière elle,
+// le sol brûle un moment (f.r : quand la vague arrive à cette flamme).
+function blaze(S, x, y) {
+  const reach = Math.hypot(Math.max(x, S.cols - x), Math.max(y, S.rows - y));
+  const w = add(K_WAVE, x, y, '#ff9a3c', reach / SUPER.blazeSpeed + 0.3); if (w) w.r = reach;
+  const g = add(K_FLASH, 0, 0, '#ff9a3c', 0.5); if (g) g.size = 0.3;
+  for (let i = 0; i < 70; i++) {
+    const ex = Math.random() * S.cols, ey = Math.random() * S.rows, d = Math.hypot(ex - x, ey - y) / SUPER.blazeSpeed;
+    const f = add(K_EMBER, ex, ey, '#ff9a3c', d + 1 + Math.random() * 0.8);
+    if (!f) return;
+    f.r = d; f.vx = Math.random() * 7;
+  }
+  shake(0.3);
+}
+
+// Pluie de flèches : en plus de celles qui visent, le ciel en lâche partout.
+function rain(S) {
+  for (let i = 0; i < 60; i++) arrowFx(Math.random() * S.cols, Math.random() * S.rows, SUPER.arrowDelay + Math.random() * SUPER.rainSpread, 1.3);
+}
+
+// Une flèche tombe (0,4 s de chute visible), touche le sol en d secondes, puis reste plantée.
+const FALL_T = 0.4;
+function arrowFx(x, y, d, stuck) {
+  if (n > MAX - 120 && stuck < 1) return;
+  const f = add(K_FALL, x, y, '#efe2bd', Math.max(d, 0.05) + stuck);
+  if (f) { f.r = Math.max(d, 0.05); f.vx = Math.max(0, f.r - FALL_T); f.vy = (Math.random() - 0.5) * 0.5; }
 }
 
 function shake(v) { if (!view.reduced) view.shake = Math.max(view.shake, v); }
@@ -175,6 +212,45 @@ export function tickFx(dt) {
   view.shake = Math.max(0, view.shake - dt);
 }
 
+// Une flèche dessinée en pixels, pointe en bas : empennage vert, bois, pointe d'acier.
+// cut : la part enfoncée dans le sol (cachée).
+function arrowSpr(ctx, x, y, T, cut) {
+  const L = T * 0.95, w = Math.max(2, T * 0.1), vis = L * (1 - cut);
+  ctx.fillStyle = '#c7955a'; ctx.fillRect(x - w / 2, y - vis, w, vis - (cut ? 0 : T * 0.12));
+  ctx.fillStyle = '#4fb95e'; ctx.fillRect(x - w * 1.6, y - vis, w * 3.2, T * 0.2);
+  ctx.fillStyle = '#e8ecf5'; ctx.fillRect(x - w * 0.6, y - vis, w * 1.2, T * 0.2);
+  if (!cut) { ctx.fillStyle = '#e8ecf5'; ctx.fillRect(x - w, y - T * 0.14, w * 2, T * 0.14); }
+}
+
+/** Au sol, sous les monstres : flammes de l'Embrasement et cratères. */
+export function drawSol(ctx, T) {
+  for (let i = 0; i < n; i++) {
+    const f = pool[i];
+    if (!SOL(f.k)) continue;
+    if (f.k === K_CRATER) {
+      const k = f.t / f.life, a = Math.min(1, (1 - k) * 3), R = f.r * T * Math.min(1, f.t * 12);
+      ctx.globalAlpha = 0.75 * a; ctx.fillStyle = '#1e0f08';
+      ctx.beginPath(); ctx.ellipse(f.x * T, f.y * T, R, R * 0.6, 0, 0, 7); ctx.fill();
+      ctx.globalAlpha = 0.9 * a; ctx.strokeStyle = '#6b4a33'; ctx.lineWidth = Math.max(2, T * 0.14);
+      ctx.beginPath(); ctx.ellipse(f.x * T, f.y * T, R, R * 0.6, 0, 0, 7); ctx.stroke();
+      // Le fond rougeoie puis refroidit.
+      const h = Math.max(0, 1 - f.t / 1.5);
+      if (h > 0) { ctx.globalAlpha = 0.8 * h; ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.ellipse(f.x * T, f.y * T, R * 0.55, R * 0.3, 0, 0, 7); ctx.fill(); }
+    } else if (f.t >= f.r) {
+      // Une flamme au sol qui danse, puis retombe en braise.
+      const u = (f.t - f.r) / (f.life - f.r), h = T * (0.5 + 0.2 * Math.sin(f.t * 18 + f.vx)) * (1 - u);
+      const x = f.x * T, y = f.y * T;
+      ctx.globalAlpha = 0.5 * (1 - u); ctx.fillStyle = '#3a1a0a';
+      ctx.beginPath(); ctx.ellipse(x, y, T * 0.3, T * 0.12, 0, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1 - u * 0.5;
+      ctx.fillStyle = '#e8401f'; ctx.fillRect(x - T * 0.14, y - h, T * 0.28, h);
+      ctx.fillStyle = '#ff9a3c'; ctx.fillRect(x - T * 0.09, y - h * 0.8, T * 0.18, h * 0.8);
+      ctx.fillStyle = '#ffe58a'; ctx.fillRect(x - T * 0.04, y - h * 0.45, T * 0.08, h * 0.45);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 const FONTS = {};
 const font = (px) => FONTS[px] || (FONTS[px] = `${px}px "Tiny5",monospace`);
 
@@ -184,6 +260,7 @@ export function drawFx(ctx, T) {
   ctx.textBaseline = 'middle';
   for (let i = 0; i < n; i++) {
     const f = pool[i], k = f.t / f.life;
+    if (SOL(f.k)) continue;
     ctx.globalAlpha = 1 - k;
     if (f.k === K_P) {
       ctx.fillStyle = f.col;
@@ -201,16 +278,40 @@ export function drawFx(ctx, T) {
       ctx.globalAlpha = 0.55 * (1 - k);
       for (const c of f.cells) ctx.fillRect((c % f.cols) * T, Math.floor(c / f.cols) * T, T, T);
     } else if (f.k === K_FALL) {
-      // Une flèche qui tombe du ciel jusqu'à sa cible (f.r : durée de la chute), puis un éclat.
+      // Une flèche qui tombe du ciel (f.vx : quand elle apparaît, f.r : quand elle touche),
+      // son ombre qui se resserre, puis plantée dans le sol, de biais.
+      if (f.t < f.vx) continue;
+      const x = f.x * T, y0 = f.y * T;
       if (f.t < f.r) {
-        const g = f.t / f.r, y = (f.y - 4 * (1 - g)) * T;
+        const g = (f.t - f.vx) / (f.r - f.vx), y = y0 - 5 * T * (1 - g) * (1 - g);
+        ctx.globalAlpha = 0.25 + 0.35 * g; ctx.fillStyle = '#000';
+        ctx.fillRect(x - T * 0.2 * g, y0 - T * 0.03, T * 0.4 * g, T * 0.08);
         ctx.globalAlpha = 1;
-        ctx.fillStyle = f.col; ctx.fillRect(f.x * T - T * 0.04, y - T * 0.5, T * 0.08, T * 0.5);
-        ctx.fillStyle = '#4fb95e'; ctx.fillRect(f.x * T - T * 0.09, y - T * 0.58, T * 0.18, T * 0.12);
-        ctx.fillStyle = '#e8ecf5'; ctx.fillRect(f.x * T - T * 0.06, y - T * 0.04, T * 0.12, T * 0.1);
-      } else { ctx.globalAlpha = 1 - (f.t - f.r) / (f.life - f.r); ctx.fillStyle = '#d99a5a'; ctx.fillRect(f.x * T - T * 0.15, f.y * T - T * 0.04, T * 0.3, T * 0.08); }
+        arrowSpr(ctx, x, y, T, 0);
+      } else {
+        const a = 1 - (f.t - f.r) / (f.life - f.r);
+        ctx.globalAlpha = Math.min(1, a * 3);
+        if (f.t - f.r < 0.12) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x - T * 0.25, y0 - T * 0.03, T * 0.5, T * 0.06); }
+        ctx.save(); ctx.translate(x, y0); ctx.rotate(f.vy); arrowSpr(ctx, 0, 0, T, 0.45); ctx.restore();
+      }
     } else if (f.k === K_FLASH) {
-      if (!view.reduced) { ctx.globalAlpha = 0.45 * (1 - k); ctx.fillStyle = f.col; ctx.fillRect(-T, -T, T * 60, T * 60); }
+      if (!view.reduced) { ctx.globalAlpha = 0.45 * f.size * (1 - k); ctx.fillStyle = f.col; ctx.fillRect(-T, -T, T * 60, T * 60); }
+    } else if (f.k === K_DIM) {
+      // Le plateau s'assombrit, puis la lumière revient.
+      ctx.globalAlpha = 0.4 * Math.min(1, k * 8, (1 - k) * 3); ctx.fillStyle = f.col; ctx.fillRect(-T, -T, T * 60, T * 60);
+    } else if (f.k === K_WAVE) {
+      // Le front de flammes : un anneau épais de langues de feu qui grandit.
+      const R = Math.min(f.r, f.t * SUPER.blazeSpeed) * T, a = Math.max(0, 1 - (f.t * SUPER.blazeSpeed - f.r) / 3);
+      if (R < 2) continue;
+      ctx.globalAlpha = 0.35 * a; ctx.fillStyle = '#ff7a2a';
+      ctx.beginPath(); ctx.arc(f.x * T, f.y * T, R, 0, 7); ctx.arc(f.x * T, f.y * T, Math.max(0, R - T * 1.4), 0, 7, true); ctx.fill();
+      const m = Math.max(12, Math.round(R / (T * 0.35)));
+      for (let j = 0; j < m; j++) {
+        const an = (j / m) * Math.PI * 2, h = T * (0.45 + 0.25 * Math.sin(f.t * 30 + j * 2.3));
+        const px = f.x * T + Math.cos(an) * R, py = f.y * T + Math.sin(an) * R;
+        ctx.globalAlpha = a; ctx.fillStyle = j % 3 ? '#ff9a3c' : '#ffe58a';
+        ctx.fillRect(px - T * 0.11, py - h, T * 0.22, h);
+      }
     } else if (f.k === K_COLUMN) {
       // Colonne de lumière : un héros revient.
       const a = k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7;

@@ -809,7 +809,11 @@ test('supers : Embrasement, les petits meurent, l’orc survit roussi, le chef p
   const sl = spawn(S, 'slime'), bat = spawn(S, 'bat'), orc = spawn(S, 'orc'), boss = spawn(S, 'orc', true);
   for (const e of [sl, bat, orc, boss]) { e.x = 2; e.y = 2; }
   useSuper(S, 'mage');
-  courir(S, SUPER.blazeTime + 0.1);
+  courir(S, TICK);
+  assert.ok(sl.hp === sl.max, 'pas encore : la vague de feu n’est pas arrivée');
+  // La vague de feu part du meneur : elle met un moment à les atteindre.
+  const L0 = S.heroes[0];
+  courir(S, Math.hypot(2 - L0.vx, 2 - L0.vy) / SUPER.blazeSpeed + SUPER.blazeTime + 0.1);
   assert.ok(!S.en.includes(sl) && !S.en.includes(bat), 'slime et chauve-souris brûlés');
   assert.ok(S.en.includes(orc) && orc.hp > 0 && orc.scorch > 0, 'l’orc survit, roussi');
   assert.ok(Math.abs(boss.max - boss.hp - boss.max * SUPER.blazeBoss) < 1, 'le chef perd sa part');
@@ -837,7 +841,7 @@ test('supers : Volée, Pluie et Tempête touchent ce qu’elles annoncent', () =
   const P = plein([['archer', 2]]);
   for (let i = 0; i < 10; i++) { const e = spawn(P, 'slime'); e.x = 1 + i; e.y = 1; }
   useSuper(P, 'archer');
-  courir(P, 1);
+  courir(P, SUPER.arrowDelay + SUPER.rainSpread + 0.1);
   assert.equal(P.en.length, 0, 'la pluie touche tout l’écran');
   const T3 = plein([['archer', 3]]);
   const o = spawn(T3, 'orc'); o.x = 2; o.y = 2;

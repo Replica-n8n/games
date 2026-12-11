@@ -370,16 +370,22 @@ const PALIERS = {
   mage2: ['mage', (m) => swap(swap(m, { P: 'Q', p: 'R', q: 'T' }), { Y: 'c', U: 'd' }, 0, 3), () => []],
   // Flamboyant : robe de feu, flamme au bâton.
   mage3: ['mage', (m) => swap(swap(m, { P: 'E', p: 'e', q: 'f' }), { Y: 'F', U: 'e' }, 0, 3), () => [[0, 11, 'FYF'], [1, 11, 'YWY']]],
-  // Grand clerc : mitre d'or à croix blanche.
+  // Grand prêtre : robe blanche, mitre d'or à croix blanche.
   cleric2: ['cleric', (m) => swap(m, { w: 'U', W: 'Y', v: 'V', Y: 'W', U: 'w' }, 0, 5), () => []],
-  // Saint : auréole, petites ailes.
-  cleric3: ['cleric', (m) => m, (v) => (v === 'cote' ? [[0, 3, 'YYYYYYYY'], [9, 0, 'WW'], [10, 0, 'Ww'], [11, 1, 'w']] : [[0, 4, 'YYYYYYYY'], [9, 0, 'WW'], [10, 0, 'Ww'], [11, 1, 'w'], [9, 14, 'WW'], [10, 14, 'wW']])],
+  // Saint : robe d'or, capuche blanche, auréole, petites ailes.
+  cleric3: ['cleric', (m) => swap(m, { W: 'Y', w: 'U', v: 'V', U: 'W', Y: 'W' }, 5), (v) => (v === 'cote' ? [[0, 3, 'YYYYYYYY'], [9, 0, 'WW'], [10, 0, 'Ww'], [11, 1, 'w']] : [[0, 4, 'YYYYYYYY'], [9, 0, 'WW'], [10, 0, 'Ww'], [11, 1, 'w'], [9, 14, 'WW'], [10, 14, 'wW']])],
 };
 const VUES = { face: MAPS16, dos: DOS16, cote: COTE16 };
 for (const [k, [base, couleurs, signes]] of Object.entries(PALIERS)) {
   for (const [v, M] of Object.entries(VUES)) M[k] = patch(couleurs(M[base]), signes(v));
   COTE_PAS[k] = couleurs([...Array(14).fill('................'), ...COTE_PAS[base]]).slice(14);
 }
+// Clerc (palier 1) : une simple bure brune de novice. Avant, il était blanc comme le
+// Grand prêtre et le Saint : en jeu, on ne les distinguait pas (Julie, 2026-12-10).
+// Recoloré APRÈS les paliers, qui partent de la robe blanche.
+const BURE = { W: 'L', w: 'l', v: 'm' };
+for (const M of Object.values(VUES)) M.cleric = swap(M.cleric, BURE);
+COTE_PAS.cleric = swap(COTE_PAS.cleric, BURE);
 
 /** Les héros qui ont dos, profil et pas ; les monstres n'ont que leur face. */
 export const HEROS16 = Object.keys(COTE16);

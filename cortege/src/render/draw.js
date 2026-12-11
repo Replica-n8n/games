@@ -1,6 +1,6 @@
 // Dessin d'une image de la partie. Ne modifie JAMAIS la partie.
 import { GEM, SPR, SPW, VUE, VUEW, spriteKey } from './sprites.js';
-import { drawFx, view } from './fx.js';
+import { drawFx, drawSol, view } from './fx.js';
 import { paintFloor } from './floor.js';
 import { FROG } from '../core/balance.js';
 import { CLASS_COLORS } from './pixels.js';
@@ -85,12 +85,13 @@ export function drawFrame(S, lead, now) {
     ctx.fillStyle = '#0006'; ctx.fillRect(g.x * T - 3 * u, g.y * T + 2.5 * u, 6 * u, u);
     ctx.drawImage(GEM, Math.round(g.x * T - 4 * u), Math.round((g.y + b) * T - 4.5 * u), 8 * u, 7 * u);
   }
+  drawSol(ctx, T);
   // Météores : l'ombre grandit avant l'impact.
   for (const b of S.blasts) {
     if (b.k !== 'meteore') continue;
     const f = 1 - Math.max(0, b.t) / b.t0;
     ctx.fillStyle = 'rgba(0,0,0,' + (0.15 + f * 0.4) + ')';
-    ctx.beginPath(); ctx.ellipse(b.x * T, b.y * T, T * b.r * (0.25 + f * 0.5), T * b.r * (0.12 + f * 0.25), 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(b.x * T, b.y * T, T * b.r * (0.3 + f * 0.7), T * b.r * (0.15 + f * 0.35), 0, 0, 7); ctx.fill();
   }
 
   const H = S.heroes, playing = S.phase === 'play';
@@ -178,11 +179,12 @@ export function drawFrame(S, lead, now) {
     if (e.slowT > 0) { ctx.fillStyle = '#9ef0ff44'; ctx.beginPath(); ctx.ellipse(e.x * T, (e.y + 0.3) * T, T * 0.45 * sc, T * 0.18 * sc, 0, 0, 7); ctx.fill(); }
     spr(e.fl > 0 ? SPW[e.type] : SPR[e.type], e.x, e.y - 0.05 + fly, sc);
     // Embrasement : les flammes ; après, roussi (une ombre brune qui s'efface).
-    if (e.fire > 0) {
-      for (let k = 0; k < 3; k++) {
-        const fx = e.x + (k - 1) * 0.22 * sc, fh = 0.22 + 0.12 * Math.sin(now * 16 + k * 2 + e.ph);
-        ctx.fillStyle = k === 1 ? '#ffe58a' : '#ff9a3c';
-        ctx.fillRect(fx * T - T * 0.06, (e.y - 0.2 * sc - fh) * T, T * 0.12, fh * T);
+    if (e.fire > 0 && !(e.fireWait > 0)) {
+      ctx.fillStyle = '#ff7a2a55'; ctx.beginPath(); ctx.arc(e.x * T, (e.y - 0.15) * T, T * 0.55 * sc, 0, 7); ctx.fill();
+      for (let k = 0; k < 5; k++) {
+        const fx = e.x + (k - 2) * 0.17 * sc, fh = (0.35 + 0.18 * Math.sin(now * 16 + k * 2 + e.ph)) * (k === 2 ? 1.4 : 1) * sc;
+        ctx.fillStyle = k === 2 ? '#ffe58a' : k % 2 ? '#ff9a3c' : '#e8401f';
+        ctx.fillRect(fx * T - T * 0.08, (e.y + 0.1 * sc - fh) * T, T * 0.16, fh * T);
       }
     } else if (e.scorch > 0) {
       ctx.globalAlpha = Math.min(0.5, e.scorch * 0.2); ctx.fillStyle = '#2a1408';
@@ -216,12 +218,19 @@ export function drawFrame(S, lead, now) {
       const x = b.sx + (b.x - b.sx) * f, y = b.sy + (b.y - b.sy) * f - Math.sin(f * Math.PI) * 1.5;
       ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.arc(x * T, y * T, T * 0.3, 0, 7); ctx.fill();
       ctx.fillStyle = '#ffe58a'; ctx.beginPath(); ctx.arc(x * T, y * T, T * 0.15, 0, 7); ctx.fill();
-    } else if (f > 0.35) {
-      const g = (f - 0.35) / 0.65, x = (b.x + 3 * (1 - g)) * T, y = (b.y - 7 * (1 - g)) * T;
-      ctx.strokeStyle = '#ffb34799'; ctx.lineWidth = T * 0.22;
-      ctx.beginPath(); ctx.moveTo(x + T, y - 2.2 * T); ctx.lineTo(x, y); ctx.stroke();
-      ctx.fillStyle = '#6b4a33'; ctx.beginPath(); ctx.arc(x, y, T * 0.26, 0, 7); ctx.fill();
-      ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.arc(x - T * 0.07, y - T * 0.07, T * 0.14, 0, 7); ctx.fill();
+    } else if (f > 0.15) {
+      // Un gros rocher en feu qui tombe en biais, avec sa traîne de flammes.
+      const g = (f - 0.15) / 0.85, gg = g * g, x = (b.x + 4 * (1 - gg)) * T, y = (b.y - 9 * (1 - gg)) * T, R = T * 0.62;
+      for (let j = 14; j >= 1; j--) {
+        const tx = x + j * 0.27 * T * 0.41, ty = y - j * 0.27 * T * 0.91, r = R * (1 - j * 0.06);
+        ctx.fillStyle = j > 9 ? '#e8401f66' : j > 4 ? '#ff7a2aaa' : j > 1 ? '#ff9a3c' : '#ffe58a';
+        ctx.beginPath(); ctx.arc(tx + Math.sin(now * 30 + j) * T * 0.06, ty, r, 0, 7); ctx.fill();
+      }
+      ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.arc(x, y, R * 1.15, 0, 7); ctx.fill();
+      ctx.fillStyle = '#4a2f1e'; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+      ctx.fillStyle = '#6b4a33'; ctx.beginPath(); ctx.arc(x - R * 0.2, y - R * 0.2, R * 0.65, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ff9a3c'; ctx.fillRect(x + R * 0.1, y + R * 0.15, R * 0.3, R * 0.3);
+      ctx.fillStyle = '#ffe58a'; ctx.fillRect(x - R * 0.45, y - R * 0.1, R * 0.22, R * 0.22);
     }
   }
   drawFx(ctx, T);

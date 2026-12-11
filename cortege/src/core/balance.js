@@ -197,12 +197,12 @@ export const SUPER = {
   shield: 3, charge: 2, chargeSpeed: 2.5, chargeReach: 0.8, chargeBoss: 0.15,
   fortShield: 4, fortPush: 3, fortDmg: 2, fortBoss: 0.05,
   // Archère : Volée (les plus proches), Pluie (tout l'écran), Tempête (pluie qui dure et ralentit).
-  volley: 6, volleyDmg: 2.2, rainDmg: 2.2, arrowBoss: 0.04, arrowDelay: 0.3,
+  volley: 6, volleyDmg: 2.2, rainDmg: 2.2, arrowBoss: 0.04, arrowDelay: 0.3, rainSpread: 1.2,
   storm: 4, stormTick: 0.4, stormDmg: 0.6, stormBoss: 0.02, stormSlow: 0.35,
   // Mage : Boule de feu (le groupe le plus serré), Embrasement (tout brûle), Météores.
   fireballR: 2, fireballDmg: 4, fireballBoss: 0.1, fireballTime: 0.5,
-  blazeDmg: 2.2, blazeBoss: 0.2, blazeTime: 1, scorch: 3,
-  meteors: 7, meteorR: 1.6, meteorDmg: 4, meteorBoss: 0.1, meteorTime: 0.9, meteorGap: 0.12,
+  blazeDmg: 2.2, blazeBoss: 0.2, blazeTime: 1.2, blazeSpeed: 6, scorch: 3,
+  meteors: 7, meteorR: 1.6, meteorDmg: 4, meteorBoss: 0.1, meteorTime: 1.1, meteorGap: 0.2,
   // Clerc : Soin (toute la file), Résurrection (un tombé revient), Sanctuaire (jusqu'à 3, et rempart).
   sanctuary: 3, reviveDelay: 0.8, fallenMax: 12,
 };
