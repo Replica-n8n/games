@@ -20,7 +20,8 @@ export function hpScale(w) {
 }
 
 /** Multiplicateur des coups des monstres à la vague w. */
-export const dmgScale = (w) => 1 + w * WAVES.dmgEarly + Math.max(0, w - WAVES.gentleUntil) * WAVES.dmgLate;
+const early = (w) => w >= WAVES.earlyFrom && w <= WAVES.earlyTo;
+export const dmgScale = (w) => 1 + w * WAVES.dmgEarly + Math.max(0, w - WAVES.gentleUntil) * WAVES.dmgLate + (early(w) ? WAVES.earlyDmg : 0);
 
 export const isBossWave = (wave) => wave % BOSS.every === 0;
 
@@ -50,7 +51,7 @@ export function startWave(S) {
 export function pickType(S) {
   let r = S.rng();
   for (const [type, part] of WORLDS[S.world].extra) { if (r < part) return type; r = (r - part) / (1 - part); }
-  if (S.wave >= WAVES.orcFromWave && r < WAVES.orcChanceBase + S.wave * WAVES.orcChancePerWave) return 'orc';
+  if (S.wave >= WAVES.orcFromWave && r < WAVES.orcChanceBase + S.wave * WAVES.orcChancePerWave + (early(S.wave) ? WAVES.earlyOrc : 0)) return 'orc';
   return r < WAVES.slimeShare ? 'slime' : 'bat';
 }
 

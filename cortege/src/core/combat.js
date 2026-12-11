@@ -255,7 +255,7 @@ export function reap(S) {
   for (let i = H.length - 1; i >= 0; i--) {
     const h = H[i];
     if (h.hp <= 0) {
-      emit(S, EV.heroDie, h.vx, h.vy - 0.4, 0, h.cls);
+      emit(S, EV.heroDie, h.vx, h.vy - 0.4, h.tier, h.cls);
       const n0 = S.revive.length;
       queueRevive(S, h);
       if (S.revive.length === n0) remember(S, h);

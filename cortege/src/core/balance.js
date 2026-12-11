@@ -117,6 +117,14 @@ export const WAVES = {
   dmgEarly: 0.1,
   /** Vitesse des monstres : ×(1 + speedGrowth × vague). */
   speedGrowth: 0.02,
+  /** Vagues 3 à 8 : le cortège y fusionne ses premiers héros (file courte et solide) ;
+   * sans ce coup de pression, tourner en rond sans regarder ne coûtait plus rien
+   * (0,12 héros perdu par vague, contre 0,57 avant que la fusion des recrues marche).
+   * Les monstres y frappent de earlyDmg en plus, et earlyOrc d'orcs en plus. */
+  earlyFrom: 3,
+  earlyTo: 8,
+  earlyDmg: 0.45,
+  earlyOrc: 0.25,
   orcFromWave: 3,
   orcChanceBase: 0.15,
   orcChancePerWave: 0.02,

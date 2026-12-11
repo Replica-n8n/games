@@ -190,7 +190,7 @@ export function moveStep(S) {
  */
 function crash(S) {
   const H = S.heroes, h = H[0];
-  emit(S, EV.crash, h.x + 0.5, h.y + 0.5, 0, h.cls);
+  emit(S, EV.crash, h.x + 0.5, h.y + 0.5, h.tier, h.cls);
   H.shift();
   remember(S, h);
   S.q.length = 0;

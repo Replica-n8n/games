@@ -7,7 +7,7 @@ import { moveStep, addTail, makeHero, touched } from '../cortege/src/core/grid.j
 import { fuse, fusableAt } from '../cortege/src/core/formation.js';
 import { countClasses, synergyMultiplier } from '../cortege/src/core/synergies.js';
 import { heroesAttack, updateEnemies, thornsDamage } from '../cortege/src/core/combat.js';
-import { spawn, pickType, waveCount, isBossWave, stepMs, startWave } from '../cortege/src/core/waves.js';
+import { spawn, pickType, waveCount, isBossWave, stepMs, startWave, dmgScale } from '../cortege/src/core/waves.js';
 import { drawChoices, UPGRADE_IDS } from '../cortege/src/core/upgrades.js';
 import { mulberry32 } from '../cortege/src/core/rng.js';
 import { BOSS, CLASSES, COYOTE, SYNERGY, STEP, POWERS, TICK, TIERS, TIER3, WAVES } from '../cortege/src/core/balance.js';
@@ -925,4 +925,12 @@ test('manche : pas de virage hors partie', () => {
   const S = calme([[6, 10], [6, 11]]);
   S.phase = 'upgrade';
   assert.equal(steer(S, 1, 0), false);
+});
+
+test('vagues 3 à 8 : les monstres frappent plus fort, puis la courbe d’avant reprend', async () => {
+  const { WAVES } = await import('../cortege/src/core/balance.js');
+  const base = (w) => 1 + w * WAVES.dmgEarly + Math.max(0, w - WAVES.gentleUntil) * WAVES.dmgLate;
+  assert.equal(dmgScale(2), base(2));
+  for (let w = WAVES.earlyFrom; w <= WAVES.earlyTo; w++) assert.equal(dmgScale(w), base(w) + WAVES.earlyDmg);
+  assert.equal(dmgScale(WAVES.earlyTo + 1), base(WAVES.earlyTo + 1));
 });

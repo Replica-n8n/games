@@ -6,7 +6,7 @@
 // Par tranche de vagues : héros perdus par vague, monstres tués par seconde, taille
 // du cortège. --controle échoue si tourner en rond reste sans risque.
 import { createGame, tick, chooseUpgrade } from '../cortege/src/core/game.js';
-import { TICK } from '../cortege/src/core/balance.js';
+import { TICK, TIERS } from '../cortege/src/core/balance.js';
 import { EV } from '../cortege/src/core/events.js';
 import { createBot } from './cortege-bot.mjs';
 
@@ -21,13 +21,13 @@ function partie(seed, opts) {
   while (S.phase !== 'over' && S.wave <= PLAF && S.time < 3600) {
     if (S.phase === 'upgrade') { if (opts.fuse) bot.fuseAll(S); if (opts.range) bot.arrange(S); chooseUpgrade(S, bot.choose(S)); S.ev.n = 0; }
     for (const h of S.heroes) if (h.tier > palier) palier = h.tier;
-    if (!cur || cur.w !== S.wave) { cur = { w: S.wave, perdus: 0, tues: 0, t: 0, taille: S.heroes.length, cercles: 0, ecrases: 0 }; parVague.push(cur); }
+    if (!cur || cur.w !== S.wave) { cur = { w: S.wave, perdus: 0, poids: 0, tues: 0, t: 0, taille: S.heroes.length, cercles: 0, ecrases: 0 }; parVague.push(cur); }
     bot.play(S);
     tick(S, TICK);
     cur.t += TICK;
     for (let i = 0; i < S.ev.n; i++) {
       const e = S.ev.list[i];
-      if (e.k === EV.heroDie || e.k === EV.crash) cur.perdus++;
+      if (e.k === EV.heroDie || e.k === EV.crash) { cur.perdus++; cur.poids += TIERS[e.n || 1].weight; }
       else if (e.k === EV.kill) cur.tues++;
       else if (e.k === EV.encircle) { cur.cercles++; cur.ecrases += e.n; }
     }
@@ -54,9 +54,11 @@ for (const [nom, opts] of ROBOTS) {
     const perdus = v.reduce((s, x) => s + x.perdus, 0) / v.length;
     const kps = v.reduce((s, x) => s + x.tues, 0) / v.reduce((s, x) => s + x.t, 0);
     const taille = v.reduce((s, x) => s + x.taille, 0) / v.length;
+    const poids = v.reduce((s, x) => s + x.poids, 0) / v.length;
     res[nom]['p' + a] = perdus;
+    res[nom]['w' + a] = poids;
     const ecr = v.reduce((s, x) => s + x.ecrases, 0) / Math.max(1, v.reduce((s, x) => s + x.tues, 0));
-    console.log(`  vagues ${String(a).padStart(2)}-${String(b).padEnd(2)} : ${perdus.toFixed(2)} héros perdus par vague, ${kps.toFixed(2)} monstres tués/s, cortège de ${taille.toFixed(1)}, ${(ecr * 100).toFixed(0)} % écrasés par encerclement`);
+    console.log(`  vagues ${String(a).padStart(2)}-${String(b).padEnd(2)} : ${perdus.toFixed(2)} héros perdus par vague (${poids.toFixed(2)} en héros de palier 1), ${kps.toFixed(2)} monstres tués/s, cortège de ${taille.toFixed(1)}, ${(ecr * 100).toFixed(0)} % écrasés par encerclement`);
   }
 }
 if (process.argv.includes('--controle')) {
