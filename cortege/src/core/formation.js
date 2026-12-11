@@ -156,7 +156,8 @@ export const NEIGHBOR_BITS = BIT;
  * une archère, j'en avais deux, elles n'ont pas fusionné »). Après une paire de pareils
  * au palier 1, elle forme le trio ; sinon après le dernier de sa classe ; sinon en queue.
  * La file garde ses cases : chacun prend la case de son rang, la queue s'allonge.
- * (Une recrue RAMASSÉE en jeu, elle, entre toujours en queue.)
+ * Une recrue RAMASSÉE en jeu se range de même (avant 1.2.1, elle entrait en queue, et
+ * trois pareils séparés par un autre héros ne fusionnaient jamais).
  */
 export function addRecruit(S, cls) {
   const H = S.heroes, same = (h) => h && h.cls === cls && h.tier === 1;

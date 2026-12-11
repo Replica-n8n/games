@@ -26,8 +26,9 @@ export function paintOutside(c, v) {
   g.imageSmoothingEnabled = false;
   // Sur un téléphone, il ne reste qu'une bande autour de la borne : des choses plus petites.
   const marge = Math.max(box.y - zone.y, zone.y + zone.h - box.y - box.h, box.x - zone.x, zone.x + zone.w - box.x - box.w, col.x, w - col.x - col.w);
-  const u = marge >= 90 ? 3 : 2, r = mulberry32(31 + v.world);
-  const px = (x, y, ww, hh, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), ww * u, hh * u); };
+  const u = marge >= 90 ? 3 : 2, u0 = u, r = mulberry32(31 + v.world);
+  const pxA = (uu) => (x, y, ww, hh, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), ww * uu, hh * uu); };
+  const px = pxA(u);
 
   // Le sol, et son grain.
   g.fillStyle = P.sol;
@@ -63,8 +64,11 @@ export function paintOutside(c, v) {
   const bandes = [{ y: zone.y, h: box.y - zone.y }, { y: box.y + box.h, h: zone.y + zone.h - box.y - box.h }];
   const petits = P.petits || P.choix, totalP = petits.reduce((t, [, p]) => t + p, 0);
   const tireP = () => { let t = r() * totalP; for (const [k, p] of petits) { t -= p; if (t <= 0) return k; } return petits[0][0]; };
+  // Une bande trop mince pour le pixel de 2 (le Pixel 9 n'en laisse que 21 px) : les petites
+  // choses s'y dessinent au pixel de 1,5 (≈ 4 pixels d'écran à sa densité, net).
   for (const b of bandes) {
-    if (b.h < 14) continue;
+    if (b.h < 12) continue;
+    const u = b.h >= 30 ? u0 : 1.5;
     for (let x = zone.x + 4 + r() * 10; x < zone.x + zone.w; x += (14 + r() * 16) * u) {
       if (r() > 0.75) continue;
       for (let essai = 0; essai < 4; essai++) {
@@ -72,13 +76,13 @@ export function paintOutside(c, v) {
         const bx = x - ww * u / 2, by = Y - hh * u;
         if (!dedans(bx, by, ww * u, hh * u) || !libre(bx, by, ww * u, hh * u)) continue;
         if (items.some((o) => Math.abs(o.X - x) < (ww + TAILLE[o.k][0]) * u / 2 + u && Math.abs(o.Y - Y) < hh * u)) continue;
-        items.push({ k, X: x, Y, s: r() });
+        items.push({ k, X: x, Y, s: r(), u });
         break;
       }
     }
   }
   items.sort((a, b) => a.Y - b.Y);
-  for (const it of items) dessiner(g, px, it.k, it.X, it.Y, u, P, it.s);
+  for (const it of items) dessiner(g, it.u ? pxA(it.u) : px, it.k, it.X, it.Y, it.u || u, P, it.s);
 }
 
 /** Largeur et hauteur de chaque chose, en pixels de dessin (u), contour compris. */

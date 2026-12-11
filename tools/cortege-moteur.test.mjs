@@ -246,6 +246,27 @@ test('coyote : sans toucher récent, le mur fait tomber le meneur comme avant', 
 });
 
 // ---------- Recrutement ----------
+test('bannière : la recrue ramassée rejoint les siens, et trois pareils fusionnent', () => {
+  // La partie de Julie : chevalier et archère au départ, puis deux bannières de chevalier.
+  const S = calme([[6, 10], [6, 11]], ['knight', 'archer']);
+  S.dir = { x: 0, y: -1 };
+  S.tok.push({ x: 6, y: 9, cls: 'knight', t: 0 });
+  moveStep(S);
+  assert.deepEqual(S.heroes.map((h) => h.cls), ['knight', 'knight', 'archer'], 'la 1re se range à côté du chevalier');
+  S.tok.push({ x: 6, y: 8, cls: 'knight', t: 0 });
+  moveStep(S);
+  tick(S, TICK);
+  assert.deepEqual(S.heroes.map((h) => h.cls + h.tier), ['knight2', 'archer1'], 'la 2e fait le trio : un Paladin');
+  const T = calme([[6, 10], [6, 11], [6, 12]], ['knight', 'knight', 'archer']);
+  T.dir = { x: 0, y: -1 };
+  T.tok.push({ x: 6, y: 9, cls: 'knight', t: 0 });
+  moveStep(T);
+  tick(T, TICK);
+  assert.deepEqual(T.heroes.map((h) => h.cls + h.tier), ['knight2', 'archer1'], 'la paire en tête + la recrue = un Paladin');
+  // La file reste d'un seul tenant : chaque héros voisin du précédent.
+  for (const F of [S, T]) for (let i = 1; i < F.heroes.length; i++) assert.equal(Math.abs(F.heroes[i].x - F.heroes[i - 1].x) + Math.abs(F.heroes[i].y - F.heroes[i - 1].y), 1);
+});
+
 test('bannière : passer dessus ajoute le héros en queue, à l’ancienne place de la queue', () => {
   const S = calme([[6, 10], [6, 11]]);
   S.tok.push({ x: 6, y: 9, cls: 'cleric', t: 0 });

@@ -3,7 +3,7 @@ import { CLASSES, COYOTE, MUD, STEP, TIERS, TIER3 } from './balance.js';
 import { entryPath } from './worlds.js';
 import { emit, EV } from './events.js';
 import { countClasses } from './synergies.js';
-import { pushTrail } from './formation.js';
+import { pushTrail, addRecruit } from './formation.js';
 import { remember } from './supers.js';
 
 export const inside = (S, x, y) => x >= 0 && y >= 0 && x < S.cols && y < S.rows;
@@ -171,7 +171,10 @@ export function moveStep(S) {
     const t = S.tok[i];
     if (t.x === nx && t.y === ny) {
       S.tok.splice(i, 1);
-      addTail(S, t.cls);
+      // Elle se range près des siens, comme une recrue choisie : trois pareils côte à
+      // côte fusionnent aussitôt (Julie, 2026-12-10 : « 3 chevaliers, pas fusionnés »,
+      // la file était chevalier, archère, chevalier, chevalier).
+      addRecruit(S, t.cls);
       S.recruited++;
       emit(S, EV.recruit, nx + 0.5, ny, 0, t.cls);
       break;
