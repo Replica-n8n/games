@@ -934,3 +934,67 @@ test('vagues 3 à 8 : les monstres frappent plus fort, puis la courbe d’avant 
   for (let w = WAVES.earlyFrom; w <= WAVES.earlyTo; w++) assert.equal(dmgScale(w), base(w) + WAVES.earlyDmg);
   assert.equal(dmgScale(WAVES.earlyTo + 1), base(WAVES.earlyTo + 1));
 });
+
+// ---------- La lumière (1.4.0) : la liste est pure, le dessin ne fait que la peindre ----------
+const scene = (o = {}) => ({ world: 0, heroes: [], en: [], shots: [], gems: [], blasts: [], ...o });
+const heros = (x, y, tier = 1) => ({ x, y, px: x, py: y, tier, cls: 'knight' });
+
+test('lumière : un héros éclaire, et plus loin à chaque palier', async () => {
+  const { lumieres, LUMIERE } = await import('../cortege/src/render/lumieres.js');
+  const L = lumieres(scene({ heroes: [heros(2, 3, 1), heros(4, 3, 2), heros(6, 3, 3)] }), 0, 0, false);
+  const r = L.map((l) => l.r);
+  assert.equal(L.length, 3);
+  assert.equal(r[0], LUMIERE.heros[1]);
+  assert.ok(r[0] < r[1] && r[1] < r[2], 'palier 1 < palier 2 < palier 3');
+  assert.deepEqual([L[0].x, L[0].y], [2.5, 3.5], 'au centre de la case');
+});
+
+test('lumière : le héros qui glisse entre deux cases emporte sa lumière', async () => {
+  const { lumieres } = await import('../cortege/src/render/lumieres.js');
+  const h = { ...heros(3, 3), px: 2 };
+  assert.equal(lumieres(scene({ heroes: [h] }), 0.5, 0, false)[0].x, 3);
+});
+
+test('lumière : un monstre ne brûle (et n’éclaire) qu’une fois la vague de feu arrivée', async () => {
+  const { lumieres, LUMIERE } = await import('../cortege/src/render/lumieres.js');
+  const e = (o) => ({ x: 5, y: 5, hp: 3, fire: 1, fireWait: 0, ...o });
+  assert.equal(lumieres(scene({ en: [e({ fireWait: 0.3 })] }), 0, 0, false).length, 0, 'pas encore');
+  assert.equal(lumieres(scene({ en: [e({ fire: 0 })] }), 0, 0, false).length, 0, 'pas en feu');
+  assert.equal(lumieres(scene({ en: [e({ hp: 0 })] }), 0, 0, false).length, 0, 'mort');
+  const L = lumieres(scene({ en: [e()] }), 0, 0, false);
+  assert.equal(L.length, 1);
+  assert.ok(Math.abs(L[0].r - LUMIERE.feu) < LUMIERE.feu * 0.15);
+});
+
+test('lumière : tirs, gemmes, recrue au sol, boule de feu et météore éclairent', async () => {
+  const { lumieres } = await import('../cortege/src/render/lumieres.js');
+  const L = lumieres(scene({
+    shots: [{ x: 1, y: 1, k: 'archer' }],
+    gems: [{ x: 2, y: 2, t: 1 }],
+    tok: [{ x: 3, y: 3, cls: 'mage', t: 0 }],
+    blasts: [{ k: 'boule', x: 5, y: 5, sx: 1, sy: 1, t: 0.5, t0: 1 }, { k: 'meteore', x: 8, y: 8, t: 0.2, t0: 1 }],
+  }), 0, 0, false);
+  assert.equal(L.length, 5);
+});
+
+test('lumière : plafonnée, en gardant d’abord les héros', async () => {
+  const { lumieres, LUMIERE } = await import('../cortege/src/render/lumieres.js');
+  const shots = Array.from({ length: 300 }, (_, i) => ({ x: i % 13, y: 1, k: 'archer' }));
+  const L = lumieres(scene({ heroes: [heros(1, 1), heros(2, 1)], shots }), 0, 0, false);
+  assert.equal(L.length, LUMIERE.max);
+  assert.equal(L[0].col, LUMIERE.chaud);
+});
+
+test('lumière : animations réduites, le feu ne vacille pas', async () => {
+  const { lumieres } = await import('../cortege/src/render/lumieres.js');
+  const S = scene({ en: [{ x: 5, y: 5, hp: 3, fire: 1, fireWait: 0 }] });
+  assert.equal(lumieres(S, 0, 0.1, true)[0].r, lumieres(S, 0, 0.37, true)[0].r);
+  assert.notEqual(lumieres(S, 0, 0.1, false)[0].r, lumieres(S, 0, 0.37, false)[0].r, 'sinon il vacille');
+});
+
+test('lumière : rien au menu, et une teinte de nuit pour chaque monde', async () => {
+  const { lumieres, TEINTES } = await import('../cortege/src/render/lumieres.js');
+  const { WORLDS } = await import('../cortege/src/core/worlds.js');
+  assert.deepEqual(lumieres(null, 0, 0, false), []);
+  for (const w of WORLDS) assert.match(TEINTES[w.id], /^#[0-9a-f]{6}$/);
+});

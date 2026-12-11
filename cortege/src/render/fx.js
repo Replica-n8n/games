@@ -254,13 +254,21 @@ export function drawSol(ctx, T) {
 const FONTS = {};
 const font = (px) => FONTS[px] || (FONTS[px] = `${px}px "Tiny5",monospace`);
 
-/** @param {CanvasRenderingContext2D} ctx */
-export function drawFx(ctx, T) {
+/** Ce qui ÉMET de la lumière (ou doit rester lisible) se dessine après la nuit (1.4.0) ;
+ *  le reste (éclats, flèches, assombrissement) dessous, éclairé par elle. */
+const LUMINEUX = new Set([K_TXT, K_RING, K_LINE, K_AREA, K_FLASH, K_WAVE, K_COLUMN, K_SLASH]);
+
+/**
+ * @param {CanvasRenderingContext2D} ctx
+ * @param apres true : ce qui va au-dessus de la nuit ; false : dessous ; undefined : tout
+ */
+export function drawFx(ctx, T, apres) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let i = 0; i < n; i++) {
     const f = pool[i], k = f.t / f.life;
     if (SOL(f.k)) continue;
+    if (apres !== undefined && LUMINEUX.has(f.k) !== apres) continue;
     ctx.globalAlpha = 1 - k;
     if (f.k === K_P) {
       ctx.fillStyle = f.col;

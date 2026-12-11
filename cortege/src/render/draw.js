@@ -1,5 +1,7 @@
 // Dessin d'une image de la partie. Ne modifie JAMAIS la partie.
-import { GEM, SPR, SPW, VUE, VUEW, spriteKey } from './sprites.js';
+import { GEM, SPR, SPW, VUE, VUEW, REFLET, CONTOUR, spriteKey } from './sprites.js';
+import { lumieres } from './lumieres.js';
+import { peindreLumiere, NUIT } from './lumiere.js';
 import { drawFx, drawSol, view } from './fx.js';
 import { paintFloor } from './floor.js';
 import { FROG } from '../core/balance.js';
@@ -20,7 +22,7 @@ export function initRender(canvas) {
 /** Ajuste la toile (w = numéro du monde) à la place disponible ; le sol est repeint seulement si besoin. */
 export function layout(box, c, r, w) {
   const nd = Math.min(window.devicePixelRatio || 1, 3);
-  const nT = Math.max(10, Math.floor(Math.min((box.width - 36) / c, (box.height - 40) / r)));
+  const nT = Math.max(10, Math.floor(Math.min((box.width - 16) / c, (box.height - 20) / r)));
   if (nT === T && nd === dpr && c === cols && r === rows && w === world && floorC.width) return;
   T = nT; dpr = nd; cols = c; rows = r; world = w;
   cv.width = Math.round(T * cols * dpr);
@@ -34,11 +36,16 @@ export function layout(box, c, r, w) {
 
 /** Où regarde chaque héros : gardé ici, l'état du jeu n'en sait rien. */
 const REGARD = new WeakMap();
+/** Ce qu'un monstre garde dans la nuit : une part de sa couleur de jour (RAPPEL) et un
+ *  liseré de lune (LISERE). La chauve-souris, sombre, ne ressortait en plein jour que parce
+ *  que le sol était clair : la nuit assombrit le sol vers SA couleur, elle a donc un liseré
+ *  plein (mesuré par tools/cortege-lumiere-voir.mjs, même sa couleur de jour entière ne suffisait pas). */
+const RAPPEL = { bat: 0.6, autre: 0.5 }, LISERE = { bat: 1, autre: 0.7 };
 
 /** Un sprite dont le DESSIN (16 px sur 18) fait sc case. */
-function spr(img, cx, cy, sc) {
+function spr(img, cx, cy, sc, c = ctx) {
   const s = T * sc * 18 / 16;
-  ctx.drawImage(img, Math.round(cx * T - s / 2), Math.round(cy * T - s / 2), Math.round(s), Math.round(s));
+  c.drawImage(img, Math.round(cx * T - s / 2), Math.round(cy * T - s / 2), Math.round(s), Math.round(s));
 }
 function shadow(cx, cy, w) {
   ctx.fillStyle = '#0007';
@@ -66,6 +73,12 @@ export function drawFrame(S, lead, now) {
   if (view.shake > 0) ctx.translate((Math.random() - 0.5) * T * view.shake * 1.2, (Math.random() - 0.5) * T * view.shake * 1.2);
   ctx.drawImage(floorC, 0, 0, W, Hh);
   if (!S) { drawFx(ctx, T); ctx.restore(); return; }
+  // Ce qui se dessine APRÈS la nuit, pour rester lisible : barres, couronne, flèche, yeux.
+  const apres = [];
+  const H = S.heroes, playing = S.phase === 'play';
+  const tt = playing ? Math.min(1, Math.max(0, (S.acc + lead) / S.step)) : Math.min(1, Math.max(0, S.acc / S.step));
+  // NUIT.sol : la nuit ne couvre que le sol, les personnages gardent leurs couleurs.
+  if (NUIT.sol) peindreLumiere(ctx, lumieres(S, tt, now, view.reduced), S.world, T, cols, rows);
 
   for (const t of S.tok) {
     const p = 0.5 + 0.5 * Math.sin(t.t * 5);
@@ -94,20 +107,19 @@ export function drawFrame(S, lead, now) {
     ctx.beginPath(); ctx.ellipse(b.x * T, b.y * T, T * b.r * (0.3 + f * 0.7), T * b.r * (0.15 + f * 0.35), 0, 0, 7); ctx.fill();
   }
 
-  const H = S.heroes, playing = S.phase === 'play';
-  const tt = playing ? Math.min(1, Math.max(0, (S.acc + lead) / S.step)) : Math.min(1, Math.max(0, S.acc / S.step));
-
   // Flèche de la prochaine direction, devant le meneur.
   if (H.length && playing) {
     const L = H[0], d = S.q[0] || S.dir;
     const lx = L.px + (L.x - L.px) * tt + 0.5, ly = L.py + (L.y - L.py) * tt + 0.5;
     const ax = lx + d.x * 0.72, ay = ly + d.y * 0.72;
-    ctx.fillStyle = '#f5c54288';
-    ctx.beginPath();
-    ctx.moveTo((ax + d.x * 0.16) * T, (ay + d.y * 0.16) * T);
-    ctx.lineTo((ax - d.y * 0.14) * T, (ay + d.x * 0.14) * T);
-    ctx.lineTo((ax + d.y * 0.14) * T, (ay - d.x * 0.14) * T);
-    ctx.fill();
+    apres.push(() => {
+      ctx.fillStyle = '#f5c54288';
+      ctx.beginPath();
+      ctx.moveTo((ax + d.x * 0.16) * T, (ay + d.y * 0.16) * T);
+      ctx.lineTo((ax - d.y * 0.14) * T, (ay + d.x * 0.14) * T);
+      ctx.lineTo((ax + d.y * 0.14) * T, (ay - d.x * 0.14) * T);
+      ctx.fill();
+    });
   }
 
   // La traîne : les dernières cases quittées par la queue, qui ferment aussi la boucle.
@@ -141,7 +153,7 @@ export function drawFrame(S, lead, now) {
     if (dx || dy) REGARD.set(h, dx > 0 ? 'cote' : dx < 0 ? 'coteG' : dy < 0 ? 'dos' : 'face');
     const vues = (h.fl > 0 ? VUEW : VUE)[key];
     spr(vues ? vues[REGARD.get(h) || 'face'][(h.x + h.y) & 1] : h.fl > 0 ? SPW[key] : SPR[key], x, y - 0.06 + bob, tier >= 3 ? 1.02 : tier === 2 ? 0.94 : 0.86);
-    if (i === 0) {
+    if (i === 0) apres.push(() => {
       // La couronne du meneur.
       const c = x * T, top = (y - 0.52 + bob) * T, u = T / 16;
       ctx.fillStyle = '#f5c542';
@@ -149,8 +161,8 @@ export function drawFrame(S, lead, now) {
       ctx.fillRect(c - 3 * u, top - 1.6 * u, 1.4 * u, 1.6 * u);
       ctx.fillRect(c - 0.7 * u, top - 2 * u, 1.4 * u, 2 * u);
       ctx.fillRect(c + 1.6 * u, top - 1.6 * u, 1.4 * u, 1.6 * u);
-    }
-    if (h.hp < h.max) bar(x, y + 0.44, h.hp / h.max, '#7dff9a');
+    });
+    if (h.hp < h.max) apres.push(() => bar(x, y + 0.44, h.hp / h.max, '#7dff9a'));
     // Rempart : un bouclier d'or sur chaque héros (il clignote quand il va tomber).
     if (S.shield > 0 && (S.shield > 0.7 || Math.floor(now * 8) % 2)) {
       ctx.strokeStyle = '#ffd84a'; ctx.globalAlpha = 0.55 + 0.25 * Math.sin(now * 12); ctx.lineWidth = Math.max(2, T / 10);
@@ -178,6 +190,14 @@ export function drawFrame(S, lead, now) {
     // Ralenti par la Tempête : un cercle de givre au sol.
     if (e.slowT > 0) { ctx.fillStyle = '#9ef0ff44'; ctx.beginPath(); ctx.ellipse(e.x * T, (e.y + 0.3) * T, T * 0.45 * sc, T * 0.18 * sc, 0, 0, 7); ctx.fill(); }
     spr(e.fl > 0 ? SPW[e.type] : SPR[e.type], e.x, e.y - 0.05 + fly, sc);
+    // Dans la nuit, un monstre garde un peu de sa couleur de jour (RAPPEL), un liseré de
+    // lune et ses yeux qui brillent : mesuré par tools/cortege-lumiere-voir.mjs.
+    if (!NUIT.sol && CONTOUR[e.type] && !(e.fl > 0)) apres.push(() => {
+      const y = e.y - 0.05 + fly;
+      ctx.globalAlpha = RAPPEL[e.type] || RAPPEL.autre; spr(SPR[e.type], e.x, y, sc);
+      ctx.globalAlpha = LISERE[e.type] || LISERE.autre; spr(CONTOUR[e.type], e.x, y, sc);
+      ctx.globalAlpha = 1; spr(REFLET[e.type], e.x, y, sc);
+    });
     // Embrasement : les flammes ; après, roussi (une ombre brune qui s'efface).
     if (e.fire > 0 && !(e.fireWait > 0)) {
       ctx.fillStyle = '#ff7a2a55'; ctx.beginPath(); ctx.arc(e.x * T, (e.y - 0.15) * T, T * 0.55 * sc, 0, 7); ctx.fill();
@@ -190,7 +210,7 @@ export function drawFrame(S, lead, now) {
       ctx.globalAlpha = Math.min(0.5, e.scorch * 0.2); ctx.fillStyle = '#2a1408';
       ctx.beginPath(); ctx.arc(e.x * T, (e.y - 0.05) * T, T * 0.36 * sc, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     }
-    if ((e.type === 'orc' || e.boss) && e.hp < e.max) bar(e.x, e.y + sc * 0.5, e.hp / e.max, '#e8574a');
+    if ((e.type === 'orc' || e.boss) && e.hp < e.max) apres.push(() => bar(e.x, e.y + sc * 0.5, e.hp / e.max, '#e8574a'));
   }
 
   for (const s of S.shots) {
@@ -233,6 +253,10 @@ export function drawFrame(S, lead, now) {
       ctx.fillStyle = '#ffe58a'; ctx.fillRect(x - R * 0.45, y - R * 0.1, R * 0.22, R * 0.22);
     }
   }
-  drawFx(ctx, T);
+  drawFx(ctx, T, false);
+  // La nuit (1.4.0) : tout ce qui précède est dans la pénombre, percée par les lumières.
+  if (!NUIT.sol) peindreLumiere(ctx, lumieres(S, tt, now, view.reduced), S.world, T, cols, rows);
+  for (const f of apres) f();
+  drawFx(ctx, T, true);
   ctx.restore();
 }

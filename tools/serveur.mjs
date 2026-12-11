@@ -20,13 +20,14 @@ const TYPES = {
   ".woff2": "font/woff2",
 };
 
-export async function servir(portVoulu = 0) {
+/** @param racine un autre dossier à servir (par défaut le dépôt), ex. une ancienne version extraite */
+export async function servir(portVoulu = 0, racine = RACINE) {
   const servis = [];
   const serveur = http.createServer((req, res) => {
     let rel = decodeURIComponent(req.url.split("?")[0]);
     if (rel.endsWith("/")) rel += "index.html";
-    const fichier = path.join(RACINE, rel);
-    if (!fichier.startsWith(RACINE) || !fs.existsSync(fichier)) {
+    const fichier = path.join(racine, rel);
+    if (!fichier.startsWith(racine) || !fs.existsSync(fichier)) {
       servis.push({ rel, code: 404 });
       res.writeHead(404).end("non");
       return;

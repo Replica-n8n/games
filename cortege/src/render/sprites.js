@@ -1,7 +1,7 @@
 // Sprites pré-rendus une fois, en 16 bits (18 × 18 avec le contour) : normal et
 // blanc (flash quand on est touché).
 import { MAPS, shade16 } from './pixels.js';
-import { MAPS16, HEROS16, pas16, trace16 } from './pixels16.js';
+import { MAPS16, HEROS16, PAL16, pas16, trace16 } from './pixels16.js';
 
 /** Côté d'un sprite en pixels, contour compris ; le dessin fait 16 de ces 18. */
 export const SPRITE_PX = 18;
@@ -62,4 +62,22 @@ export function spriteCanvas(k) {
   c.width = c.height = SPRITE_PX;
   c.getContext('2d').drawImage(SPR[k], 0, 0);
   return c;
+}
+
+/**
+ * Pour qu'un monstre se lise dans la nuit (1.4.0), deux calques posés APRÈS elle :
+ * REFLET[k], ses yeux dans leur couleur (le feu follet, lui, brille tout entier de son
+ * corps pâle : ses yeux sont sombres) ; CONTOUR[k], son liseré, en bleu de lune.
+ * @type {Record<string, HTMLCanvasElement>}
+ */
+export const REFLET = {};
+/** @type {Record<string, HTMLCanvasElement>} */
+export const CONTOUR = {};
+/** Les lettres qui brillent dans la nuit (pixels16.js) : les yeux ; pour la chauve-souris,
+ *  violette sur la nuit bleue, aussi le bord clair des ailes (sinon elle s'y perdait). */
+export const YEUX = { slime: 'o', bat: 'EP', wisp: 'c', frog: 'W', orc: 'e' };
+for (const [k, oeil] of Object.entries(YEUX)) {
+  const m = MAPS16[k], t = trace16(m), lettre = (x, y) => (m[y - 1] && m[y - 1][x - 1]) || '.';
+  REFLET[k] = make(t.map((r, y) => r.map((_, x) => (oeil.includes(lettre(x, y)) && lettre(x, y) !== '.' ? PAL16[lettre(x, y)] : null))), false);
+  CONTOUR[k] = make(t.map((r, y) => r.map((c, x) => (c && lettre(x, y) === '.' ? '#9ec9ff' : null))), false);
 }
