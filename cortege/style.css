@@ -93,8 +93,11 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 .chip span { display: inline-flex; align-items: center; gap: 4px; font-size: 19px; font-weight: 700; }
 .chip canvas { width: 18px; height: 18px; image-rendering: pixelated; flex: none; }
 .chip.on { box-shadow: var(--biseau), 0 0 0 2px var(--gold); }
-.chip.max { background: var(--gold); box-shadow: var(--biseau-or), 0 0 0 3px var(--rose); }
-.chip.max b, .chip.max span { color: #321200; }
+/* Synergie au plus fort : un anneau cuivre plus épais et le nom en cuivre, JAMAIS un fond plein.
+   Depuis que les tuiles sont des boutons (1.1.0), une tuile pleine se lisait « prête » alors que
+   seule la jauge pleine (anneau cristal qui bat) lance un pouvoir (Julie, 2026-12-10). */
+.chip.max { box-shadow: var(--biseau), 0 0 0 3px var(--gold); }
+.chip.max b { color: var(--gold-txt); }
 .chip.off b { color: #98c5b0; }
 .chip.off span { color: #b0dfc9; }
 .chip:disabled { cursor: default; }
