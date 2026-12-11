@@ -109,7 +109,7 @@ async function vitesse(p) {
   });
 }
 
-async function version(nom, racine, sol = false) {
+async function version(nom, racine) {
   const srv = await servir(0, racine);
   const nav = await chromium.launch({ args: ["--enable-gpu", "--ignore-gpu-blocklist"] });
   const res = { images: [], feu: [], contrastes: [], vitesse: null };
@@ -121,7 +121,6 @@ async function version(nom, racine, sol = false) {
     await p.goto(srv.base + "cortege/");
     await p.waitForSelector("#menu.show");
     await p.evaluate(() => document.fonts.ready);
-    if (sol) await p.evaluate(async () => { (await import("/cortege/src/render/lumiere.js")).NUIT.sol = true; });
     await p.click("#bPlay");
     await p.waitForTimeout(500);
     await scene(p, vague, pouvoir);
@@ -138,7 +137,6 @@ async function version(nom, racine, sol = false) {
 
 const avant = await version("avant", tmp);
 const apres = await version("apres", RACINE);
-const sol = await version("sol", RACINE, true);
 fs.rmSync(tmp, { recursive: true, force: true });
 
 // ---------- Mesures ----------
@@ -151,14 +149,14 @@ const mediane = (cs) => { const t = [...cs].sort((a, b) => a - b); return t[Math
 const parEspece = (l) => { const par = {}; for (const m of l) (par[m.type] ||= []).push(m.c); return par; };
 console.log("Contraste (pixel par pixel), médiane de chaque espèce, sur le sol qu'il cache :");
 for (let i = 0; i < MONDES.length; i++) {
-  const [monde] = MONDES[i], a = avant.contrastes[i][1], b = (process.env.NUIT === "sol" ? sol : apres).contrastes[i][1];
-  console.log(`  ${monde.padEnd(7)} 1.3.1 : ${resume(a)}\n          tout  : ${resume(apres.contrastes[i][1])}\n          sol   : ${resume(sol.contrastes[i][1])}`);
+  const [monde] = MONDES[i], a = avant.contrastes[i][1], b = apres.contrastes[i][1];
+  console.log(`  ${monde.padEnd(7)} 1.3.1 : ${resume(a)}\n          1.4.0 : ${resume(b)}`);
   // Chaque espèce doit se lire au moins aussi bien que dans la 1.3.1, en plein jour.
   const pa = parEspece(a), pb = parEspece(b);
   for (const t in pb) if (pa[t] && mediane(pb[t]) < mediane(pa[t]) * 0.95) echecs.push(`${monde} : ${t} moins lisible (${mediane(pa[t]).toFixed(2)} → ${mediane(pb[t]).toFixed(2)})`);
 }
-const va = avant.vitesse, vb = (process.env.NUIT === "sol" ? sol : apres).vitesse;
-console.log(`Coût d'une image${CPU4 ? " (processeur ÷4)" : ""} : 1.3.1 ${va.ms.toFixed(2)} ms, tout ${apres.vitesse.ms.toFixed(2)} ms, sol ${sol.vitesse.ms.toFixed(2)} ms ; images/s : ${va.ips.toFixed(0)}, ${apres.vitesse.ips.toFixed(0)}, ${sol.vitesse.ips.toFixed(0)}`);
+const va = avant.vitesse, vb = apres.vitesse;
+console.log(`Coût d'une image${CPU4 ? " (processeur ÷4)" : ""} : ${va.ms.toFixed(2)} ms → ${vb.ms.toFixed(2)} ms ; images/s : ${va.ips.toFixed(0)} → ${vb.ips.toFixed(0)}`);
 if (vb.ips < va.ips - 3) echecs.push(`images/s en baisse : ${va.ips.toFixed(0)} → ${vb.ips.toFixed(0)}`);
 
 // ---------- Planche, fond clair ----------
@@ -168,10 +166,10 @@ const pg = await nav2.newPage({ viewport: { width: 1500, height: 900 } });
 const NOMS = { plaine: "La plaine", crypte: "La crypte", marais: "Le marais" };
 const page = async (cle, titre, sous, fichier) => {
   await pg.setContent(`<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:24px;background:#f4f1ea;font:15px system-ui;color:#1d1b18}
-h1{font-size:22px;margin:0 0 4px}p{margin:0 0 18px;color:#4a463f;max-width:1050px}.g{display:grid;grid-template-columns:repeat(3,330px);gap:18px}
+h1{font-size:22px;margin:0 0 4px}p{margin:0 0 18px;color:#4a463f;max-width:1050px}.g{display:grid;grid-template-columns:repeat(2,330px);gap:18px}
 figure{margin:0}img{width:100%;display:block;border-radius:8px;box-shadow:0 2px 10px #0002}figcaption{margin-top:6px;line-height:1.3}figcaption b{display:block;font-size:16px}</style>
-<h1>${titre}</h1><p>${sous} Plus de borne d'arcade, la nuit du monde, la lumière de chaque héros (plus grande à chaque palier : un chevalier de palier 3, deux héros de palier 2), le feu et les recrues qui éclairent. Au milieu, la nuit couvre tout, comme la maquette ; à droite, elle ne couvre que le sol et les personnages gardent leurs couleurs.</p>
-<div class="g">${MONDES.map(([m], i) => `<figure><img src="${img(avant[cle][i][1])}"><figcaption><b>${NOMS[m]}</b>1.3.1</figcaption></figure><figure><img src="${img(apres[cle][i][1])}"><figcaption><b>${NOMS[m]}</b>Nuit sur tout</figcaption></figure><figure><img src="${img(sol[cle][i][1])}"><figcaption><b>${NOMS[m]}</b>Nuit sur le sol</figcaption></figure>`).join("")}</div>`);
+<h1>${titre}</h1><p>${sous} Plus de borne d'arcade, la nuit du monde, la lumière de chaque héros (plus grande à chaque palier : un chevalier de palier 3, deux héros de palier 2), le feu et les recrues qui éclairent.</p>
+<div class="g">${MONDES.map(([m], i) => `<figure><img src="${img(avant[cle][i][1])}"><figcaption><b>${NOMS[m]}</b>1.3.1</figcaption></figure><figure><img src="${img(apres[cle][i][1])}"><figcaption><b>${NOMS[m]}</b>1.4.0</figcaption></figure>`).join("")}</div>`);
   await pg.screenshot({ path: path.join(OUT, fichier), fullPage: true });
 };
 await page("images", "Cortège 1.4.0 : la lumière « A net », en pleine vague", "La même horde de 35 monstres dans chaque monde, sur ton Pixel 9, sans pouvoir lancé : c'est la plus grande partie du jeu.", "planche.png");

@@ -4,8 +4,6 @@
 import { LUMIERE, teinte } from './lumieres.js';
 
 const PX = 8, VIG = 64;
-/** sol : true = la nuit sous les personnages (sol seul), false = sur toute la scène. */
-export const NUIT = { sol: false };
 const nuit = document.createElement('canvas'), lueur = document.createElement('canvas');
 const gn = nuit.getContext('2d'), gl = lueur.getContext('2d');
 /** @type {Map<string, HTMLCanvasElement>} */

@@ -1,7 +1,7 @@
 // Dessin d'une image de la partie. Ne modifie JAMAIS la partie.
 import { GEM, SPR, SPW, VUE, VUEW, REFLET, CONTOUR, spriteKey } from './sprites.js';
 import { lumieres } from './lumieres.js';
-import { peindreLumiere, NUIT } from './lumiere.js';
+import { peindreLumiere } from './lumiere.js';
 import { drawFx, drawSol, view } from './fx.js';
 import { paintFloor } from './floor.js';
 import { FROG } from '../core/balance.js';
@@ -77,8 +77,6 @@ export function drawFrame(S, lead, now) {
   const apres = [];
   const H = S.heroes, playing = S.phase === 'play';
   const tt = playing ? Math.min(1, Math.max(0, (S.acc + lead) / S.step)) : Math.min(1, Math.max(0, S.acc / S.step));
-  // NUIT.sol : la nuit ne couvre que le sol, les personnages gardent leurs couleurs.
-  if (NUIT.sol) peindreLumiere(ctx, lumieres(S, tt, now, view.reduced), S.world, T, cols, rows);
 
   for (const t of S.tok) {
     const p = 0.5 + 0.5 * Math.sin(t.t * 5);
@@ -192,7 +190,7 @@ export function drawFrame(S, lead, now) {
     spr(e.fl > 0 ? SPW[e.type] : SPR[e.type], e.x, e.y - 0.05 + fly, sc);
     // Dans la nuit, un monstre garde un peu de sa couleur de jour (RAPPEL), un liseré de
     // lune et ses yeux qui brillent : mesuré par tools/cortege-lumiere-voir.mjs.
-    if (!NUIT.sol && CONTOUR[e.type] && !(e.fl > 0)) apres.push(() => {
+    if (CONTOUR[e.type] && !(e.fl > 0)) apres.push(() => {
       const y = e.y - 0.05 + fly;
       ctx.globalAlpha = RAPPEL[e.type] || RAPPEL.autre; spr(SPR[e.type], e.x, y, sc);
       ctx.globalAlpha = LISERE[e.type] || LISERE.autre; spr(CONTOUR[e.type], e.x, y, sc);
@@ -255,7 +253,7 @@ export function drawFrame(S, lead, now) {
   }
   drawFx(ctx, T, false);
   // La nuit (1.4.0) : tout ce qui précède est dans la pénombre, percée par les lumières.
-  if (!NUIT.sol) peindreLumiere(ctx, lumieres(S, tt, now, view.reduced), S.world, T, cols, rows);
+  peindreLumiere(ctx, lumieres(S, tt, now, view.reduced), S.world, T, cols, rows);
   for (const f of apres) f();
   drawFx(ctx, T, true);
   ctx.restore();
