@@ -34,6 +34,24 @@ export function queueTurn(S, dx, dy) {
   return true;
 }
 
+/**
+ * Le manche (joystick) TENU vers (dx, dy) : appelé à chaque pas de logique tant que le
+ * pouce le tient. Le virage part dès qu'il est possible ; vers l'ARRIÈRE (un demi-tour,
+ * que queueTurn refuse), la file tourne d'abord vers le côté le plus dégagé, puis, le
+ * manche toujours tenu, revient dans le sens voulu : un demi-tour en deux virages.
+ * Un enfant n'a pas le réflexe du balayage au bon moment (Julie, 2026-12-10).
+ */
+export function steer(S, dx, dy) {
+  if (S.phase !== 'play' || S.q.length || !S.heroes.length) return false;
+  const d = S.dir;
+  if (d.x === dx && d.y === dy) return false;
+  if (d.x === -dx && d.y === -dy) {
+    const s = bestSide(S) || { x: -d.y, y: d.x };
+    return queueTurn(S, s.x, s.y);
+  }
+  return queueTurn(S, dx, dy);
+}
+
 export function makeHero(S, cls, x, y, tier = 1) {
   const m = Math.round(CLASSES[cls].hp * TIERS[tier].hp) + S.mods.hp;
   return { cls, tier, x, y, px: x, py: y, vx: x + 0.5, vy: y + 0.5, hp: m, max: m, cd: 0.3 + S.rng() * CLASSES[cls].cd, fl: 0, nb: 0, g: 1, r: 1, d: 1, rg: 0, rgAcc: 0 };

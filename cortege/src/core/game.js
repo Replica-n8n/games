@@ -11,6 +11,7 @@ import { applyUpgrade, drawChoices } from './upgrades.js';
 import { updateSupers, sweepGems, useSuper, canSuper } from './supers.js';
 import { autoFuse, encircle, flameTrail, fuse, fusableAt, neighborBuffs, neighborRegen, swapHeroes, updateRevive } from './formation.js';
 
+export { steer } from './grid.js';
 export { queueTurn, touched, swapHeroes, fuse, fusableAt, useSuper, canSuper };
 export { EV } from './events.js';
 

@@ -11,8 +11,9 @@ fs.mkdirSync(OUT, { recursive: true });
 const ko = [];
 const srv = await servir();
 const nav = await chromium.launch();
-for (const [w, h, nom] of [[1280, 800, "pc"], [412, 915, "tel"]]) {
-  const ctx = await nav.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: nom === "pc" ? 1 : 2 });
+// « pixel9 » : la fenêtre du Pixel 9 de Julie, barres d Android ôtées (412 × 850) : il n y reste que deux bandes minces.
+for (const [w, h, nom] of [[1280, 800, "pc"], [412, 915, "tel"], [412, 850, "pixel9"]]) {
+  const ctx = await nav.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: nom === "pc" ? 1 : 2.625 });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => ko.push(`${nom} erreur : ${e.message}`));
   await p.goto(srv.base + "cortege/");

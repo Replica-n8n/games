@@ -1,13 +1,13 @@
 // Cortège : branche le cœur, le rendu, les commandes, le son, les écrans.
 import { TICK } from './core/balance.js';
-import { applyChoice, resumeWave, createGame, queueTurn, swapHeroes, tick, topClass, touched, useSuper, canSuper, EV } from './core/game.js';
+import { steer, applyChoice, resumeWave, createGame, swapHeroes, tick, topClass, touched, useSuper, canSuper, EV } from './core/game.js';
 import { CLASS_KEYS } from './core/balance.js';
 import { jauge, gemVole, refus, jaugeZero } from './ui/jauge.js';
 import { WORLDS } from './core/worlds.js';
 import { initRender, layout, drawFrame } from './render/draw.js';
 import { paintOutside } from './render/outside.js';
 import { clearFx, fxEvent, tickFx, view } from './render/fx.js';
-import { attachInput } from './input/input.js';
+import { attachInput, manche } from './input/input.js';
 import { setSound, soundEvent, soundOn, unlockAudio, beep } from './audio/audio.js';
 import * as store from './storage/storage.js';
 import { $, show, hud, synergies, showUpgrades, showRecruit, surTuile } from './ui/screens.js';
@@ -49,6 +49,7 @@ relayout();
 // ---------- Partie ----------
 function newGame() {
   S = createGame({ seed: Date.now() >>> 0, slow: store.get().prefs.slow });
+  cap = null;
   clearFx();
   jaugeZero();
   acc = 0;
@@ -185,6 +186,7 @@ function frame(now) {
     acc += dt;
     let steps = 0;
     while (acc >= TICK && steps < 10) {
+      tenirCap();
       tick(S, TICK);
       acc -= TICK;
       steps++;
@@ -215,11 +217,35 @@ addEventListener('keydown', (e) => {
   if (i >= 0) { e.preventDefault(); lancer(CLASS_KEYS[i]); }
 });
 
+// ---------- Le manche : un cap tenu ----------
+/**
+ * Le cap demandé au manche est redonné au cœur à chaque pas tant que le pouce le tient
+ * (un virage impossible maintenant part dès qu'il le devient). Lâché, un cap pas encore
+ * atteint tient encore un court instant : un coup de doigt vers l'arrière finit son
+ * demi-tour (deux virages) au lieu de s'arrêter au premier.
+ */
+let cap = null, capJusqua = 0;
+function tenirCap() {
+  if (manche.dir) { cap = manche.dir; capJusqua = S.time + 99; }
+  if (!cap) return;
+  if ((S.dir.x === cap[0] && S.dir.y === cap[1] && !manche.dir) || S.time > capJusqua) { cap = null; return; }
+  steer(S, cap[0], cap[1]);
+}
+function capDonne(dx, dy, tenu) {
+  if (mode !== 'play') return;
+  cap = [dx, dy];
+  capJusqua = tenu ? S.time + 99 : S.time + 0.7;
+  steer(S, dx, dy);
+  gesteFait();
+}
+
 // ---------- Commandes ----------
 attachInput({
   surface: arena,
   canTurn: () => mode === 'play',
-  onTurn: (dx, dy) => { if (mode === 'play') { queueTurn(S, dx, dy); gesteFait(); } },
+  onTurn: (dx, dy) => capDonne(dx, dy, false),
+  onSteer: capDonne,
+  mancheEl: $('manche'),
   onTouch: () => { if (mode === 'play') touched(S); },
   onPause: togglePause,
 });

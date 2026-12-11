@@ -6,9 +6,9 @@ import { DECOR16, paintDecor } from './decor16.js';
 
 /** Couleurs du dehors, un ton sous le plateau pour qu'il reste au premier plan. */
 const DEHORS = {
-  plaine: { sol: '#173c48', sol2: '#1d4855', herbe: '#3f8c7e', trait: '#0b1d24', choix: [['arbre', 5], ['maison', 2], ['buisson', 3], ['fleurs', 2], ['cloture', 1]] },
-  crypte: { sol: '#22264a', sol2: '#2a2f58', herbe: '#3a4170', trait: '#0c0d1e', choix: [['tombe', 5], ['croix', 3], ['arbreMort', 2], ['bougies', 2], ['grille', 1]] },
-  marais: { sol: '#173328', sol2: '#1d3d31', herbe: '#4f8f5a', trait: '#08140f', choix: [['roseaux', 5], ['saule', 3], ['cabane', 2], ['nenuphars', 3], ['lucioles', 2]] },
+  plaine: { sol: '#173c48', sol2: '#1d4855', herbe: '#3f8c7e', trait: '#0b1d24', choix: [['arbre', 5], ['maison', 2], ['buisson', 3], ['fleurs', 2], ['cloture', 1]], petits: [['buisson', 3], ['fleurs', 3], ['cloture', 1]] },
+  crypte: { sol: '#22264a', sol2: '#2a2f58', herbe: '#3a4170', trait: '#0c0d1e', choix: [['tombe', 5], ['croix', 3], ['arbreMort', 2], ['bougies', 2], ['grille', 1]], petits: [['tombe', 2], ['croix', 3], ['bougies', 3], ['grille', 1]] },
+  marais: { sol: '#173328', sol2: '#1d3d31', herbe: '#4f8f5a', trait: '#08140f', choix: [['roseaux', 5], ['saule', 3], ['cabane', 2], ['nenuphars', 3], ['lucioles', 2]], petits: [['roseaux', 3], ['nenuphars', 3], ['lucioles', 2]] },
 };
 
 /**
@@ -53,6 +53,26 @@ export function paintOutside(c, v) {
         if (!dedans(bx, by, ww * u, hh * u) || !libre(bx, by, ww * u, hh * u)) continue;
         if (items.some((o) => Math.abs(o.X - X) < (ww + TAILLE[o.k][0]) * u / 2 - u && Math.abs(o.Y - Y) < 2 * u)) continue;
         items.push({ k, X, Y, s: r() });
+        break;
+      }
+    }
+  }
+  // Sur un téléphone, l'arène colle presque au plateau : il ne reste qu'une bande en haut
+  // et en bas, trop mince pour un arbre. On y aligne les PETITES choses du monde
+  // (buissons, fleurs, croix, bougies, roseaux…), toujours entières et jamais sur la borne.
+  const bandes = [{ y: zone.y, h: box.y - zone.y }, { y: box.y + box.h, h: zone.y + zone.h - box.y - box.h }];
+  const petits = P.petits || P.choix, totalP = petits.reduce((t, [, p]) => t + p, 0);
+  const tireP = () => { let t = r() * totalP; for (const [k, p] of petits) { t -= p; if (t <= 0) return k; } return petits[0][0]; };
+  for (const b of bandes) {
+    if (b.h < 14) continue;
+    for (let x = zone.x + 4 + r() * 10; x < zone.x + zone.w; x += (14 + r() * 16) * u) {
+      if (r() > 0.75) continue;
+      for (let essai = 0; essai < 4; essai++) {
+        const k = tireP(), [ww, hh] = TAILLE[k], Y = b.y + b.h - 3 - r() * Math.max(0, b.h - hh * u - 6);
+        const bx = x - ww * u / 2, by = Y - hh * u;
+        if (!dedans(bx, by, ww * u, hh * u) || !libre(bx, by, ww * u, hh * u)) continue;
+        if (items.some((o) => Math.abs(o.X - x) < (ww + TAILLE[o.k][0]) * u / 2 + u && Math.abs(o.Y - Y) < hh * u)) continue;
+        items.push({ k, X: x, Y, s: r() });
         break;
       }
     }

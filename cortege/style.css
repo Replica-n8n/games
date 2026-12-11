@@ -200,6 +200,12 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 
 /* Ce qui se montre au lieu de s’écrire. */
 .fh.demo { position: relative; z-index: 2; }
+/* Le manche (joystick) : un anneau translucide là où le pouce se pose, et le bouton sous le pouce.
+   Translucide : il cache le moins possible du plateau. */
+.manche { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.manche i, .manche b { position: absolute; left: 0; top: 0; border-radius: 50%; }
+.manche i { width: 88px; height: 88px; margin: -44px 0 0 -44px; background: #cffee71f; box-shadow: inset 0 0 0 3px #cffee766, 0 0 0 2px #00120a55; }
+.manche b { width: 40px; height: 40px; margin: -20px 0 0 -20px; background: #ffd4bd99; box-shadow: 0 0 0 3px #00120a66; }
 .geste { position: absolute; left: 50%; top: 62%; width: 150px; height: 44px; margin-left: -75px; pointer-events: none; }
 .geste::before { content: ""; position: absolute; left: 22px; right: 22px; top: 20px; height: 4px; background: repeating-linear-gradient(90deg, #ffd4bd 0 8px, transparent 8px 14px); opacity: .55; }
 .geste i { position: absolute; top: 4px; left: 0; width: 36px; height: 36px; border-radius: 50%; background: #fff6c4cc; box-shadow: 0 0 0 4px #ffe27a66; animation: balaye 1.4s ease-in-out infinite; }

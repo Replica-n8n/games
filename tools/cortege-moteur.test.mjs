@@ -872,3 +872,32 @@ test('supers : la partie reste déterministe avec gemmes et pouvoirs', () => {
   };
   assert.equal(run(), run());
 });
+
+// ---------- Manche (joystick) ----------
+import { steer } from '../cortege/src/core/grid.js';
+
+test('manche : tenu sur le côté, le virage part au pas suivant ; tenu tout droit, rien', () => {
+  const S = calme([[6, 10], [6, 11], [6, 12]]);
+  S.dir = { x: 0, y: -1 };
+  assert.equal(steer(S, 0, -1), false, 'déjà dans ce sens');
+  assert.equal(steer(S, 1, 0), true);
+  assert.equal(steer(S, 1, 0), false, 'un virage attend déjà : pas de doublon');
+  moveStep(S);
+  assert.deepEqual([S.heroes[0].x, S.heroes[0].y], [7, 10]);
+});
+
+test('manche : tenu vers l’ARRIÈRE, demi-tour en deux virages, par le côté le plus libre', () => {
+  // Meneur collé au bord gauche, en montée : le seul côté libre est la droite.
+  const S = calme([[0, 10], [0, 11], [0, 12]]);
+  S.dir = { x: 0, y: -1 };
+  for (let pas = 0; pas < 3; pas++) { steer(S, 0, 1); moveStep(S); }
+  assert.deepEqual(S.dir, { x: 0, y: 1 }, 'il redescend');
+  assert.equal(S.heroes[0].x, 1, 'par la droite, la seule place');
+  assert.equal(S.heroes.length, 3, 'sans se cogner');
+});
+
+test('manche : pas de virage hors partie', () => {
+  const S = calme([[6, 10], [6, 11]]);
+  S.phase = 'upgrade';
+  assert.equal(steer(S, 1, 0), false);
+});
