@@ -2,9 +2,9 @@
 // ramasse, une jauge commune se remplit ; pleine, une classe présente dans la file
 // lance son pouvoir, dont la force dépend de son meilleur palier (S.top).
 // Pur et déterministe, comme le reste du cœur : le hasard passe par S.rng.
-import { ENEMIES, SUPER, TOKENS } from './balance.js';
+import { ENEMIES, SUPER, TOKENS, WAVES } from './balance.js';
 import { emit, EV } from './events.js';
-import { hpScale, waveCount } from './waves.js';
+import { essaim, hpScale, waveCount } from './waves.js';
 import { hurt } from './combat.js';
 
 /** Les pouvoirs, par classe puis par palier (1 à 3). Les noms sont dans texts.js. */
@@ -24,7 +24,11 @@ function blow(S, e, d, bossShare) {
 export function dropGem(S, e) {
   let n = 0;
   if (e.boss) n = SUPER.bossGems;
-  else if (S.rng() < Math.min(1, (SUPER.gemsPerWave / waveCount(S.wave)) * (SUPER.dropWeight[e.type] || 1))) n = 1;
+  else {
+    // Un fretin vaut sa part de l'essaim : les gemmes d'une vague ne changent pas (1.6.0).
+    const poids = ENEMIES[e.type].fretin ? WAVES.fretinCout / essaim(S.wave) : SUPER.dropWeight[e.type] || 1;
+    if (S.rng() < Math.min(1, (SUPER.gemsPerWave / waveCount(S.wave)) * poids)) n = 1;
+  }
   for (let i = 0; i < n && S.gems.length < SUPER.maxGems; i++) {
     S.gems.push({ x: e.x + (n > 1 ? (i - (n - 1) / 2) * 0.6 : 0), y: e.y, t: 0 });
   }

@@ -82,6 +82,13 @@ export const ENEMIES = {
   wisp: { hp: 4, sp: 1.2, dmg: 2, pts: 20 },
   /** Le marais : elle avance lentement puis bondit sur le cortège. */
   frog: { hp: 7, sp: 0.7, dmg: 3, pts: 25 },
+  /** Le fretin (1.6.0), un par monde (WORLDS[].fretin) : il arrive en essaims et meurt
+   * d'un coup, toujours (ses PV ne suivent pas hpScale). Petit (sz) : il se serre. Avant,
+   * la difficulté montait par des PV au carré : à la vague 21 le cortège mettait 18 s à
+   * vider l'écran, les monstres s'entassaient et bouchaient l'arène (cortege-foule.mjs). */
+  mini: { hp: 1, sp: 1.5, dmg: 1, pts: 3, sz: 0.6, fretin: true },
+  flammeche: { hp: 1, sp: 1.7, dmg: 1, pts: 3, sz: 0.6, fretin: true },
+  tetard: { hp: 1, sp: 1.3, dmg: 1, pts: 3, sz: 0.6, fretin: true },
 };
 
 export const WISP = { keepMin: 3, keepMax: 4.2, shootEvery: 2.2, orbSpeed: 4, orbLife: 3, orbHit: 0.45 };
@@ -108,11 +115,15 @@ export const WAVES = {
   gapMin: 1.6,
   /** Courbe de difficulté. Jusqu'à la vague `gentleUntil`, les PV montent en ligne
    * droite (×(1 + hpGrowth × vague)) ; ensuite s'ajoute hpLate × (vague - gentleUntil)²,
-   * et les coups des monstres frappent de dmgLate en plus par vague. */
+   * et les coups des monstres frappent de dmgLate en plus par vague.
+   * 1.6.0 : hpLate 0,1 → 0,05 et dmgLate 0,2 → 0,5. Avec des PV au carré, le cortège
+   * mettait 18 s à vider l'écran à la vague 21 et les monstres bouchaient l'arène ; la fin
+   * de partie vient maintenant des coups (et du fretin), plus d'un mur de PV. Vague moyenne
+   * du robot : 21,2 (1.5.0 : 21,9), médiane 18 inchangée. */
   gentleUntil: 10,
   hpGrowth: 0.12,
-  hpLate: 0.1,
-  dmgLate: 0.2,
+  hpLate: 0.05,
+  dmgLate: 0.5,
   /** Dès la vague 1, les coups montent aussi de dmgEarly par vague. */
   dmgEarly: 0.1,
   /** Vitesse des monstres : ×(1 + speedGrowth × vague). */
@@ -132,6 +143,23 @@ export const WAVES = {
   /** Les monstres n'apparaissent pas à moins de cette distance du meneur (8 essais). */
   safeSpawn: 4,
   clearBonusPerWave: 50,
+  /** Essaims de fretin (1.6.0) : dès la vague fretinFrom, une meute devient un essaim avec
+   * la chance fretinPart(w) (de fretinPartBase, +fretinPartPerWave par vague, au plus
+   * fretinPartMax). Un essaim prend fretinCout places de la vague et compte essaim(w)
+   * fretins (essaimBase + essaimPerWave par vague, au plus essaimMax). Dès la vague 4, ils
+   * rendaient les vagues 4 à 6 sans risque pour qui tourne en rond (0,42 héros perdu par
+   * vague, cortege-puissance.mjs --controle ; 0,58 sans eux) ; dès la 6, 0,47 : ils
+   * arrivent à la vague 7, après la fenêtre où tourner en rond doit coûter. */
+  fretinFrom: 7,
+  fretinPartBase: 0.3,
+  fretinPartPerWave: 0.03,
+  fretinPartMax: 0.6,
+  fretinCout: 1,
+  essaimBase: 6,
+  essaimPerWave: 0.35,
+  essaimMax: 15,
+  /** Au-delà de `plafond` monstres vivants, la meute suivante attend (images/s mesurées). */
+  plafond: 110,
 };
 
 /** Bannières de recrutement. */

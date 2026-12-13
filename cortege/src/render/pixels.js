@@ -29,13 +29,17 @@ export const MAPS = {
   wisp: ['...I....', '..IIJ...', '..IIIJ..', '.JIIIIJ.', '.ICIICI.', '.IKIIKI.', '..JIIJ..', '...JJ...'],
   frog: ['........', '.VV..VV.', 'VCKFFCKV', 'FFFFFFFF', 'FRRRRRRF', '.FFFFFF.', 'FF.VV.FF', 'F......F'],
   orc: ['..OOOO..', '.OEOOEO.', '.OOOOOO.', '.OCOOCO.', 'AAAAAAAA', '.AAAAAA.', '.AA..AA.', '.OO..OO.'],
+  // Le fretin (1.6.0) : remplacé par son 16 × 16 (pixels16.js), gardé pour la liste des sprites.
+  mini: ['........', '........', '........', '........', '..RRRR..', '.RKRRKR.', '.RRRRRR.', '........'],
+  flammeche: ['........', '........', '........', '...I....', '..IIJ...', '.IKIKJ..', '..JIJ...', '........'],
+  tetard: ['........', '........', '........', '........', '.FFF....', 'FCKFFFF.', '.FFF..F.', '........'],
 };
 
 /** Couleur de chaque classe (éclats, pastilles). */
 export const CLASS_COLORS = { knight: '#3b6fd8', archer: '#3fae5a', mage: '#8a4fd8', cleric: '#f5c542' };
 
 /** Couleur des éclats d'un monstre vaincu. */
-export const ENEMY_COLORS = { slime: '#e05a5a', bat: '#6c5a96', orc: '#8fa23f', wisp: '#9ef0ff', frog: '#4f8f34', boss: '#f5c542' };
+export const ENEMY_COLORS = { slime: '#e05a5a', bat: '#6c5a96', orc: '#8fa23f', wisp: '#9ef0ff', frog: '#4f8f34', mini: '#d9403a', flammeche: '#6fd6f0', tetard: '#4fb95e', boss: '#f5c542' };
 
 /** Peint un sprite dans un contexte 2D (navigateur ou toile de Node), case = 1 px. */
 export function paintSprite(g, map, ox = 0, oy = 0, scale = 1, white = false) {

@@ -42,17 +42,21 @@ const ECLATS = {
   wisp: { c: ['#d8fbff', '#6fd6f0', '#2e86b8'], n: 8 },
   frog: { c: ['#a6e88a', '#4fb95e', '#2a7a45'], n: 9 },
   orc: { c: ['#c4e070', '#86a83c', '#d99a5a'], n: 16 },
+  // Le fretin (1.6.0) : quatre morceaux, un petit éclair ; une horde fauchée reste lisible.
+  mini: { c: ['#ff7a66', '#d9403a', '#8e2230'], n: 4, petit: true },
+  flammeche: { c: ['#d8fbff', '#6fd6f0', '#2e86b8'], n: 4, petit: true },
+  tetard: { c: ['#a6e88a', '#4fb95e', '#2a7a45'], n: 4, petit: true },
 };
 function eclats(x, y, type, boss) {
   const E = ECLATS[type] || ECLATS.slime, m = boss ? E.n * 2 : E.n;
   // Un éclair blanc bref là où il était : on voit qu'il ÉCLATE, pas qu'il disparaît.
-  { const f = add(K_STAR, x, y, '#ffffff', 0.12); if (f) f.size = boss ? 2 : type === 'orc' ? 1.4 : 1; }
+  { const f = add(K_STAR, x, y, '#ffffff', 0.12); if (f) f.size = boss ? 2 : type === 'orc' ? 1.4 : E.petit ? 0.6 : 1; }
   for (let i = 0; i < m; i++) {
     const f = add(K_PIECE, x, y - 0.1, E.c[i % 3], 0.55 + Math.random() * 0.3);
     if (!f) return;
     const a = -Math.PI * (0.1 + 0.8 * Math.random()), s = (2 + Math.random() * 3) * (boss ? 1.4 : 1);
     f.vx = Math.cos(a) * s; f.vy = Math.sin(a) * s; f.r = y + 0.35; // r : le sol, où il rebondit
-    f.size = (boss ? 1.6 : 1) * (0.7 + Math.random() * 0.6);
+    f.size = (boss ? 1.6 : E.petit ? 0.7 : 1) * (0.7 + Math.random() * 0.6);
   }
 }
 
@@ -100,17 +104,30 @@ function burst(x, y, col) {
 }
 
 // Fauchage : des monstres tués coup sur coup font monter un compteur (« ×6 ! »).
+// La vedette des hordes (1.6.0) : posé en haut de l'arène (il ne saute plus d'un monstre à
+// l'autre), il grossit et change de couleur à chaque palier de FAUCHE, avec un éclair au
+// passage. Avant, un petit texte doré qui suivait le dernier mort.
+export const FAUCHE = [[50, '#ff9ef0', 2.9], [25, '#ff6b5a', 2.5], [10, '#ffb347', 2.1], [3, '#ffd84a', 1.6]];
+const palier = (c) => FAUCHE.find((p) => c >= p[0]);
 let clock = 0, lastKill = -9, combo = 0, comboFx = null;
-function killCombo(x, y) {
+/** Où se tient le compteur : en haut, au milieu de l'arène (cases). */
+export const COMPTEUR = { y: 1.4 };
+function killCombo(x, y, S) {
   combo = clock - lastKill < 0.6 ? combo + 1 : 1;
   lastKill = clock;
   if (combo < 3) return;
-  if (comboFx && comboFx.k === K_TXT && comboFx.t < comboFx.life && comboFx.combo) {
-    comboFx.txt = COMBO[Math.min(99, combo)]; comboFx.t = 0; comboFx.size = Math.min(2, 1 + combo * 0.06);
-  } else {
-    const f = add(K_TXT, x, y - 0.5, '#ffd84a', 0.9);
-    if (f) { f.txt = COMBO[combo]; f.size = 1.1; f.combo = true; comboFx = f; }
+  const p = palier(combo), cx = S ? S.cols / 2 : x, cy = S ? COMPTEUR.y : y - 0.5;
+  if (!(comboFx && comboFx.k === K_TXT && comboFx.t < comboFx.life && comboFx.combo)) {
+    comboFx = add(K_TXT, cx, cy, p[1], 0.9);
+    if (!comboFx) return;
+    comboFx.combo = true;
   }
+  comboFx.txt = COMBO[Math.min(99, combo)]; comboFx.t = 0; comboFx.col = p[1];
+  comboFx.x = cx; comboFx.y = cy;
+  comboFx.size = p[2];
+  // Un palier franchi : le chiffre jaillit plus gros, blanc un instant (une onde autour le
+  // traversait : on ne lisait plus le chiffre).
+  comboFx.r = combo === p[0] && p[0] >= 10 ? 1 : 0;
 }
 
 // Le premier groupe de la partie s'accompagne du conseil (une fonction que rien n'annonce n'existe pas).
@@ -132,14 +149,14 @@ export function fxEvent(e, S) {
         // L'étoile sur le monstre (e.y est déjà au-dessus de lui), le chiffre plus haut.
         text(e.x, e.y - 0.35, num(CRITS, e.n), '#ffffff', 0.75, 1.9);
         add(K_STAR, e.x, e.y + 0.4, '#ffffff', 0.22);
-      } else text(e.x, e.y, num(NUM, e.n), e.f >= 0.5 ? '#ffd84a' : '#ffffff', 0.5, Math.min(1.7, 0.7 + e.f));
+      } else if (e.cls !== 'fretin') text(e.x, e.y, num(NUM, e.n), e.f >= 0.5 ? '#ffd84a' : '#ffffff', 0.5, Math.min(1.7, 0.7 + e.f));
       break;
     case EV.heal: text(e.x, e.y, num(PLUS, e.n), '#7dff9a', 0.7, 0.8); break;
     case EV.slash: add(K_SLASH, e.x, e.y, e.boss ? '#ffd84a' : '#fff', 0.18); break;
     case EV.ring: { const f = add(K_RING, e.x, e.y, '#b583ff', 0.3); if (f) f.r = e.n; break; }
     case EV.kill:
       eclats(e.x, e.y, e.cls, e.boss);
-      killCombo(e.x, e.y);
+      killCombo(e.x, e.y, S);
       pasKills++;
       if (e.boss) { text(e.x, e.y, 'Chef vaincu !', '#f5c542', 1.4, 1.2); arreter(ARRET.chef); }
       else if (e.n === 1 && e.cls === 'orc') arreter(ARRET.critOrc);
@@ -327,7 +344,8 @@ export function drawFx(ctx, T, apres) {
     const f = pool[i], k = f.t / f.life;
     if (SOL(f.k)) continue;
     if (apres !== undefined && LUMINEUX.has(f.k) !== apres) continue;
-    ctx.globalAlpha = 1 - k;
+    // Le compteur de fauche reste plein tant que la fauche dure, et ne s'efface qu'à la fin.
+    ctx.globalAlpha = f.combo ? Math.min(1, (1 - k) * 3) : 1 - k;
     if (f.k === K_P) {
       ctx.fillStyle = f.col;
       const s = T * 0.14 * (1 - k * 0.5);
@@ -399,11 +417,13 @@ export function drawFx(ctx, T, apres) {
       ctx.strokeStyle = f.col; ctx.lineWidth = Math.max(2, T / 10);
       ctx.beginPath(); ctx.arc(f.x * T, f.y * T, T * 0.4, -1 + k * 2, 0.4 + k * 2); ctx.stroke();
     } else {
-      ctx.font = font(Math.round(T * 0.5 * f.size));
-      const y = (f.y - k * 0.7) * T;
+      // Le compteur de fauche reste en place et gonfle un instant à chaque mort.
+      const jaillit = f.combo && f.r === 1;
+      ctx.font = font(Math.round(T * 0.5 * f.size * (f.combo && !view.reduced ? 1 + (jaillit ? 0.45 * Math.max(0, 1 - f.t * 3) : 0.15 * Math.max(0, 1 - f.t * 8)) : 1)));
+      const y = (f.y - (f.combo ? 0 : k * 0.7)) * T;
       ctx.lineWidth = 3; ctx.strokeStyle = '#0c0918';
       ctx.strokeText(f.txt, f.x * T, y);
-      ctx.fillStyle = f.col;
+      ctx.fillStyle = f.combo && f.r === 1 && f.t < 0.12 ? '#ffffff' : f.col;
       ctx.fillText(f.txt, f.x * T, y);
     }
   }

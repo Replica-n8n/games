@@ -1,5 +1,5 @@
 // Dessin d'une image de la partie. Ne modifie JAMAIS la partie.
-import { GEM, SPR, SPW, VUE, VUEW, REFLET, CONTOUR, spriteKey } from './sprites.js';
+import { GEM, SPR, SPW, VUE, VUEW, NUIT, spriteKey } from './sprites.js';
 import { lumieres } from './lumieres.js';
 import { peindreLumiere } from './lumiere.js';
 import { drawFx, drawSol, view } from './fx.js';
@@ -36,11 +36,6 @@ export function layout(box, c, r, w) {
 
 /** Où regarde chaque héros : gardé ici, l'état du jeu n'en sait rien. */
 const REGARD = new WeakMap();
-/** Ce qu'un monstre garde dans la nuit : une part de sa couleur de jour (RAPPEL) et un
- *  liseré de lune (LISERE). La chauve-souris, sombre, ne ressortait en plein jour que parce
- *  que le sol était clair : la nuit assombrit le sol vers SA couleur, elle a donc un liseré
- *  plein (mesuré par tools/cortege-lumiere-voir.mjs, même sa couleur de jour entière ne suffisait pas). */
-const RAPPEL = { bat: 0.6, autre: 0.5 }, LISERE = { bat: 1, autre: 0.7 };
 
 /** Un sprite dont le DESSIN (16 px sur 18) fait sc case. */
 function spr(img, cx, cy, sc, c = ctx) {
@@ -177,7 +172,7 @@ export function drawFrame(S, lead, now) {
 
   for (const e of S.en) {
     const sc = e.sz > 1 ? 1.7 : e.type === 'bat' || e.type === 'wisp' ? 0.7 : e.type === 'orc' ? 0.95 : 0.78;
-    shadow(e.x, e.y, e.sz > 1 ? 1.8 : 0.9);
+    shadow(e.x, e.y + (e.sz < 1 ? 0.1 : 0), e.sz > 1 ? 1.8 : e.sz < 1 ? 0.5 : 0.9);
     if (e.boss) {
       ctx.fillStyle = '#e8574a33';
       ctx.beginPath(); ctx.arc(e.x * T, e.y * T, T * (1 + 0.08 * Math.sin(now * 6)), 0, 7); ctx.fill();
@@ -190,12 +185,7 @@ export function drawFrame(S, lead, now) {
     spr(e.fl > 0 ? SPW[e.type] : SPR[e.type], e.x, e.y - 0.05 + fly, sc);
     // Dans la nuit, un monstre garde un peu de sa couleur de jour (RAPPEL), un liseré de
     // lune et ses yeux qui brillent : mesuré par tools/cortege-lumiere-voir.mjs.
-    if (CONTOUR[e.type] && !(e.fl > 0)) apres.push(() => {
-      const y = e.y - 0.05 + fly;
-      ctx.globalAlpha = RAPPEL[e.type] || RAPPEL.autre; spr(SPR[e.type], e.x, y, sc);
-      ctx.globalAlpha = LISERE[e.type] || LISERE.autre; spr(CONTOUR[e.type], e.x, y, sc);
-      ctx.globalAlpha = 1; spr(REFLET[e.type], e.x, y, sc);
-    });
+    if (NUIT[e.type] && !(e.fl > 0)) apres.push(() => spr(NUIT[e.type], e.x, e.y - 0.05 + fly, sc));
     // Embrasement : les flammes ; après, roussi (une ombre brune qui s'efface).
     if (e.fire > 0 && !(e.fireWait > 0)) {
       ctx.fillStyle = '#ff7a2a55'; ctx.beginPath(); ctx.arc(e.x * T, (e.y - 0.15) * T, T * 0.55 * sc, 0, 7); ctx.fill();

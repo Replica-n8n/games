@@ -7,7 +7,11 @@ import os from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { createGame, tick, chooseUpgrade } from '../cortege/src/core/game.js';
-import { TICK } from '../cortege/src/core/balance.js';
+import { TICK, WAVES } from '../cortege/src/core/balance.js';
+
+/** Essais de réglage sans toucher au jeu : --WAVES.hpLate 0.04 (repris dans chaque Worker). */
+export const reglages = (argv) => { const r = {}; for (let i = 2; i < argv.length; i++) { const m = /^--WAVES\.(\w+)$/.exec(argv[i]); if (m) r[m[1]] = Number(argv[i + 1]); } return r; };
+const appliquer = (r) => Object.assign(WAVES, r);
 import { createBot } from './cortege-bot.mjs';
 
 /** Une partie s'arrête au plus tard à cette vague (au-delà, le robot « ne meurt plus »). */
@@ -35,7 +39,8 @@ export function jouer(seed, { lent = false, sansSupers = false } = {}) {
 }
 
 if (!isMainThread) {
-  const { seeds, opts } = workerData;
+  const { seeds, opts, reg } = workerData;
+  appliquer(reg || {});
   parentPort.postMessage(seeds.map((s) => jouer(s, opts)));
 } else if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? Number(process.argv[i + 1]) : d; };
@@ -46,7 +51,7 @@ if (!isMainThread) {
   const nW = Math.max(1, Math.min(os.cpus().length - 1, 8));
   const parts = Array.from({ length: nW }, (_, w) => seeds.filter((_, i) => i % nW === w));
   const res = (await Promise.all(parts.map((p) => new Promise((ok, ko) => {
-    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { seeds: p, opts } });
+    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { seeds: p, opts, reg: reglages(process.argv) } });
     w.on('message', ok); w.on('error', ko);
   })))).flat();
 

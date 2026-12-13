@@ -1085,3 +1085,89 @@ test('critiques : un critique mortel est annoncé à la mort du monstre', () => 
   const k = events(S, EV.kill);
   assert.equal(k.length, 1); assert.equal(k[0].n, 1);
 });
+
+// ---------- Hordes (1.6.0) ----------
+import { updateSpawns, essaim, fretinPart, hpScale } from '../cortege/src/core/waves.js';
+import { hurt as hurtFx } from '../cortege/src/core/combat.js';
+
+/** Une partie à la vague w, dans le monde de cette vague, prête à faire entrer des meutes. */
+function aLaVague(w, seed = 3) {
+  const S = createGame({ seed });
+  S.wave = w - 1; startWave(S);
+  S.en.length = 0; S.ev.n = 0;
+  return S;
+}
+
+test('hordes : chaque monde a son fretin, qui meurt d’un coup même à la vague 30', () => {
+  for (const W of WORLDS) {
+    assert.ok(ENEMIES[W.fretin] && ENEMIES[W.fretin].fretin, W.id);
+    const S = aLaVague(30);
+    const e = spawn(S, W.fretin);
+    assert.equal(e.max, 1, `${W.fretin} : 1 PV, jamais multiplié`);
+    assert.ok(e.sz < 1, 'petit');
+  }
+});
+
+test('hordes : aucun essaim aux vagues 1 à 3', () => {
+  for (let w = 1; w <= 3; w++) {
+    assert.equal(fretinPart(w), 0);
+    for (let seed = 1; seed <= 20; seed++) {
+      const S = aLaVague(w, seed);
+      while (S.toSpawn > 0) { S.spT = 0; updateSpawns(S, TICK); }
+      assert.ok(!S.en.some((e) => ENEMIES[e.type].fretin), `vague ${w}, graine ${seed}`);
+    }
+  }
+});
+
+test('hordes : un essaim prend fretinCout places et compte essaim(w) fretins de son monde', () => {
+  let vus = 0;
+  for (let seed = 1; seed <= 60 && !vus; seed++) {
+    const S = aLaVague(12, seed);
+    const avant = S.toSpawn;
+    S.spT = 0; updateSpawns(S, TICK);
+    const f = S.en.filter((e) => ENEMIES[e.type].fretin);
+    if (!f.length) continue;
+    vus++;
+    assert.equal(f.length, S.en.length, 'un essaim ne mélange pas');
+    assert.equal(f.length, essaim(12));
+    assert.ok(f.every((e) => e.type === WORLDS[S.world].fretin));
+    assert.equal(avant - S.toSpawn, WAVES.fretinCout);
+  }
+  assert.ok(vus, 'au moins un essaim en 60 graines');
+  assert.ok(essaim(4) >= 6 && essaim(40) <= 15);
+});
+
+test('hordes : au plafond de monstres vivants, la meute suivante attend', () => {
+  const S = aLaVague(20);
+  for (let i = 0; i < WAVES.plafond; i++) spawn(S, 'slime');
+  const reste = S.toSpawn;
+  S.spT = 0; updateSpawns(S, TICK);
+  assert.equal(S.toSpawn, reste);
+  assert.equal(S.en.length, WAVES.plafond);
+  S.en.length = 0; S.spT = Math.min(S.spT, 0); updateSpawns(S, TICK);
+  assert.ok(S.toSpawn < reste, 'repart dès qu’il y a de la place');
+});
+
+test('hordes : les gemmes attendues par vague ne changent pas avec les essaims', () => {
+  for (const w of [6, 14, 25]) {
+    const S = aLaVague(w);
+    const f = spawn(S, WORLDS[S.world].fretin);
+    // Un essaim (essaim(w) fretins) vaut ses fretinCout places en gemmes.
+    const p = Math.min(1, (SUPER.gemsPerWave / waveCount(w)) * (WAVES.fretinCout / essaim(w)));
+    S.rng = () => p - 1e-9;
+    S.gems.length = 0; dropGem(S, f);
+    assert.equal(S.gems.length, 1, 'tombe juste sous sa chance');
+    S.rng = () => p + 1e-9; S.gems.length = 0; dropGem(S, f);
+    assert.equal(S.gems.length, 0, 'pas au-dessus');
+  }
+});
+
+test('hordes : un fretin tué n’écrit pas de chiffre de dégâts (cls fretin)', () => {
+  const S = aLaVague(10);
+  const e = spawn(S, WORLDS[S.world].fretin);
+  S.ev.n = 0;
+  hurtFx(S, e, 9);
+  const d = events(S, EV.dmg);
+  assert.equal(d.length, 1);
+  assert.equal(d[0].cls, 'fretin');
+});

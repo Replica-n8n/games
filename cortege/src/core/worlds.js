@@ -38,10 +38,10 @@ const MUD = [[3, 3], [4, 3], [3, 4], [4, 4], [8, 3], [9, 3], [8, 4], [9, 4],
   [5, 14], [6, 14], [7, 14], [6, 15]];
 
 export const WORLDS = [
-  /** extra : monstres propres au monde, [type, part des apparitions]. */
-  { id: 'plaine', name: 'La plaine', walls: null, mud: null, extra: [] },
-  { id: 'crypte', name: 'La crypte', walls: grid(PILLARS), mud: null, extra: [['wisp', 0.28]] },
-  { id: 'marais', name: 'Le marais', walls: grid(STUMPS), mud: grid(MUD), extra: [['frog', 0.25], ['wisp', 0.1]] },
+  /** extra : monstres propres au monde, [type, part des apparitions] ; fretin : ses essaims. */
+  { id: 'plaine', name: 'La plaine', walls: null, mud: null, extra: [], fretin: 'mini' },
+  { id: 'crypte', name: 'La crypte', walls: grid(PILLARS), mud: null, extra: [['wisp', 0.28]], fretin: 'flammeche' },
+  { id: 'marais', name: 'Le marais', walls: grid(STUMPS), mud: grid(MUD), extra: [['frog', 0.25], ['wisp', 0.1]], fretin: 'tetard' },
 ];
 
 /** Numéro du monde (0, 1, 2…) où se joue la vague. */

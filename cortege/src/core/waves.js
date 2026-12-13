@@ -77,14 +77,14 @@ export function spawn(S, type, boss = false, at = null) {
     x = Math.min(S.cols - 0.3, Math.max(0.3, x + (S.rng() - 0.5) * WAVES.packSpread));
     y = Math.min(S.rows - 0.3, Math.max(0.3, y + (S.rng() - 0.5) * WAVES.packSpread));
   }
-  const hp = Math.round((boss ? BOSS.hpBase + S.wave * BOSS.hpPerWave : b.hp) * k);
+  const hp = b.fretin && !boss ? b.hp : Math.round((boss ? BOSS.hpBase + S.wave * BOSS.hpPerWave : b.hp) * k);
   const e = S.enPool.length ? S.enPool.pop() : {};
   e.id = ++S.nextId;
   e.type = type; e.x = x; e.y = y; e.hp = hp; e.max = hp;
   e.sp = boss ? BOSS.sp : b.sp * (1 + S.wave * WAVES.speedGrowth);
   e.dmg = Math.round((boss ? BOSS.dmg : b.dmg) * dmgScale(S.wave));
   e.pts = boss ? BOSS.pts : b.pts;
-  e.cd = 0; e.fl = 0; e.crit = false; e.kb = 0; e.sz = boss ? BOSS.size : 1; e.boss = boss; e.ph = S.rng() * 6; e.dead = false; e.age = 0;
+  e.cd = 0; e.fl = 0; e.crit = false; e.kb = 0; e.sz = boss ? BOSS.size : b.sz || 1; e.boss = boss; e.ph = S.rng() * 6; e.dead = false; e.age = 0;
   e.fire = 0; e.fireWait = 0; e.fireDps = 0; e.burnAcc = 0; e.slowT = 0; e.scorch = 0;
   e.shootT = 1 + S.rng(); e.leapT = 1 + S.rng() * 2; e.leap = 0; e.lx = 0; e.ly = 0;
   S.en.push(e);
@@ -94,14 +94,30 @@ export function spawn(S, type, boss = false, at = null) {
 /** Taille d'une meute à la vague w. */
 export const packSize = (w) => Math.min(WAVES.packMax, Math.floor(WAVES.packBase + w * WAVES.packPerWave));
 
-/** Les monstres arrivent par MEUTES, d'un même bord : un cortège fort les fauche d'un coup. */
+/** Chance qu'une meute de la vague w soit un essaim de fretin (0 avant fretinFrom). */
+export const fretinPart = (w) => (w < WAVES.fretinFrom ? 0 : Math.min(WAVES.fretinPartMax, WAVES.fretinPartBase + (w - WAVES.fretinFrom) * WAVES.fretinPartPerWave));
+
+/** Nombre de fretins d'un essaim à la vague w. */
+export const essaim = (w) => Math.min(WAVES.essaimMax, Math.floor(WAVES.essaimBase + Math.max(0, w - WAVES.fretinFrom) * WAVES.essaimPerWave));
+
+/** Les monstres arrivent par MEUTES, d'un même bord : un cortège fort les fauche d'un coup.
+ *  Une meute peut être un ESSAIM de fretin (1.6.0) ; au plafond de vivants, elle attend. */
 export function updateSpawns(S, dt) {
   if (S.toSpawn <= 0) return;
   S.spT -= dt;
-  if (S.spT > 0) return;
-  const at = edgePoint(S), n = Math.min(S.toSpawn, packSize(S.wave));
-  for (let i = 0; i < n; i++) spawn(S, pickType(S), false, at);
-  S.toSpawn -= n;
+  if (S.spT > 0 || S.en.length >= WAVES.plafond) return;
+  const at = edgePoint(S);
+  let n;
+  if (S.toSpawn >= WAVES.fretinCout && S.rng() < fretinPart(S.wave)) {
+    n = essaim(S.wave);
+    const type = WORLDS[S.world].fretin;
+    for (let i = 0; i < n; i++) spawn(S, type, false, at);
+    S.toSpawn -= WAVES.fretinCout;
+  } else {
+    n = Math.min(S.toSpawn, packSize(S.wave));
+    for (let i = 0; i < n; i++) spawn(S, pickType(S), false, at);
+    S.toSpawn -= n;
+  }
   emit(S, EV.pack, at.x, at.y, n);
   if (!S.toSpawn && S.boss) { spawn(S, BOSS.type, true); emit(S, EV.bossArrive); }
   S.spT = Math.max(WAVES.gapMin, WAVES.gapBase - S.wave * WAVES.gapPerWave);

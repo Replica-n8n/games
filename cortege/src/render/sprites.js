@@ -75,9 +75,29 @@ export const REFLET = {};
 export const CONTOUR = {};
 /** Les lettres qui brillent dans la nuit (pixels16.js) : les yeux ; pour la chauve-souris,
  *  violette sur la nuit bleue, aussi le bord clair des ailes (sinon elle s'y perdait). */
-export const YEUX = { slime: 'o', bat: 'EP', wisp: 'c', frog: 'W', orc: 'e' };
+export const YEUX = { slime: 'o', bat: 'EP', wisp: 'c', frog: 'W', orc: 'e', mini: 'o', flammeche: 'c', tetard: 'W' };
 for (const [k, oeil] of Object.entries(YEUX)) {
   const m = MAPS16[k], t = trace16(m), lettre = (x, y) => (m[y - 1] && m[y - 1][x - 1]) || '.';
   REFLET[k] = make(t.map((r, y) => r.map((_, x) => (oeil.includes(lettre(x, y)) && lettre(x, y) !== '.' ? PAL16[lettre(x, y)] : null))), false);
   CONTOUR[k] = make(t.map((r, y) => r.map((c, x) => (c && lettre(x, y) === '.' ? '#9ec9ff' : null))), false);
+}
+
+/**
+ * Ce qu'un monstre garde dans la nuit, en UNE vignette (1.6.0) : une part de sa couleur de
+ * jour (RAPPEL), son liseré de lune (LISERE) et ses yeux. Avant, trois images par monstre
+ * après la nuit : au plafond de 110 monstres, une image coûtait 13 ms.
+ * Le fretin reste petit et SOMBRE : les orcs et les chefs se lisent avant lui.
+ */
+export const RAPPEL = { bat: 0.6, mini: 0.35, flammeche: 0.35, tetard: 0.35, autre: 0.5 };
+export const LISERE = { bat: 1, mini: 0.45, flammeche: 0.45, tetard: 0.45, autre: 0.7 };
+/** @type {Record<string, HTMLCanvasElement>} */
+export const NUIT = {};
+for (const k of Object.keys(YEUX)) {
+  const c = document.createElement('canvas');
+  c.width = c.height = SPRITE_PX;
+  const g = c.getContext('2d');
+  g.globalAlpha = RAPPEL[k] || RAPPEL.autre; g.drawImage(SPR[k], 0, 0);
+  g.globalAlpha = LISERE[k] || LISERE.autre; g.drawImage(CONTOUR[k], 0, 0);
+  g.globalAlpha = 1; g.drawImage(REFLET[k], 0, 0);
+  NUIT[k] = c;
 }

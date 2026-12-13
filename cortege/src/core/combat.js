@@ -28,7 +28,8 @@ export function hurt(S, e, d, crit = false, ax = null, ay = null) {
   e.hp -= d;
   e.fl = crit ? 0.22 : 0.12;
   e.crit = crit;
-  emit(S, EV.dmg, e.x, e.y - 0.4, Math.max(1, Math.round(d)), crit ? 'crit' : '', false, part);
+  // Un fretin (1.6.0) n'écrit pas de chiffre : une horde fauchée en ferait un mur.
+  emit(S, EV.dmg, e.x, e.y - 0.4, Math.max(1, Math.round(d)), crit ? 'crit' : e.sz < 1 ? 'fretin' : '', false, part);
   if (ax === null || e.hp <= 0 || (!crit && part < RECUL.part)) return;
   const dx = e.x - ax, dy = e.y - ay, L = Math.hypot(dx, dy);
   if (L < 1e-6) return;
