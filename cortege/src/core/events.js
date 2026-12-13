@@ -35,6 +35,8 @@ export const EV = {
   arrowRain: 31, // x, y, n (ms avant l'impact) : une flèche tombe du ciel
   fireball: 32, // x, y (départ), n (ms de vol) : la boule de feu part (cible dans S.blasts)
   impact: 33, // x, y, n (rayon), cls ('boule' | 'meteore') : explosion
+  chaine: 34, // x, y, n (rayon ×10), cls (classe), f (rang) : une réaction en chaîne part de là (1.7.0)
+  trait: 35, // x, y (départ), n, f (arrivée x, y), cls (classe) : un trait lumineux, un rebond qui se voit (1.7.0)
 };
 
 const SIZE = 1024;

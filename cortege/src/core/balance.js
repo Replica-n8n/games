@@ -125,7 +125,7 @@ export const WAVES = {
   hpLate: 0.05,
   dmgLate: 0.5,
   /** Dès la vague 1, les coups montent aussi de dmgEarly par vague. */
-  dmgEarly: 0.1,
+  dmgEarly: 0.15,
   /** Vitesse des monstres : ×(1 + speedGrowth × vague). */
   speedGrowth: 0.02,
   /** Vagues 3 à 8 : le cortège y fusionne ses premiers héros (file courte et solide) ;
@@ -260,4 +260,28 @@ export const SUPER = {
   meteors: 7, meteorR: 1.6, meteorDmg: 4, meteorBoss: 0.1, meteorTime: 1.1, meteorGap: 0.2,
   // Clerc : Soin (toute la file), Résurrection (un tombé revient), Sanctuaire (jusqu'à 3, et rempart).
   sanctuary: 3, reviveDelay: 0.8, fallenMax: 12,
+};
+
+/**
+ * Réactions en chaîne (1.7.0, tranche 4 du spectacle). Ouvertes quand la tuile d'une classe
+ * est cerclée de cuivre (un héros de palier 2 ou plus) : un monstre tué par cette classe
+ * déclenche sa chaîne. Sa force suit le monstre qui meurt : poids = vie max / vie d'un slime
+ * de la vague, borné à [poidsMin, poidsMax] (un fretin fait une étincelle, un orc une
+ * vraie déflagration). Une chaîne s'arrête après `rebonds` rangs (`rebondsP3` avec un
+ * palier 3), un monstre n'y compte qu'une fois. `actif` : les bancs comparent avec et sans.
+ */
+export const CHAINES = {
+  actif: true, seuil: 3, palier: 2,
+  rebonds: 3, rebondsP3: 4,
+  poidsMin: 0.15, poidsMax: 3,
+  /** Mage : explosion de rayon r0 + rK × √poids, dégâts `part` × vie max du mort (au moins 1).
+   *  Un voisin tué explose `delai` s plus tard : on voit la chaîne courir (tout d'un coup, on
+   *  ne voyait qu'un grand flash). */
+  mage: { r0: 0.6, rK: 0.8, part: 0.9, delai: 0.09 },
+  /** Archère : la flèche qui tue repart vers le plus proche à `portee` cases, dégâts × `garde`. */
+  archer: { portee: 4, garde: 1.2 },
+  /** Chevalier : onde de rayon r0 + rK × √poids, sonne `sonne` s (un chef moitié moins), repousse. */
+  knight: { r0: 0.8, rK: 0.7, sonne: 1, recul: 0.5 },
+  /** Clerc : une lueur file à `vitesse` cases/s soigner le plus blessé de soin × poids × bonus. */
+  cleric: { vitesse: 14, soin: 2 },
 };

@@ -2,7 +2,7 @@
 // Une réserve fixe d'effets, réutilisés : aucune allocation pendant la partie.
 import { EV } from '../core/events.js';
 import { CLASS_COLORS, ENEMY_COLORS } from './pixels.js';
-import { CLASS_TEXT, SUPER_TEXT } from '../ui/texts.js';
+import { CLASS_TEXT, SUPER_TEXT, CHAINE_TEXT } from '../ui/texts.js';
 import { WORLDS } from '../core/worlds.js';
 import { SUPER } from '../core/balance.js';
 
@@ -11,7 +11,7 @@ const K_TXT = 1, K_P = 2, K_RING = 3, K_SLASH = 4, K_AREA = 5, K_LINE = 6, K_FAL
 // Au sol (sous les monstres) : flammes de l'Embrasement, cratères.
 const SOL = (k) => k === K_EMBER || k === K_CRATER;
 const pool = [];
-for (let i = 0; i < MAX; i++) pool.push({ k: 0, x: 0, y: 0, vx: 0, vy: 0, col: '', txt: '', t: 0, life: 0, size: 1, r: 0, combo: false, cells: [], cols: 1 });
+for (let i = 0; i < MAX; i++) pool.push({ k: 0, x: 0, y: 0, vx: 0, vy: 0, col: '', txt: '', t: 0, life: 0, size: 1, r: 0, combo: false, cells: [], cols: 1, lum: 0 });
 let n = 0;
 
 /** Tremblement de l'écran et arrêt sur image (1.5.0), en secondes restantes. */
@@ -90,7 +90,7 @@ const worldText = (w, loop) => WORLDS[w].name + (loop ? ' · ' + (loop + 1) + 'e
 function add(k, x, y, col, life) {
   if (n >= MAX) return null;
   const f = pool[n++];
-  f.k = k; f.x = x; f.y = y; f.col = col; f.t = 0; f.life = life; f.size = 1; f.vx = 0; f.vy = 0; f.combo = false;
+  f.k = k; f.x = x; f.y = y; f.col = col; f.t = 0; f.life = life; f.size = 1; f.vx = 0; f.vy = 0; f.combo = false; f.lum = 0;
   return f;
 }
 function text(x, y, txt, col, life = 0.8, size = 1) { const f = add(K_TXT, x, y, col, life); if (f) { f.txt = txt; f.size = size; } }
@@ -133,7 +133,42 @@ function killCombo(x, y, S) {
 // Le premier groupe de la partie s'accompagne du conseil (une fonction que rien n'annonce n'existe pas).
 let hinted = false;
 
-export function clearFx() { n = 0; view.shake = 0; view.arret = 0; pasKills = 0; dernierArret = -9; combo = 0; comboFx = null; hinted = false; }
+export function clearFx() { n = 0; view.shake = 0; view.arret = 0; pasKills = 0; dernierArret = -9; combo = 0; comboFx = null; hinted = false; annoncees.clear(); }
+
+// ---------- Réactions en chaîne (1.7.0) ----------
+/** Couleur de chaque chaîne : flammes, anneau bleu, traits verts, lueurs dorées (la spec). */
+export const CHAINE_COL = { mage: '#ff9a3c', knight: '#9ec9ff', archer: '#a6ff7a', cleric: '#ffe27a' };
+/** Une classe n'est annoncée qu'une fois par partie (une fonction que rien n'annonce n'existe pas). */
+const annoncees = new Set();
+function chaineFx(e, S) {
+  const c = CHAINE_COL[e.cls], r = e.n / 10;
+  if (!annoncees.has(e.cls)) {
+    annoncees.add(e.cls);
+    text(S.cols / 2, S.rows / 2 + 1.2, 'Réaction en chaîne !', c, 2.6, 1.3);
+    text(S.cols / 2, S.rows / 2 + 2.3, CHAINE_TEXT[e.cls], '#ffffff', 2.6, 0.95);
+  }
+  if (e.cls === 'mage') {
+    // Une boule de flammes : anneau orange qui s'ouvre, cœur jaune, étoile ; plus grosse pour un gros mort.
+    const f = add(K_RING, e.x, e.y, c, 0.35); if (f) { f.r = r; f.lum = r * 1.6; }
+    const g = add(K_RING, e.x, e.y, '#ffe58a', 0.25); if (g) g.r = r * 0.6;
+    const s = add(K_STAR, e.x, e.y, '#ffb347', 0.2); if (s) s.size = Math.min(2, 0.5 + r * 0.6);
+    if (r >= 1.2) { burst(e.x, e.y, '#ff7a2a'); shake(0.06); }
+  } else if (e.cls === 'knight') {
+    const f = add(K_RING, e.x, e.y, c, 0.45); if (f) { f.r = r; f.lum = r * 1.4; }
+    const g = add(K_RING, e.x, e.y, '#ffffff', 0.25); if (g) g.r = r * 0.7;
+  } else {
+    const s = add(K_STAR, e.x, e.y, c, 0.18); if (s) { s.size = 0.6; s.lum = 0.9; }
+  }
+}
+
+/** Les lumières des chaînes en cours (rayons en cases) : chaque chaîne éclaire le plateau. */
+export function fxLumieres(L) {
+  for (let i = 0; i < n; i++) {
+    const f = pool[i];
+    if (f.lum > 0) L.push({ x: f.x, y: f.y, r: f.lum * (1 - 0.5 * f.t / f.life), col: f.col, a: 0.9 * (1 - f.t / f.life) });
+  }
+  return L;
+}
 
 /** Traduit un événement de la partie en effets. */
 export function fxEvent(e, S) {
@@ -229,6 +264,13 @@ export function fxEvent(e, S) {
       if (big) { const w = add(K_FLASH, 0, 0, '#ffe2b0', 0.18); if (w) w.size = 0.5; }
       shake(big ? 0.35 : 0.15);
       arreter(ARRET.pouvoir);
+      break;
+    }
+    case EV.chaine: chaineFx(e, S); break;
+    case EV.trait: {
+      // Un trait vert lumineux de là où la flèche part jusqu'au coup : on voit la chaîne courir.
+      const f = add(K_LINE, e.x, e.y, CHAINE_COL.archer, 0.3);
+      if (f) { f.vx = e.n; f.vy = e.f; f.lum = 0.8; }
       break;
     }
     case EV.assist: text(e.x, e.y - 0.4, 'Ouf !', '#f5c542', 1); break;

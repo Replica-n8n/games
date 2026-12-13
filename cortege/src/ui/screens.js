@@ -1,9 +1,10 @@
 // Les écrans posés sur l'arène (menu, pause, amélioration, fin) et les pastilles.
 import { CLASS_KEYS, UPGRADES } from '../core/balance.js';
 import { synergyLevel } from '../core/synergies.js';
+import { chaineOuverte } from '../core/chaines.js';
 import { spriteCanvas, spriteKey } from '../render/sprites.js';
 import { NEIGHBOR_BITS } from '../core/formation.js';
-import { CLASS_TEXT, SUPER_TEXT, heroName, upgradeText } from './texts.js';
+import { CLASS_TEXT, SUPER_TEXT, CHAINE_TEXT, heroName, upgradeText } from './texts.js';
 import { view } from '../render/fx.js';
 
 export const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -53,8 +54,10 @@ export function synergies(S) {
     d.dataset.k = k;
     d.disabled = !n;
     const label = t.name + ' ×' + n + (n ? ', super pouvoir : ' + sp.name + ' (' + sp.desc + ')' : '');
-    d.title = label;
-    d.setAttribute('aria-label', label);
+    // Tuile de cuivre (1.7.0) : la réaction en chaîne de la classe est ouverte.
+    const ch = chaineOuverte(S, k) ? ', réaction en chaîne : ' + CHAINE_TEXT[k].toLowerCase() + ' (tué par un héros de palier 2 ou plus)' : '';
+    d.title = label + ch;
+    d.setAttribute('aria-label', label + ch);
     d.addEventListener('click', () => onSuper(k));
     const nm = document.createElement('b'), s = document.createElement('span');
     nm.textContent = t.name;

@@ -14,6 +14,7 @@ export const LUMIERE = {
   gemme: 1, gemmeCol: '#9ef0ff',
   recrue: 1.4, recrueCol: '#ffd84a',
   pouvoir: 2.5, pouvoirCol: '#ffc080',
+  lueurChaine: 1.3, lueurChaineCol: '#ffe27a',
   /** opacité de la lueur colorée (« A net » : 0,15, aucun halo flou) */
   lueur: 0.15,
   /** au-delà, les dernières (tirs, gemmes) sont ignorées : les héros passent d'abord */
@@ -29,7 +30,7 @@ export const teinte = (w) => TEINTES[(WORLDS[w] || WORLDS[0]).id];
  * @param reduit animations réduites : rien ne vacille
  * @returns {{x:number, y:number, r:number, col:string, a:number}[]} en cases
  */
-export function lumieres(S, tt, now, reduit) {
+export function lumieres(S, tt, now, reduit, extra = null) {
   if (!S) return [];
   const L = [], plein = () => L.length >= LUMIERE.max;
   const add = (x, y, r, col, a = 1) => { if (!plein()) L.push({ x, y, r, col, a }); };
@@ -46,6 +47,9 @@ export function lumieres(S, tt, now, reduit) {
     const v = reduit ? 0 : 0.1 * Math.sin(now * 13 + e.x * 3.1 + e.y * 1.7);
     add(e.x, e.y, LUMIERE.feu * (1 + v), LUMIERE.feuCol, 0.9);
   }
+  // Réactions en chaîne (1.7.0) : les lueurs du clerc, puis ce que fx.js allume (explosions, ondes, traits).
+  for (const l of S.lueurs || []) add(l.x, l.y, LUMIERE.lueurChaine, LUMIERE.lueurChaineCol, 0.9);
+  if (extra) for (const l of extra) add(l.x, l.y, l.r, l.col, l.a);
   for (const s of S.shots) add(s.x, s.y, LUMIERE.tirs, LUMIERE.tirCol, 0.7);
   for (const g of S.gems) add(g.x, g.y, LUMIERE.gemme, LUMIERE.gemmeCol, 0.8);
   return L;

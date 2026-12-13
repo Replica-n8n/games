@@ -5,6 +5,7 @@ import { blocked } from './grid.js';
 import { emit, EV } from './events.js';
 import { synergyMultiplier } from './synergies.js';
 import { dropGem, remember } from './supers.js';
+import { chaine, chaineOuverte } from './chaines.js';
 
 /** Le monstre vivant le plus proche dans le rayon r (le bord d'un chef compte). */
 export function nearest(S, x, y, r, except = null) {
@@ -26,6 +27,8 @@ export function nearest(S, x, y, r, except = null) {
 export function hurt(S, e, d, crit = false, ax = null, ay = null) {
   const part = e.max > 0 ? Math.min(1, d / e.max) : 0;
   e.hp -= d;
+  // Qui a frappé (1.7.0) : la chaîne de sa classe partira de lui s'il meurt.
+  e.par = S.par; e.parT = S.parT; e.chId = S.chId; e.gen = S.gen; e.lastD = d;
   e.fl = crit ? 0.22 : 0.12;
   e.crit = crit;
   // Un fretin (1.6.0) n'écrit pas de chiffre : une horde fauchée en ferait un mur.
@@ -52,6 +55,12 @@ export function updateEnemies(S, dt) {
     e.fl = Math.max(0, e.fl - dt);
     e.cd -= dt;
     e.age += dt;
+    // Sonné par l'onde d'un chevalier (1.7.0) : ni pas, ni coup ; le recul le fait encore glisser.
+    if (e.sonne > 0) {
+      e.sonne -= dt;
+      if (e.kb > 0) { const v = Math.min(e.kb, (RECUL.max / RECUL.duree) * dt); e.x += e.kbx * v; e.y += e.kby * v; e.kb -= v; }
+      continue;
+    }
     // Recul (RECUL) : poussé en arrière, il n'avance pas pendant ce temps.
     if (e.kb > 0) {
       const v = Math.min(e.kb, (RECUL.max / RECUL.duree) * dt);
@@ -161,13 +170,15 @@ function beam(S, h, i, tg, dm, crit) {
   emit(S, EV.hitSound);
 }
 
-function fire(S, k, x, y, tg, dm, pierce, r, gold = false, crit = false, rebond = false) {
+export function fire(S, k, x, y, tg, dm, pierce, r, gold = false, crit = false, rebond = false) {
   const s = S.shotPool.length ? S.shotPool.pop() : {};
-  s.k = k; s.x = x; s.y = y;
+  s.k = k; s.x = x; s.y = y; s.sx = x; s.sy = y;
   s.tg = tg; s.tgId = tg.id; s.tx = tg.x; s.ty = tg.y;
   s.sp = k === 'mage' ? COMBAT.mageShotSpeed : COMBAT.shotSpeed;
   s.dm = dm; s.pierce = pierce; s.r = r; s.a = 0; s.dead = false; s.gold = gold; s.crit = crit; s.rebond = rebond; s.recul = gold;
+  s.chId = 0; s.gen = 0; s.trait = false; s.t = S.parT;
   S.shots.push(s);
+  return s;
 }
 
 /** Chaque héros attaque seul la cible la plus proche à sa portée ; le clerc soigne d'abord. */
@@ -177,6 +188,7 @@ export function heroesAttack(S, dt) {
     const h = H[i], c = CLASSES[h.cls];
     h.cd -= dt * S.mods.rate * h.r;
     if (h.cd > 0) continue;
+    S.par = h.cls; S.parT = h.tier; S.chId = 0; S.gen = 0;
     const m = synergyMultiplier(cnt[h.cls]) * S.mods.dmg * h.d * TIERS[h.tier].dmg, dm = c.dmg * m;
     if (h.cls === 'cleric') {
       let low = null;
@@ -214,6 +226,7 @@ export function heroesAttack(S, dt) {
       if (h.cls === 'archer' && t2) { fire(S, 'archer', h.vx, h.vy, nearest(S, h.vx, h.vy, c.rng, tg) || tg, dc, POWERS.bounces, 0, true, crit); S.shots[S.shots.length - 1].recul = true; }
     }
   }
+  S.par = '';
 }
 
 function heal(S, o, amt) {
@@ -228,6 +241,7 @@ export function updateShots(S, dt) {
   // Boucle sur la longueur VIVANTE : un rebond ajouté avance dès cette image.
   for (let i = 0; i < L.length; i++) {
     const s = L[i];
+    S.par = s.k; S.parT = s.t; S.chId = s.chId; S.gen = s.gen;
     if (alive(s)) { s.tx = s.tg.x; s.ty = s.tg.y; }
     const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy), st = s.sp * dt;
     s.a = Math.atan2(dy, dx);
@@ -243,14 +257,21 @@ export function updateShots(S, dt) {
         if (s.pierce) {
           // Un rebond repart du coup de base : il ne critique jamais à son tour.
           const o = nearest(S, s.tx, s.ty, POWERS.bounceRange, s.tg);
-          if (o) fire(S, s.k, s.tx, s.ty, o, (s.crit ? s.dm / CRIT.mult : s.dm) * POWERS.bounceDamage, s.pierce - 1, s.r, s.gold, false, true);
+          if (o) {
+            fire(S, s.k, s.tx, s.ty, o, (s.crit ? s.dm / CRIT.mult : s.dm) * POWERS.bounceDamage, s.pierce - 1, s.r, s.gold, false, true);
+            // Chaîne ouverte (1.7.0) : les rebonds existants se voient.
+            if (chaineOuverte(S, 'archer')) emit(S, EV.trait, s.tx, s.ty, o.x, 'archer', false, o.y);
+          }
         }
       }
+      // Une flèche de chaîne se montre : un trait de là où elle part jusqu'au coup.
+      if (s.trait) emit(S, EV.trait, s.sx, s.sy, s.tx, 'archer', false, s.ty);
     } else {
       s.x += (dx / d) * st;
       s.y += (dy / d) * st;
     }
   }
+  S.par = '';
   // Compactage sur place : les projectiles finis retournent à la réserve.
   let w = 0;
   for (let i = 0; i < L.length; i++) {
@@ -263,18 +284,24 @@ export function updateShots(S, dt) {
 /** Retire les monstres et les héros tombés. */
 export function reap(S) {
   const E = S.en;
-  let w = 0;
-  for (let i = 0; i < E.length; i++) {
-    const e = E[i];
-    if (e.hp <= 0) {
-      S.kills++;
-      S.score += e.pts;
-      emit(S, EV.kill, e.x, e.y, e.crit ? 1 : 0, e.type, e.boss);
-      dropGem(S, e);
-      S.enPool.push(e);
-    } else E[w++] = e;
+  // Une chaîne (1.7.0) peut tuer pendant le passage : on repasse tant qu'elle tue, pour ne
+  // laisser aucun mort dans l'arène (il frapperait encore une image).
+  for (let encore = true, garde = 0; encore && garde < 50; garde++) {
+    encore = false;
+    let w = 0;
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i];
+      if (e.hp <= 0) {
+        S.kills++;
+        S.score += e.pts;
+        emit(S, EV.kill, e.x, e.y, e.crit ? 1 : 0, e.type, e.boss);
+        dropGem(S, e);
+        if (chaine(S, e)) encore = true;
+        S.enPool.push(e);
+      } else E[w++] = e;
+    }
+    E.length = w;
   }
-  E.length = w;
   const H = S.heroes;
   let lost = false;
   for (let i = H.length - 1; i >= 0; i--) {

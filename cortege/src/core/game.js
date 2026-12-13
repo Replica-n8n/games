@@ -7,6 +7,7 @@ import { makeHero, moveStep, queueTurn, touched } from './grid.js';
 import { countClasses } from './synergies.js';
 import { startWave, updateSpawns, updateTokens } from './waves.js';
 import { heroesAttack, reap, updateEnemies, updateOrbs, updateShots } from './combat.js';
+import { updateChaines } from './chaines.js';
 import { applyUpgrade, drawChoices } from './upgrades.js';
 import { updateSupers, sweepGems, useSuper, canSuper } from './supers.js';
 import { autoFuse, encircle, flameTrail, fuse, fusableAt, neighborBuffs, neighborRegen, swapHeroes, updateRevive } from './formation.js';
@@ -41,6 +42,8 @@ export function createGame({ seed, slow = false }) {
     /** Super pouvoirs : gemmes au sol, jauge, effets en cours (voir supers.js). */
     gems: [], gauge: 0, gemsTaken: 0, supers: 0, fallen: [], shield: 0, charge: 0, chargeHit: null,
     storm: 0, stormT: 0, hits: [], blasts: [],
+    /** Réactions en chaîne (1.7.0, chaines.js) : classe qui frappe, chaîne et rang en cours ; lueurs du clerc. */
+    par: '', parT: 1, chId: 0, gen: 0, chaineN: 0, lueurs: [], lueurPool: [], echos: [], echoPool: [],
     ev: createEvents(),
   };
   const cx = S.cols >> 1, cy = S.rows - 5;
@@ -82,6 +85,7 @@ export function tick(S, dt) {
   neighborRegen(S, dt);
   flameTrail(S, dt);
   updateShots(S, dt);
+  updateChaines(S, dt);
   updateOrbs(S, dt);
   reap(S);
   updateRevive(S, dt);
@@ -92,6 +96,10 @@ export function tick(S, dt) {
     S.orbs.length = 0;
     sweepGems(S);
     S.hits.length = 0; S.blasts.length = 0; S.storm = 0; S.charge = 0;
+    for (const l of S.lueurs) { l.h = null; S.lueurPool.push(l); }
+    S.lueurs.length = 0;
+    for (const o of S.echos) S.echoPool.push(o);
+    S.echos.length = 0;
     S.score += S.wave * WAVES.clearBonusPerWave;
     S.choices = drawChoices(S);
     S.phase = 'upgrade';

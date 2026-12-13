@@ -1171,3 +1171,160 @@ test('hordes : un fretin tué n’écrit pas de chiffre de dégâts (cls fretin)
   assert.equal(d.length, 1);
   assert.equal(d[0].cls, 'fretin');
 });
+
+// ---------- Réactions en chaîne (1.7.0) ----------
+import { chaineOuverte, limiteRebonds, updateChaines } from '../cortege/src/core/chaines.js';
+import { updateShots } from '../cortege/src/core/combat.js';
+import { CHAINES } from '../cortege/src/core/balance.js';
+
+/** Une partie calme à la vague w, un héros de la classe au palier donné en tête. */
+function enChaine(cls, tier = 2, w = 12) {
+  const S = aLaVague(w);
+  S.toSpawn = 1; S.spT = 1e9; S.tokT = 1e9;
+  S.heroes = [[10, 20], [10, 21], [10, 22]].map(([x, y], i) => makeHero(S, i ? 'knight' : cls, x, y));
+  S.heroes[0].tier = tier;
+  for (const h of S.heroes) { h.cd = 99; h.vx = h.x + 0.5; h.vy = h.y + 0.5; }
+  countClasses(S);
+  return S;
+}
+/** Laisse courir les chaînes (explosions en attente, lueurs) pendant sec secondes. */
+function laisse(S, sec) { for (let i = 0; i < sec * 60; i++) { updateChaines(S, TICK); reap(S); } }
+/** Tue e comme si la classe cls l'avait frappé (le dernier coup). */
+function tuePar(S, e, cls, palier = 2) {
+  S.par = cls; S.parT = palier; S.chId = 0; S.gen = 0;
+  hurtFx(S, e, e.hp + 1);
+  S.par = '';
+  reap(S);
+}
+
+test('chaînes : ouvertes seulement à la tuile de cuivre (un héros de palier 2)', () => {
+  const S = enChaine('mage', 1);
+  S.heroes.push(makeHero(S, 'mage', 11, 20), makeHero(S, 'mage', 12, 20));
+  countClasses(S);
+  assert.equal(S.cnt.mage, 3, 'trois mages de palier 1');
+  assert.equal(chaineOuverte(S, 'mage'), false);
+  const e = spawn(S, 'orc', false, { x: 5, y: 5 }), v = spawn(S, 'slime', false, { x: 5, y: 5 });
+  e.x = 5; e.y = 5; v.x = 5.6; v.y = 5; v.hp = 1;
+  tuePar(S, e, 'mage');
+  assert.ok(S.en.includes(v) && v.hp === 1, 'pas de cuivre, pas d’explosion');
+  S.heroes[3].tier = 2; countClasses(S);
+  assert.equal(chaineOuverte(S, 'mage'), true);
+  assert.equal(limiteRebonds(S, 'mage'), CHAINES.rebonds);
+  S.heroes[3].tier = 3; countClasses(S);
+  assert.equal(limiteRebonds(S, 'mage'), CHAINES.rebondsP3);
+});
+
+test('chaînes : la mort d’un orc tué par un mage fait exploser ses voisins, qui explosent à leur tour', () => {
+  const S = enChaine('mage');
+  const e = spawn(S, 'orc', false, { x: 5, y: 5 });
+  e.x = 5; e.y = 5;
+  const v1 = spawn(S, 'slime'); v1.x = 5.8; v1.y = 5; v1.hp = 1;
+  const r1 = CHAINES.mage.r0 + CHAINES.mage.rK * Math.sqrt(CHAINES.poidsMin);
+  const v2 = spawn(S, 'slime'); v2.x = 5.8 + r1 * 0.9; v2.y = 5; v2.hp = 1; // trop loin de l’orc, assez près de v1 ?
+  const loin = spawn(S, 'slime'); loin.x = 15; loin.y = 15;
+  S.ev.n = 0;
+  tuePar(S, e, 'mage');
+  assert.ok(!S.en.includes(v1), 'le voisin meurt');
+  assert.equal(events(S, EV.chaine).length, 1, 'son explosion attend un instant');
+  laisse(S, 0.5);
+  assert.ok(S.en.includes(loin), 'le lointain reste');
+  assert.ok(events(S, EV.chaine).length >= 2, 'deux explosions : l’orc puis son voisin');
+  assert.ok(!S.en.some((x) => x.hp <= 0), 'aucun mort ne reste dans l’arène');
+});
+
+test('chaînes : un fretin fait une étincelle, un orc une vraie déflagration', () => {
+  const S = enChaine('mage');
+  const f = spawn(S, WORLDS[S.world].fretin), o = spawn(S, 'orc');
+  S.ev.n = 0;
+  tuePar(S, f, 'mage'); tuePar(S, o, 'mage');
+  const ch = events(S, EV.chaine);
+  assert.equal(ch.length, 2);
+  assert.ok(ch[1].n > ch[0].n * 1.8, `rayon orc ${ch[1].n} contre fretin ${ch[0].n}`);
+});
+
+test('chaînes : au plus CHAINES.rebonds rangs, et chaque monstre une fois par chaîne', () => {
+  const S = enChaine('mage');
+  // Une file de slimes à 1 PV, espacés juste sous le rayon d’un fretin : sans limite, tout sauterait.
+  const e = spawn(S, 'slime'); e.x = 2; e.y = 5;
+  const file = [];
+  for (let i = 1; i <= 10; i++) { const v = spawn(S, 'slime'); v.x = 2 + i * 0.7; v.y = 5; v.hp = 0.5; v.max = 0.0001; file.push(v); }
+  S.ev.n = 0;
+  tuePar(S, e, 'mage');
+  laisse(S, 2);
+  const morts = file.filter((v) => !S.en.includes(v)).length;
+  assert.ok(morts >= 1 && morts <= CHAINES.rebonds * 3, `morts ${morts}`);
+  const rangs = events(S, EV.chaine).map((c) => c.f);
+  assert.ok(Math.max(...rangs) <= CHAINES.rebonds, `rang max ${Math.max(...rangs)}`);
+});
+
+test('chaînes : la flèche qui tue repart vers un autre monstre', () => {
+  const S = enChaine('archer');
+  const e = spawn(S, 'slime'); e.x = 5; e.y = 5;
+  const v = spawn(S, 'slime'); v.x = 7; v.y = 5;
+  S.shots.length = 0; S.ev.n = 0;
+  e.lastD = 6;
+  tuePar(S, e, 'archer');
+  assert.equal(S.shots.length, 1, 'une flèche repart');
+  assert.equal(S.shots[0].tg, v);
+  assert.equal(S.shots[0].gen, 1);
+  for (let i = 0; i < 60 && S.shots.length; i++) updateShots(S, TICK);
+  assert.ok(events(S, EV.trait).length >= 1, 'un trait la montre à l’arrivée');
+  assert.ok(v.hp < v.max, 'elle a touché');
+});
+
+test('chaînes : l’onde du chevalier sonne ses voisins, qui ne bougent ni ne frappent', () => {
+  const S = enChaine('knight');
+  const e = spawn(S, 'orc'); e.x = 10.5; e.y = 18;
+  const v = spawn(S, 'slime'); v.x = 10.5; v.y = 18.8;
+  tuePar(S, e, 'knight');
+  assert.ok(v.sonne > 0, 'sonné');
+  const y0 = v.y;
+  for (let i = 0; i < 10; i++) updateEnemies(S, TICK);
+  assert.ok(Math.abs(v.y - y0) < 0.6, 'il ne fonce pas (il peut glisser du recul)');
+  const hp = S.heroes.map((h) => h.hp);
+  v.x = S.heroes[0].vx; v.y = S.heroes[0].vy - 0.3; v.cd = 0;
+  updateEnemies(S, TICK);
+  assert.deepEqual(S.heroes.map((h) => h.hp), hp, 'il ne frappe pas');
+});
+
+test('chaînes : la lueur du clerc file soigner le héros le plus blessé, à l’arrivée', () => {
+  const S = enChaine('cleric');
+  S.heroes[2].hp = 2; S.heroes[1].hp = S.heroes[1].max - 1;
+  const e = spawn(S, 'orc'); e.x = 3; e.y = 3;
+  tuePar(S, e, 'cleric');
+  assert.equal(S.lueurs.length, 1);
+  assert.equal(S.heroes[2].hp, 2, 'pas encore arrivée');
+  for (let i = 0; i < 400 && S.lueurs.length; i++) updateChaines(S, TICK);
+  assert.equal(S.lueurs.length, 0);
+  assert.ok(S.heroes[2].hp > 2, 'le plus blessé est soigné');
+});
+
+test('chaînes : un monstre tué par un pouvoir ou la traîne ne déclenche rien', () => {
+  const S = enChaine('mage');
+  const e = spawn(S, 'orc'); e.x = 5; e.y = 5;
+  const v = spawn(S, 'slime'); v.x = 5.5; v.y = 5; v.hp = 1;
+  S.par = '';
+  hurtFx(S, e, e.hp + 1);
+  reap(S);
+  assert.ok(S.en.includes(v));
+  assert.equal(events(S, EV.chaine).length, 0);
+});
+
+test('chaînes : heroesAttack et les tirs retiennent la classe du dernier coup', () => {
+  const S = enChaine('mage');
+  const e = spawn(S, 'orc'); e.x = S.heroes[1].vx + 0.5; e.y = S.heroes[1].vy;
+  S.heroes[1].cd = 0;
+  heroesAttack(S, TICK);
+  assert.equal(e.par, 'knight');
+  assert.equal(S.par, '', 'remis à zéro après les attaques');
+});
+
+test('chaînes : seul un héros de palier 2 ou plus lance une chaîne, elle porte ensuite seule', () => {
+  const S = enChaine('mage');
+  const e = spawn(S, 'orc'); e.x = 5; e.y = 5;
+  const v = spawn(S, 'slime'); v.x = 5.6; v.y = 5; v.hp = 1;
+  S.ev.n = 0;
+  tuePar(S, e, 'mage', 1);
+  assert.ok(S.en.includes(v), 'un mage de palier 1 ne fait rien exploser');
+  assert.equal(events(S, EV.chaine).length, 0);
+});

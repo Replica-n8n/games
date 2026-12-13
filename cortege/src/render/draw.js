@@ -2,7 +2,7 @@
 import { GEM, SPR, SPW, VUE, VUEW, NUIT, spriteKey } from './sprites.js';
 import { lumieres } from './lumieres.js';
 import { peindreLumiere } from './lumiere.js';
-import { drawFx, drawSol, view } from './fx.js';
+import { drawFx, drawSol, view, fxLumieres } from './fx.js';
 import { paintFloor } from './floor.js';
 import { FROG } from '../core/balance.js';
 import { CLASS_COLORS } from './pixels.js';
@@ -47,6 +47,15 @@ function shadow(cx, cy, w) {
   ctx.beginPath();
   ctx.ellipse(cx * T, (cy + 0.36 * w) * T, T * 0.32 * w, T * 0.09 * w, 0, 0, 7);
   ctx.fill();
+}
+/** Deux étoiles jaunes qui tournent (immobiles en animations réduites) : un monstre sonné. */
+function etoiles(cx, cy, now, ph) {
+  const a = view.reduced ? 0 : now * 7 + ph, s = Math.max(2, Math.round(T * 0.13));
+  for (let k = 0; k < 2; k++) {
+    const x = cx + Math.cos(a + k * Math.PI) * 0.28, y = cy + Math.sin(a + k * Math.PI) * 0.08;
+    ctx.fillStyle = '#0c0918'; ctx.fillRect(Math.round(x * T - s / 2) - 1, Math.round(y * T - s / 2) - 1, s + 2, s + 2);
+    ctx.fillStyle = '#ffe27a'; ctx.fillRect(Math.round(x * T - s / 2), Math.round(y * T - s / 2), s, s);
+  }
 }
 function bar(cx, cy, f, col) {
   const w = T * 0.7, h = Math.max(2, T * 0.09);
@@ -199,12 +208,14 @@ export function drawFrame(S, lead, now) {
       ctx.beginPath(); ctx.arc(e.x * T, (e.y - 0.05) * T, T * 0.36 * sc, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     }
     if ((e.type === 'orc' || e.boss) && e.hp < e.max) apres.push(() => bar(e.x, e.y + sc * 0.5, e.hp / e.max, '#e8574a'));
+    // Sonné par l'onde d'un chevalier (1.7.0) : deux étoiles tournent au-dessus de sa tête.
+    if (e.sonne > 0) apres.push(() => etoiles(e.x, e.y - 0.55 * sc - 0.15, now, e.ph));
   }
 
   for (const s of S.shots) {
     const x = s.x * T, y = s.y * T;
     if (s.k === 'archer') {
-      ctx.strokeStyle = s.gold ? '#ffd84a' : '#efe2bd'; ctx.lineWidth = Math.max(2, T / 12);
+      ctx.strokeStyle = s.trait ? '#a6ff7a' : s.gold ? '#ffd84a' : '#efe2bd'; ctx.lineWidth = Math.max(2, T / 12);
       ctx.beginPath(); ctx.moveTo(x - Math.cos(s.a) * T * 0.35, y - Math.sin(s.a) * T * 0.35); ctx.lineTo(x, y); ctx.stroke();
     } else if (s.k === 'mage') {
       ctx.fillStyle = '#8a4fd855'; ctx.beginPath(); ctx.arc(x, y, T * 0.26, 0, 7); ctx.fill();
@@ -219,6 +230,20 @@ export function drawFrame(S, lead, now) {
     ctx.fillStyle = '#3fa6c866'; ctx.beginPath(); ctx.arc(x, y, T * 0.24, 0, 7); ctx.fill();
     ctx.fillStyle = '#e8fbff'; ctx.beginPath(); ctx.arc(x, y, T * 0.11, 0, 7); ctx.fill();
   }
+  // La lueur du clerc (1.7.0) file vers son héros : par-dessus la nuit, elle éclaire.
+  if (S.lueurs.length) apres.push(() => {
+    for (const l of S.lueurs) {
+      // Une traînée de trois points derrière elle (à l'opposé du héros visé), puis la lueur.
+      const h = l.h, dx = h ? h.vx - l.x : 0, dy = h ? h.vy - l.y : 1, d = Math.hypot(dx, dy) || 1;
+      for (let j = 3; j >= 1; j--) {
+        const s = T * (0.22 - j * 0.04), x = (l.x - (dx / d) * j * 0.32) * T, y = (l.y - (dy / d) * j * 0.32) * T;
+        ctx.fillStyle = j === 3 ? '#ffe27a55' : j === 2 ? '#ffe27a99' : '#ffe27acc';
+        ctx.fillRect(x - s / 2, y - s / 2, s, s);
+      }
+      ctx.fillStyle = '#ffe27a77'; ctx.beginPath(); ctx.arc(l.x * T, l.y * T, T * 0.45, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff6c4'; ctx.fillRect(l.x * T - T * 0.14, l.y * T - T * 0.14, T * 0.28, T * 0.28);
+    }
+  });
   // Boule de feu en vol, météores qui tombent.
   for (const b of S.blasts) {
     const f = 1 - Math.max(0, b.t) / b.t0;
@@ -243,7 +268,7 @@ export function drawFrame(S, lead, now) {
   }
   drawFx(ctx, T, false);
   // La nuit (1.4.0) : tout ce qui précède est dans la pénombre, percée par les lumières.
-  peindreLumiere(ctx, lumieres(S, tt, now, view.reduced), S.world, T, cols, rows);
+  peindreLumiere(ctx, lumieres(S, tt, now, view.reduced, fxLumieres([])), S.world, T, cols, rows);
   for (const f of apres) f();
   drawFx(ctx, T, true);
   ctx.restore();

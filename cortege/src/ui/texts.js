@@ -24,6 +24,14 @@ export const CLASS_TEXT = {
 };
 
 /** Nom d'un héros selon son palier. */
+/** Les réactions en chaîne (1.7.0), annoncées la première fois et sur la tuile de cuivre. */
+export const CHAINE_TEXT = {
+  knight: 'Une onde sonne les voisins',
+  archer: 'La flèche qui tue repart',
+  mage: 'Les victimes explosent',
+  cleric: 'Une lueur soigne un héros',
+};
+
 export const heroName = (h) => CLASS_TEXT[h.cls].tiers[h.tier].name;
 
 export const UPGRADE_TEXT = {
