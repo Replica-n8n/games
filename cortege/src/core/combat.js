@@ -1,5 +1,5 @@
 // Combat : monstres qui chassent, héros qui attaquent seuls, projectiles.
-import { CLASSES, COMBAT, FROG, POWERS, SUPER, TIERS, TIER3, WISP } from './balance.js';
+import { CLASSES, COMBAT, CRIT, FROG, POWERS, RECUL, SUPER, TIERS, TIER3, WISP } from './balance.js';
 import { queueRevive } from './formation.js';
 import { blocked } from './grid.js';
 import { emit, EV } from './events.js';
@@ -19,11 +19,26 @@ export function nearest(S, x, y, r, except = null) {
   return b;
 }
 
-export function hurt(S, e, d) {
+/**
+ * Blesse un monstre. crit : coup critique (déjà multiplié). (ax, ay) : d'où vient le coup ;
+ * donné, un gros coup ou un critique repousse le monstre à l'opposé (RECUL), sans dégât.
+ */
+export function hurt(S, e, d, crit = false, ax = null, ay = null) {
+  const part = e.max > 0 ? Math.min(1, d / e.max) : 0;
   e.hp -= d;
-  e.fl = 0.12;
-  emit(S, EV.dmg, e.x, e.y - 0.4, Math.max(1, Math.round(d)));
+  e.fl = crit ? 0.22 : 0.12;
+  e.crit = crit;
+  emit(S, EV.dmg, e.x, e.y - 0.4, Math.max(1, Math.round(d)), crit ? 'crit' : '', false, part);
+  if (ax === null || e.hp <= 0 || (!crit && part < RECUL.part)) return;
+  const dx = e.x - ax, dy = e.y - ay, L = Math.hypot(dx, dy);
+  if (L < 1e-6) return;
+  // Il ne saute pas : il glisse en RECUL.duree (updateEnemies), sans dégât.
+  const r = Math.min(RECUL.max, RECUL.dist * Math.max(part, RECUL.part)) * (e.boss ? RECUL.chef : 1);
+  e.kb = Math.max(e.kb || 0, r); e.kbx = dx / L; e.kby = dy / L;
 }
+
+/** Un héros de palier 2 ou 3 frappe parfois plus fort (CRIT) : tiré à chaque coup. */
+const critique = (S, h) => h.tier >= 2 && S.rng() < (CRIT.chance[h.tier] || 0);
 
 /** Ce que les épines (chevalier ×3) renvoient à un monstre qui frappe. */
 export const thornsDamage = (S, e) => Math.max(POWERS.thorns, e.dmg * POWERS.thornsReflect) * S.mods.dmg;
@@ -36,13 +51,18 @@ export function updateEnemies(S, dt) {
     e.fl = Math.max(0, e.fl - dt);
     e.cd -= dt;
     e.age += dt;
+    // Recul (RECUL) : poussé en arrière, il n'avance pas pendant ce temps.
+    if (e.kb > 0) {
+      const v = Math.min(e.kb, (RECUL.max / RECUL.duree) * dt);
+      e.x += e.kbx * v; e.y += e.kby * v; e.kb -= v;
+    }
     let best = H[0], bd = 1e9;
     for (let j = 0; j < H.length; j++) {
       const h = H[j], d = (h.vx - e.x) ** 2 + (h.vy - e.y) ** 2;
       if (d < bd) { bd = d; best = h; }
     }
     const d = Math.sqrt(bd) || 0.001, reach = e.sz > 1 ? COMBAT.reachBoss : COMBAT.reach;
-    if (d > reach * 0.85) {
+    if (d > reach * 0.85 && !(e.kb > 0)) {
       let ax = (best.vx - e.x) / d, ay = (best.vy - e.y) / d;
       if (e.type === 'bat' && !e.boss) {
         e.ph += dt * COMBAT.batWobbleFreq;
@@ -126,7 +146,7 @@ function outOfPillar(S, e) {
  * Vigie (archère palier 3) : un trait part vers le monstre le plus proche, où qu'il soit,
  * et traverse l'arène : tout monstre à moins de vigieWidth de la ligne est touché.
  */
-function beam(S, h, i, tg, dm) {
+function beam(S, h, i, tg, dm, crit) {
   const dx = tg.x - h.vx, dy = tg.y - h.vy, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
   const E = S.en;
   for (let j = 0; j < E.length; j++) {
@@ -134,18 +154,18 @@ function beam(S, h, i, tg, dm) {
     if (e.hp <= 0) continue;
     const px = e.x - h.vx, py = e.y - h.vy, along = px * ux + py * uy;
     if (along < 0) continue;
-    if (Math.abs(px * uy - py * ux) <= TIER3.vigieWidth + (e.sz - 1) * 0.5) hurt(S, e, dm);
+    if (Math.abs(px * uy - py * ux) <= TIER3.vigieWidth + (e.sz - 1) * 0.5) hurt(S, e, dm, crit, h.vx, h.vy);
   }
   emit(S, EV.beam, tg.x, tg.y, i);
   emit(S, EV.hitSound);
 }
 
-function fire(S, k, x, y, tg, dm, pierce, r, gold = false) {
+function fire(S, k, x, y, tg, dm, pierce, r, gold = false, crit = false, rebond = false) {
   const s = S.shotPool.length ? S.shotPool.pop() : {};
   s.k = k; s.x = x; s.y = y;
   s.tg = tg; s.tgId = tg.id; s.tx = tg.x; s.ty = tg.y;
   s.sp = k === 'mage' ? COMBAT.mageShotSpeed : COMBAT.shotSpeed;
-  s.dm = dm; s.pierce = pierce; s.r = r; s.a = 0; s.dead = false; s.gold = gold;
+  s.dm = dm; s.pierce = pierce; s.r = r; s.a = 0; s.dead = false; s.gold = gold; s.crit = crit; s.rebond = rebond; s.recul = gold;
   S.shots.push(s);
 }
 
@@ -177,17 +197,20 @@ export function heroesAttack(S, dt) {
     const tg = nearest(S, h.vx, h.vy, vigie ? 99 : c.rng);
     if (!tg) { h.cd = COMBAT.retarget; continue; }
     h.cd = c.cd;
+    const crit = critique(S, h), dc = crit ? dm * CRIT.mult : dm;
     if (h.cls === 'knight') {
-      hurt(S, tg, dm);
+      // Le recul se mérite (palier 2 et plus) : (ax, ay) seulement alors.
+      hurt(S, tg, dc, crit, h.tier >= 2 ? h.vx : null, h.vy);
       emit(S, EV.slash, tg.x, tg.y, 0, '', h.tier >= 2);
       emit(S, EV.hitSound);
     } else if (vigie) {
-      beam(S, h, i, tg, dm);
+      beam(S, h, i, tg, dc, crit);
     } else {
       const t2 = h.tier >= 2;
-      fire(S, h.cls, h.vx, h.vy, tg, dm, h.cls === 'archer' && t2 ? POWERS.bounces : 0, h.cls === 'mage' && t2 ? POWERS.mageRadiusBig : COMBAT.mageRadius, t2);
+      fire(S, h.cls, h.vx, h.vy, tg, dc, h.cls === 'archer' && t2 ? POWERS.bounces : 0, h.cls === 'mage' && t2 ? POWERS.mageRadiusBig : COMBAT.mageRadius, t2, crit);
+      S.shots[S.shots.length - 1].recul = t2;
       // Rôdeuse : une deuxième flèche, vers un autre monstre si possible.
-      if (h.cls === 'archer' && t2) fire(S, 'archer', h.vx, h.vy, nearest(S, h.vx, h.vy, c.rng, tg) || tg, dm, POWERS.bounces, 0, true);
+      if (h.cls === 'archer' && t2) { fire(S, 'archer', h.vx, h.vy, nearest(S, h.vx, h.vy, c.rng, tg) || tg, dc, POWERS.bounces, 0, true, crit); S.shots[S.shots.length - 1].recul = true; }
     }
   }
 }
@@ -211,14 +234,15 @@ export function updateShots(S, dt) {
       s.dead = true;
       if (s.k === 'mage') {
         const E = S.en;
-        for (let j = 0; j < E.length; j++) { const e = E[j]; if (Math.hypot(e.x - s.tx, e.y - s.ty) < s.r) hurt(S, e, s.dm); }
+        for (let j = 0; j < E.length; j++) { const e = E[j]; if (Math.hypot(e.x - s.tx, e.y - s.ty) < s.r) hurt(S, e, s.dm, s.crit, s.recul ? s.tx : null, s.ty); }
         emit(S, EV.ring, s.tx, s.ty, s.r);
       } else if (alive(s)) {
-        hurt(S, s.tg, s.dm);
+        hurt(S, s.tg, s.dm, s.crit, s.recul ? s.x - (s.tx - s.x) : null, s.y - (s.ty - s.y));
         emit(S, EV.hitSound);
         if (s.pierce) {
+          // Un rebond repart du coup de base : il ne critique jamais à son tour.
           const o = nearest(S, s.tx, s.ty, POWERS.bounceRange, s.tg);
-          if (o) fire(S, s.k, s.tx, s.ty, o, s.dm * POWERS.bounceDamage, s.pierce - 1, s.r, s.gold);
+          if (o) fire(S, s.k, s.tx, s.ty, o, (s.crit ? s.dm / CRIT.mult : s.dm) * POWERS.bounceDamage, s.pierce - 1, s.r, s.gold, false, true);
         }
       }
     } else {
@@ -244,7 +268,7 @@ export function reap(S) {
     if (e.hp <= 0) {
       S.kills++;
       S.score += e.pts;
-      emit(S, EV.kill, e.x, e.y, 0, e.type, e.boss);
+      emit(S, EV.kill, e.x, e.y, e.crit ? 1 : 0, e.type, e.boss);
       dropGem(S, e);
       S.enPool.push(e);
     } else E[w++] = e;

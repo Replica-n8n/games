@@ -167,11 +167,30 @@ export const NEIGHBOR = { guard: 0.8, rate: 1.15, dmg: 1.15, regen: 0.25 };
  * pour `weight` héros de sa classe. Pouvoirs : palier 2 = l'ancien pouvoir « ×3 » ;
  * palier 3 = une règle qui change (voir TIER3).
  */
+// 1.5.0 : dmg 2,5 → 2,4 et 8 → 7,5 pour reprendre ce qu'ajoutent les critiques (CRIT) ;
+// robot sur 400 parties : vague moyenne 21,9 → 22,1, médiane 19 → 19 (sans reprise : 22,6).
 export const TIERS = {
   1: { hp: 1, dmg: 1, weight: 1 },
-  2: { hp: 3, dmg: 2.5, weight: 3 },
-  3: { hp: 9, dmg: 8, weight: 9 },
+  2: { hp: 3, dmg: 2.4, weight: 3 },
+  3: { hp: 9, dmg: 7.5, weight: 9 },
 };
+
+/**
+ * Critiques (1.5.0, « des coups qui claquent ») : MÉRITÉS, jamais au palier 1 (Julie : pas
+ * de gros dégâts dès le début si on ne l'a pas mérité). Tirés quand le héros frappe ; un
+ * rebond, un soin ou un pouvoir ne critiquent pas. Ce qu'ils ajoutent en moyenne
+ * (chance × (mult − 1)) est repris sur TIERS[n].dmg, réglé au robot.
+ */
+export const CRIT = { chance: { 2: 0.08, 3: 0.15 }, mult: 2 };
+
+/**
+ * Recul (1.5.0) : un coup d'un héros de palier 2 ou 3 qui ôte au moins `part` de la vie max
+ * d'un monstre qui survit, ou un critique, le repousse de dist × part cases (au plus `max`),
+ * sans dégât en plus. Un chef recule `chef` fois moins. MÉRITÉ comme les critiques : ouvert
+ * au palier 1, il éloignait les petits monstres de la file et tourner en rond ne coûtait
+ * plus rien aux vagues 4-6 (0,61 → 0,47 héros par vague, cortege-puissance.mjs).
+ */
+export const RECUL = { part: 0.4, dist: 1, max: 0.6, chef: 0.5, duree: 0.12 };
 
 export const TIER3 = {
   /** Bastion : un choc lui coûte cette part de ses PV max, et la file tourne au lieu de perdre son meneur. */

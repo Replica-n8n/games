@@ -7,15 +7,58 @@ import { WORLDS } from '../core/worlds.js';
 import { SUPER } from '../core/balance.js';
 
 const MAX = 600;
-const K_TXT = 1, K_P = 2, K_RING = 3, K_SLASH = 4, K_AREA = 5, K_LINE = 6, K_FALL = 7, K_FLASH = 8, K_COLUMN = 9, K_WAVE = 10, K_EMBER = 11, K_CRATER = 12, K_DIM = 13;
+const K_TXT = 1, K_P = 2, K_RING = 3, K_SLASH = 4, K_AREA = 5, K_LINE = 6, K_FALL = 7, K_FLASH = 8, K_COLUMN = 9, K_WAVE = 10, K_EMBER = 11, K_CRATER = 12, K_DIM = 13, K_STAR = 14, K_PIECE = 15;
 // Au sol (sous les monstres) : flammes de l'Embrasement, cratères.
 const SOL = (k) => k === K_EMBER || k === K_CRATER;
 const pool = [];
 for (let i = 0; i < MAX; i++) pool.push({ k: 0, x: 0, y: 0, vx: 0, vy: 0, col: '', txt: '', t: 0, life: 0, size: 1, r: 0, combo: false, cells: [], cols: 1 });
 let n = 0;
 
-/** Tremblement de l'écran, en secondes restantes. */
-export const view = { shake: 0, reduced: false };
+/** Tremblement de l'écran et arrêt sur image (1.5.0), en secondes restantes. */
+export const view = { shake: 0, reduced: false, arret: 0 };
+
+// ---------- Arrêt sur image (1.5.0) : la logique attend, le dessin continue ----------
+// Réservé aux grands moments (mort d'un chef, critique qui tue un orc, impact d'un pouvoir,
+// fauchage de 8 d'un coup), jamais plus d'un toutes les ARRET.ecart secondes : sinon les
+// hordes figeraient le jeu. Aucun en animations réduites.
+export const ARRET = { chef: 0.08, critOrc: 0.05, pouvoir: 0.06, fauche: 0.04, faucheMin: 8, ecart: 0.4 };
+let dernierArret = -9, pasKills = 0;
+function arreter(s) {
+  if (view.reduced || clock - dernierArret < ARRET.ecart) return;
+  dernierArret = clock;
+  view.arret = Math.max(view.arret, s);
+}
+/** Appelé après les événements d'un pas de logique : un fauchage de 8 ou plus marque l'arrêt. */
+export function finPas() {
+  if (pasKills >= ARRET.faucheMin) arreter(ARRET.fauche);
+  pasKills = 0;
+}
+
+// Éclats (1.5.0) : un monstre éclate en morceaux de SES couleurs (pixels16.js), plus
+// nombreux pour un gros.
+const ECLATS = {
+  slime: { c: ['#ff7a66', '#d9403a', '#8e2230'], n: 8 },
+  bat: { c: ['#d3a8ff', '#9b5fe6', '#6338a8'], n: 7 },
+  wisp: { c: ['#d8fbff', '#6fd6f0', '#2e86b8'], n: 8 },
+  frog: { c: ['#a6e88a', '#4fb95e', '#2a7a45'], n: 9 },
+  orc: { c: ['#c4e070', '#86a83c', '#d99a5a'], n: 16 },
+};
+function eclats(x, y, type, boss) {
+  const E = ECLATS[type] || ECLATS.slime, m = boss ? E.n * 2 : E.n;
+  // Un éclair blanc bref là où il était : on voit qu'il ÉCLATE, pas qu'il disparaît.
+  { const f = add(K_STAR, x, y, '#ffffff', 0.12); if (f) f.size = boss ? 2 : type === 'orc' ? 1.4 : 1; }
+  for (let i = 0; i < m; i++) {
+    const f = add(K_PIECE, x, y - 0.1, E.c[i % 3], 0.55 + Math.random() * 0.3);
+    if (!f) return;
+    const a = -Math.PI * (0.1 + 0.8 * Math.random()), s = (2 + Math.random() * 3) * (boss ? 1.4 : 1);
+    f.vx = Math.cos(a) * s; f.vy = Math.sin(a) * s; f.r = y + 0.35; // r : le sol, où il rebondit
+    f.size = (boss ? 1.6 : 1) * (0.7 + Math.random() * 0.6);
+  }
+}
+
+// Les chiffres d'un critique : « 12! ».
+const CRITS = [];
+for (let i = 0; i < 1000; i++) CRITS.push(i + '!');
 
 /** Couleur du nom d'un super pouvoir, par classe. */
 const SUPER_COL = { knight: '#9ec9ff', archer: '#a6e88a', mage: '#ffb347', cleric: '#fff6c4' };
@@ -73,7 +116,7 @@ function killCombo(x, y) {
 // Le premier groupe de la partie s'accompagne du conseil (une fonction que rien n'annonce n'existe pas).
 let hinted = false;
 
-export function clearFx() { n = 0; view.shake = 0; combo = 0; comboFx = null; hinted = false; }
+export function clearFx() { n = 0; view.shake = 0; view.arret = 0; pasKills = 0; dernierArret = -9; combo = 0; comboFx = null; hinted = false; }
 
 /** Traduit un événement de la partie en effets. */
 export function fxEvent(e, S) {
@@ -82,15 +125,24 @@ export function fxEvent(e, S) {
     case EV.crash: text(e.x, e.y, 'Aïe !', '#e8574a', 1); burst(e.x, e.y, CLASS_COLORS[e.cls]); shake(0.25); break;
     // Bleu : un chevalier voisin a amorti le coup.
     case EV.heroHit: text(e.x, e.y, num(MINUS, e.n), e.boss ? '#9ec9ff' : '#e8574a', 0.6, 0.8); shake(0.08); break;
-    // Plus le coup est fort, plus le chiffre est gros (et doré au-delà de 10).
-    case EV.dmg: text(e.x, e.y, num(NUM, e.n), e.n >= 10 ? '#ffd84a' : '#ffffff', 0.5, Math.min(1.5, 0.75 + e.n * 0.03)); break;
+    // La taille dit la part de vie ôtée (1.5.0) : un coup qui emporte la moitié d'un orc
+    // s'écrit gros et doré, une piqûre sur un chef reste petite. Un critique : « 12! », une étoile.
+    case EV.dmg:
+      if (e.cls === 'crit') {
+        // L'étoile sur le monstre (e.y est déjà au-dessus de lui), le chiffre plus haut.
+        text(e.x, e.y - 0.35, num(CRITS, e.n), '#ffffff', 0.75, 1.9);
+        add(K_STAR, e.x, e.y + 0.4, '#ffffff', 0.22);
+      } else text(e.x, e.y, num(NUM, e.n), e.f >= 0.5 ? '#ffd84a' : '#ffffff', 0.5, Math.min(1.7, 0.7 + e.f));
+      break;
     case EV.heal: text(e.x, e.y, num(PLUS, e.n), '#7dff9a', 0.7, 0.8); break;
     case EV.slash: add(K_SLASH, e.x, e.y, e.boss ? '#ffd84a' : '#fff', 0.18); break;
     case EV.ring: { const f = add(K_RING, e.x, e.y, '#b583ff', 0.3); if (f) f.r = e.n; break; }
     case EV.kill:
-      burst(e.x, e.y, e.boss ? ENEMY_COLORS.boss : ENEMY_COLORS[e.cls]);
+      eclats(e.x, e.y, e.cls, e.boss);
       killCombo(e.x, e.y);
-      if (e.boss) text(e.x, e.y, 'Chef vaincu !', '#f5c542', 1.4, 1.2);
+      pasKills++;
+      if (e.boss) { text(e.x, e.y, 'Chef vaincu !', '#f5c542', 1.4, 1.2); arreter(ARRET.chef); }
+      else if (e.n === 1 && e.cls === 'orc') arreter(ARRET.critOrc);
       break;
     case EV.heroDie: burst(e.x, e.y + 0.4, CLASS_COLORS[e.cls]); text(e.x, e.y, FALL[e.cls], '#e8574a', 1.1, 0.8); shake(0.15); break;
     case EV.wave: text(S.cols / 2, S.rows / 2 - 2, (e.boss ? WAVE_BOSS : WAVE)[Math.min(199, e.n)], '#f5c542', 1.8, 1.5); break;
@@ -139,7 +191,7 @@ export function fxEvent(e, S) {
     case EV.super: {
       const t = SUPER_TEXT[e.cls][e.n];
       text(S.cols / 2, S.rows / 2 - 1, t.name, SUPER_COL[e.cls], 1.8, 3);
-      if (e.cls === 'mage' && e.n === 2) blaze(S, e.x, e.y);
+      if (e.cls === 'mage' && e.n === 2) { blaze(S, e.x, e.y); arreter(ARRET.pouvoir); }
       else add(K_FLASH, 0, 0, SUPER_COL[e.cls], 0.25);
       // Pluie de flèches et météores : le ciel s'assombrit le temps du pouvoir.
       if ((e.cls === 'archer' && e.n === 2) || (e.cls === 'mage' && e.n === 3)) add(K_DIM, 0, 0, '#0c0918', e.cls === 'mage' ? 2.6 : 2);
@@ -149,7 +201,7 @@ export function fxEvent(e, S) {
       shake(0.15);
       break;
     }
-    case EV.shock: { const f = add(K_RING, e.x, e.y, '#9ec9ff', 0.7); if (f) f.r = 14; shake(0.3); break; }
+    case EV.shock: { const f = add(K_RING, e.x, e.y, '#9ec9ff', 0.7); if (f) f.r = 14; shake(0.3); arreter(ARRET.pouvoir); break; }
     case EV.arrowRain: arrowFx(e.x, e.y, e.n / 1000, e.n >= 300 ? 1.3 : 0.4); break;
     case EV.impact: {
       const big = e.cls === 'meteore';
@@ -159,6 +211,7 @@ export function fxEvent(e, S) {
       const c = add(K_CRATER, e.x, e.y, '#2a1408', big ? 3.5 : 2); if (c) c.r = e.n * (big ? 0.75 : 0.5);
       if (big) { const w = add(K_FLASH, 0, 0, '#ffe2b0', 0.18); if (w) w.size = 0.5; }
       shake(big ? 0.35 : 0.15);
+      arreter(ARRET.pouvoir);
       break;
     }
     case EV.assist: text(e.x, e.y - 0.4, 'Ouf !', '#f5c542', 1); break;
@@ -203,6 +256,11 @@ export function tickFx(dt) {
     const f = pool[i];
     f.t += dt;
     if (f.k === K_P) { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.9; f.vy *= 0.9; }
+    else if (f.k === K_PIECE) {
+      // Un éclat retombe (gravité) et rebondit une fois sur le sol, sous son monstre.
+      f.vy += 14 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.97;
+      if (f.y > f.r && f.vy > 0) { f.y = f.r; f.vy *= -0.35; f.vx *= 0.6; }
+    }
     if (f.t < f.life) {
       if (w !== i) { pool[i] = pool[w]; pool[w] = f; }
       w++;
@@ -256,7 +314,7 @@ const font = (px) => FONTS[px] || (FONTS[px] = `${px}px "Tiny5",monospace`);
 
 /** Ce qui ÉMET de la lumière (ou doit rester lisible) se dessine après la nuit (1.4.0) ;
  *  le reste (éclats, flèches, assombrissement) dessous, éclairé par elle. */
-const LUMINEUX = new Set([K_TXT, K_RING, K_LINE, K_AREA, K_FLASH, K_WAVE, K_COLUMN, K_SLASH]);
+const LUMINEUX = new Set([K_TXT, K_RING, K_LINE, K_AREA, K_FLASH, K_WAVE, K_COLUMN, K_SLASH, K_STAR]);
 
 /**
  * @param {CanvasRenderingContext2D} ctx
@@ -325,6 +383,18 @@ export function drawFx(ctx, T, apres) {
       const a = k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7;
       ctx.globalAlpha = 0.55 * a; ctx.fillStyle = f.col; ctx.fillRect(f.x * T - T * 0.4, 0, T * 0.8, (f.y + 0.3) * T);
       ctx.globalAlpha = 0.85 * a; ctx.fillStyle = '#ffffff'; ctx.fillRect(f.x * T - T * 0.12, 0, T * 0.24, (f.y + 0.3) * T);
+    } else if (f.k === K_PIECE) {
+      // Éclat : un carré de pixels qui s'éteint seulement à la fin.
+      ctx.globalAlpha = Math.min(1, (1 - k) * 4);
+      ctx.fillStyle = f.col;
+      const s = Math.max(2, Math.round(T * 0.17 * f.size));
+      ctx.fillRect(Math.round(f.x * T - s / 2), Math.round(f.y * T - s / 2), s, s);
+    } else if (f.k === K_STAR) {
+      // L'étoile d'un critique : quatre traits blancs qui jaillissent du point touché.
+      const r = T * (0.25 + 0.55 * k) * f.size, w = Math.max(2, T / 9) * (1 - k) * f.size;
+      ctx.fillStyle = f.col;
+      ctx.fillRect(f.x * T - w / 2, f.y * T - r, w, r * 2);
+      ctx.fillRect(f.x * T - r, f.y * T - w / 2, r * 2, w);
     } else if (f.k === K_SLASH) {
       ctx.strokeStyle = f.col; ctx.lineWidth = Math.max(2, T / 10);
       ctx.beginPath(); ctx.arc(f.x * T, f.y * T, T * 0.4, -1 + k * 2, 0.4 + k * 2); ctx.stroke();

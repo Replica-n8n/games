@@ -6,7 +6,7 @@ import { jauge, gemVole, refus, jaugeZero } from './ui/jauge.js';
 import { WORLDS } from './core/worlds.js';
 import { initRender, layout, drawFrame } from './render/draw.js';
 import { paintOutside } from './render/outside.js';
-import { clearFx, fxEvent, tickFx, view } from './render/fx.js';
+import { clearFx, finPas, fxEvent, tickFx, view } from './render/fx.js';
 import { attachInput, manche } from './input/input.js';
 import { setSound, soundEvent, soundOn, unlockAudio, beep } from './audio/audio.js';
 import * as store from './storage/storage.js';
@@ -92,6 +92,7 @@ function drain() {
     buzz(e);
   }
   E.n = 0;
+  finPas();
 }
 
 /** Vibration courte quand le cortège souffre, là où le téléphone sait vibrer. */
@@ -182,7 +183,9 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.25, Math.max(0, (now - last) / 1000));
   last = now;
-  if (S && mode === 'play' && !frozen) {
+  // Arrêt sur image (1.5.0) : la logique attend, le dessin et les effets continuent.
+  if (view.arret > 0) { view.arret = Math.max(0, view.arret - dt); if (S && mode === 'play') acc = 0; }
+  else if (S && mode === 'play' && !frozen) {
     acc += dt;
     let steps = 0;
     while (acc >= TICK && steps < 10) {

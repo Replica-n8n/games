@@ -998,3 +998,90 @@ test('lumière : rien au menu, et une teinte de nuit pour chaque monde', async (
   assert.deepEqual(lumieres(null, 0, 0, false), []);
   for (const w of WORLDS) assert.match(TEINTES[w.id], /^#[0-9a-f]{6}$/);
 });
+
+// ---------- Des coups qui claquent (1.5.0) : critiques mérités, recul ----------
+/** Un chevalier de palier `tier` seul, face à un orc immobile. */
+function duel(tier, hp = 1e6) {
+  const S = calme([[6, 10]]);
+  S.heroes[0] = makeHero(S, 'knight', 6, 10, tier);
+  countClasses(S);
+  const e = spawn(S, 'orc');
+  e.x = 6.5; e.y = 9.6; e.hp = e.max = hp; e.sp = 0; e.cd = 99;
+  return { S, h: S.heroes[0], e };
+}
+const frappe = (S, h) => { S.ev.n = 0; h.cd = 0; heroesAttack(S, TICK); h.cd = 99; return events(S, EV.dmg).map((e) => ({ ...e })); }; // copies : les fiches sont réutilisées
+/** Laisse le recul se faire (les monstres du duel n'avancent pas et ne frappent pas). */
+const glisse = (S) => { for (let i = 0; i < 30; i++) updateEnemies(S, TICK); };
+
+test('critiques : jamais au palier 1, à leur fréquence aux paliers 2 et 3', async () => {
+  const { CRIT } = await import('../cortege/src/core/balance.js');
+  for (const tier of [1, 2, 3]) {
+    const { S, h, e } = duel(tier);
+    let crits = 0;
+    const N = 10000;
+    for (let i = 0; i < N; i++) { e.hp = e.max; e.x = 6.5; e.y = 9.6; if (frappe(S, h)[0].cls === 'crit') crits++; }
+    const p = crits / N, attendu = CRIT.chance[tier] || 0;
+    assert.ok(Math.abs(p - attendu) < 0.02, `palier ${tier} : ${p} au lieu de ${attendu}`);
+  }
+});
+
+test('critiques : un critique frappe CRIT.mult fois plus fort et dit la part de vie ôtée', async () => {
+  const { CRIT } = await import('../cortege/src/core/balance.js');
+  const { S, h, e } = duel(3, 1000);
+  S.rng = () => 0.99; const [n] = frappe(S, h);
+  e.hp = e.max; S.rng = () => 0; const [c] = frappe(S, h);
+  assert.equal(n.cls, ''); assert.equal(c.cls, 'crit');
+  assert.ok(Math.abs(c.n - n.n * CRIT.mult) <= 1, `${c.n} contre ${n.n} × ${CRIT.mult}`);
+  assert.ok(Math.abs(n.f - n.n / 1000) < 0.002, 'la part de vie ôtée');
+});
+
+test('critiques : un rebond de flèche ne critique pas', () => {
+  const S = calme([[6, 10]]);
+  S.heroes[0] = makeHero(S, 'archer', 6, 10, 2);
+  const a = spawn(S, 'orc'), b = spawn(S, 'orc');
+  a.x = 6.5; a.y = 7; b.x = 8; b.y = 7; a.hp = a.max = b.hp = b.max = 1000; a.sp = b.sp = 0; a.cd = b.cd = 99;
+  S.rng = () => 0;
+  S.heroes[0].cd = 0; heroesAttack(S, TICK); S.heroes[0].cd = 99;
+  for (const s of S.shots) assert.equal(s.crit, true, 'les deux flèches tirées par la rôdeuse');
+  S.ev.n = 0;
+  let rebonds = 0;
+  for (let i = 0; i < 90; i++) { tick(S, TICK); for (const s of S.shots) if (s.rebond) { rebonds++; assert.equal(s.crit, false); } }
+  assert.ok(rebonds > 0, 'il y a eu des rebonds');
+});
+
+test('recul : un gros coup de palier 2 repousse à l’opposé du héros, un petit ne bouge rien', async () => {
+  const { RECUL } = await import('../cortege/src/core/balance.js');
+  const sans = (d) => { d.S.rng = () => 0.99; return d; }; // aucun critique
+  const ref = sans(duel(2, 1e6)), dm = frappe(ref.S, ref.h)[0].n;
+  const g = sans(duel(2, dm * 2)); frappe(g.S, g.h);
+  assert.equal(g.e.y, 9.6, 'il ne saute pas : il glisse'); glisse(g.S);
+  assert.ok(Math.abs(9.6 - g.e.y - RECUL.dist * 0.5) < 0.03, `recul ${9.6 - g.e.y}`); // vie tirée du chiffre arrondi
+  assert.ok(Math.abs(g.e.x - 6.5) < 0.01, 'dans l’axe');
+  const p = sans(duel(2, dm * 100)); frappe(p.S, p.h); glisse(p.S);
+  assert.equal(p.e.y, 9.6, 'un petit coup ne repousse pas');
+  const b = sans(duel(2, dm * 2)); b.e.boss = true; frappe(b.S, b.h); glisse(b.S);
+  assert.ok(Math.abs(9.6 - b.e.y - RECUL.dist * 0.5 * RECUL.chef) < 0.02, 'un chef recule moins');
+});
+
+test('recul : se mérite, un héros de palier 1 ne repousse jamais', () => {
+  const ref = duel(1, 1e6), dm = frappe(ref.S, ref.h)[0].n;
+  const g = duel(1, dm * 1.2); frappe(g.S, g.h); glisse(g.S);
+  assert.equal(g.e.y, 9.6);
+});
+
+test('recul : jamais hors de l’arène', () => {
+  const { S, h, e } = duel(2, 10);
+  S.rng = () => 0.99;
+  const dm = frappe(S, h)[0].n;
+  h.vx = 6.5; h.vy = 1.2; e.x = 6.5; e.y = 0.4; e.hp = e.max = dm * 1.5;
+  frappe(S, h); glisse(S);
+  assert.ok(e.y >= 0.3, `y = ${e.y}`);
+});
+
+test('critiques : un critique mortel est annoncé à la mort du monstre', () => {
+  const { S, h, e } = duel(3, 1);
+  S.rng = () => 0; frappe(S, h);
+  S.ev.n = 0; tick(S, TICK);
+  const k = events(S, EV.kill);
+  assert.equal(k.length, 1); assert.equal(k[0].n, 1);
+});
