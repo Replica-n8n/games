@@ -21,6 +21,7 @@ const ECRANS = [
   { nom: 'pixel9-barres', vp: { width: 360, height: 640 } },
   { nom: 'grand', vp: { width: 390, height: 844 } },
   { nom: 'paysage', vp: { width: 732, height: 360 }, captures: true },
+  { nom: 'pc', vp: { width: 1916, height: 871 }, captures: true },
 ];
 
 const srv = await servir(0, racine);
@@ -51,11 +52,14 @@ for (const ecran of ECRANS) {
       const bas = clav && clav.offsetParent ? clav.getBoundingClientRect().bottom : 0;
       const plateau = document.getElementById('plateau');
       const pl = plateau && plateau.offsetParent ? plateau.getBoundingClientRect() : null;
-      return { h: d.scrollHeight, w: d.scrollWidth, petits, bas, pl: pl && { b: pl.bottom, r: pl.right } };
+      const bete = document.getElementById('bete'), cible = document.querySelector('#cible .pv') || document.querySelector('#cible .nom');
+      const chevauche = bete && cible && bete.offsetParent && !bete.classList.contains('ombre') ? cible.getBoundingClientRect().bottom - bete.getBoundingClientRect().top : 0;
+      return { h: d.scrollHeight, w: d.scrollWidth, petits, bas, pl: pl && { b: pl.bottom, r: pl.right }, chevauche };
     });
     if (r.h > ecran.vp.height + 1 || r.w > ecran.vp.width + 1) faute(`${quand} : déborde (${r.w}×${r.h})`);
     if (r.bas > ecran.vp.height + 1) faute(`${quand} : le clavier sort de l'écran (${r.bas})`);
     if (r.pl && (r.pl.b > ecran.vp.height + 1 || r.pl.r > ecran.vp.width + 1)) faute(`${quand} : la grille sort de l'écran`);
+    if (r.chevauche > 2) faute(`${quand} : le monstre passe sous son nom (${Math.round(r.chevauche)} px)`);
     if (r.petits.length) faute(`${quand} : boutons sous 44 px : ${r.petits.join(', ')}`);
   }
 
@@ -122,6 +126,8 @@ for (const ecran of ECRANS) {
   await resoudreSalle(0);
   await page.waitForTimeout(300);
   await controler('salle 1 finie');
+  await choisir(0, 0);
+  await controler('salle 1');
   await photo('4-salle1-finie');
 
   // Salle 2 : à moitié, puis on tente la salle 3.

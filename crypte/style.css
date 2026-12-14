@@ -31,10 +31,10 @@ button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .version{margin-top:auto;color:#8a7b62;font-size:14px}
 
 /* ===== Jeu ===== */
-.app{height:100svh;display:grid;grid-template:"vue" minmax(110px,1fr) "plateau" auto "indice" auto "clavier" auto/100%;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.app{height:100svh;width:100%;max-width:520px;margin:0 auto;display:grid;grid-template:"vue" minmax(110px,1fr) "plateau" auto "indice" auto "clavier" auto/100%;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 .vue{grid-area:vue;position:relative;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px var(--pierre);isolation:isolate}
 .decor,.decor>svg{position:absolute;inset:0}
-.bete{position:absolute;left:43%;bottom:6%;height:60%;aspect-ratio:200/210;transform:translateX(-50%);transform-origin:50% 100%;transition:filter .3s,opacity .3s}
+.bete{position:absolute;left:43%;bottom:6%;height:min(60%,calc(94% - 80px));aspect-ratio:200/210;transform:translateX(-50%);transform-origin:50% 100%;transition:filter .3s,opacity .3s}
 .bete.mort{filter:grayscale(1) brightness(.45);opacity:.75;transform:translateX(-50%) rotate(-8deg) scaleY(.92)}
 .bete.revele{transform:translateX(-50%) rotate(-6deg);filter:saturate(.7)}
 .bete.ombre svg{filter:brightness(0) drop-shadow(0 0 6px #e0892b66)}
@@ -157,7 +157,7 @@ button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 
 /* ===== Paysage : la grille à gauche, le reste à droite ===== */
 @media (orientation:landscape) and (max-height:560px){
-  .app{grid-template:"plateau vue" minmax(0,1fr) "plateau indice" auto "plateau clavier" auto/auto 1fr;column-gap:12px}
+  .app{max-width:none;grid-template:"plateau vue" minmax(0,1fr) "plateau indice" auto "plateau clavier" auto/auto 1fr;column-gap:12px}
   .plateau{margin:0;align-self:center}
   .indice{min-height:40px;margin-top:6px}
   :root{--kh:40px}
