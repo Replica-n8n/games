@@ -1328,3 +1328,32 @@ test('chaînes : seul un héros de palier 2 ou plus lance une chaîne, elle port
   assert.ok(S.en.includes(v), 'un mage de palier 1 ne fait rien exploser');
   assert.equal(events(S, EV.chaine).length, 0);
 });
+
+test('chaînes : un monstre touché par un mage puis achevé par la brûlure ne lance rien', () => {
+  const S = enChaine('mage');
+  const e = spawn(S, 'orc'); e.x = 5; e.y = 5;
+  const v = spawn(S, 'slime'); v.x = 5.6; v.y = 5; v.hp = 1;
+  S.par = 'mage'; S.parT = 2; hurtFx(S, e, 1); S.par = '';
+  e.fire = 1; e.fireWait = 0; e.fireDps = e.hp * 10;
+  S.ev.n = 0;
+  updateSupers(S, 0.5);
+  reap(S);
+  assert.ok(!S.en.includes(e), 'la brûlure l’a tué');
+  assert.ok(S.en.includes(v), 'pas d’explosion');
+  assert.equal(events(S, EV.chaine).length, 0);
+});
+
+test('chaînes : un monstre touché par un mage puis écrasé par l’encerclement ne lance rien', () => {
+  // L'anneau : un Archimage en tête, le monstre enfermé au milieu, un voisin à 1 PV dehors tout près.
+  const S = calme(ANNEAU, ANNEAU.map((_, i) => (i ? 'knight' : 'mage')));
+  S.heroes[0].tier = 2; countClasses(S);
+  const e = spawn(S, 'orc'); e.x = 6.5; e.y = 8.5;
+  const v = spawn(S, 'slime'); v.x = 6.5; v.y = 10.4; v.hp = 1; // juste sous l'anneau, à portée d'explosion
+  S.par = 'mage'; S.parT = 2; hurtFx(S, e, 1); S.par = '';
+  assert.equal(encircle(S), 1);
+  S.ev.n = 0;
+  reap(S);
+  assert.ok(!S.en.includes(e), 'écrasé');
+  assert.ok(S.en.includes(v), 'pas d’explosion');
+  assert.equal(events(S, EV.chaine).length, 0);
+});

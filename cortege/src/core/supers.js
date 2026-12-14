@@ -7,9 +7,6 @@ import { emit, EV } from './events.js';
 import { essaim, hpScale, waveCount } from './waves.js';
 import { hurt } from './combat.js';
 
-/** Les pouvoirs, par classe puis par palier (1 à 3). Les noms sont dans texts.js. */
-export const SUPER_KEYS = { knight: ['rempart', 'charge', 'forteresse'], archer: ['volee', 'pluie', 'tempete'], mage: ['boule', 'embrasement', 'meteores'], cleric: ['soin', 'resurrection', 'sanctuaire'] };
-
 /** L'unité de dégâts : les PV d'un slime à la vague en cours (les pouvoirs suivent la courbe). */
 const unit = (S) => ENEMIES.slime.hp * hpScale(S.wave);
 
@@ -200,6 +197,9 @@ export function updateSupers(S, dt) {
     const d = Math.min(e.fire, dt);
     e.fire -= d;
     e.hp -= e.fireDps * d;
+    // La brûlure est un pouvoir : le dernier coup n'est plus celui d'un héros (sinon un
+    // monstre achevé par le feu lançait la chaîne de celui qui l'avait touché avant).
+    e.par = ''; e.chId = 0; e.gen = 0;
     e.burnAcc = (e.burnAcc || 0) + e.fireDps * d;
     if (e.burnAcc >= 1 || e.hp <= 0 || e.fire <= 0) { const n = e.burnAcc; e.burnAcc = 0; e.fl = 0.08; emit(S, EV.dmg, e.x, e.y - 0.4, Math.max(1, Math.round(n))); }
     if (e.fire <= 0 && e.hp > 0) e.scorch = P.scorch;

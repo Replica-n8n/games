@@ -83,7 +83,8 @@ export function encircle(S) {
     const e = E[i];
     if (e.hp <= 0 || !inLoop(S.ringLoop, S.cols, e.x, e.y)) continue;
     if (e.boss) hurt(S, e, e.max * ENCIRCLE.bossShare);
-    else { S.score += e.pts * (ENCIRCLE.ptsBonus - 1); e.hp = 0; e.fl = 0.12; } // sans chiffre de dégâts : l’éclat suffit
+    // Sans chiffre de dégâts : l’éclat suffit. Écrasé par la file, pas par un héros : aucune chaîne (1.7.1).
+    else { S.score += e.pts * (ENCIRCLE.ptsBonus - 1); e.hp = 0; e.fl = 0.12; e.par = ''; e.chId = 0; e.gen = 0; }
     n++; sx += e.x; sy += e.y;
   }
   if (!n) return 0;

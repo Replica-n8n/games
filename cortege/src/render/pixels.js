@@ -41,20 +41,6 @@ export const CLASS_COLORS = { knight: '#3b6fd8', archer: '#3fae5a', mage: '#8a4f
 /** Couleur des éclats d'un monstre vaincu. */
 export const ENEMY_COLORS = { slime: '#e05a5a', bat: '#6c5a96', orc: '#8fa23f', wisp: '#9ef0ff', frog: '#4f8f34', mini: '#d9403a', flammeche: '#6fd6f0', tetard: '#4fb95e', boss: '#f5c542' };
 
-/** Peint un sprite dans un contexte 2D (navigateur ou toile de Node), case = 1 px. */
-export function paintSprite(g, map, ox = 0, oy = 0, scale = 1, white = false) {
-  for (let y = 0; y < 8; y++) {
-    const r = map[y];
-    for (let x = 0; x < 8; x++) {
-      const ch = r[x];
-      if (ch && ch !== '.') {
-        g.fillStyle = white ? '#fff' : PAL[ch];
-        g.fillRect(ox + x * scale, oy + y * scale, scale, scale);
-      }
-    }
-  }
-}
-
 // ---------- Direction « Borne 16 bits » ----------
 /** Contour sombre des sprites 16 bits. */
 export const OUTLINE = '#120a24';

@@ -73,4 +73,3 @@ export const SUPER_TEXT = {
   cleric: [null, { name: 'Soin', desc: 'toute la file à pleine vie' }, { name: 'Résurrection', desc: 'soin, et le dernier héros tombé revient' }, { name: 'Sanctuaire', desc: 'soin, trois héros tombés reviennent, 3 s sans coup reçu' }],
 };
 
-export const plural = (n, one, many) => n + ' ' + (n > 1 ? many : one);
