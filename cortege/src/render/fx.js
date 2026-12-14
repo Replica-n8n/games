@@ -430,7 +430,9 @@ export function drawFx(ctx, T, apres) {
       const R = Math.min(f.r, f.t * SUPER.blazeSpeed) * T, a = Math.max(0, 1 - (f.t * SUPER.blazeSpeed - f.r) / 3);
       if (R < 2) continue;
       ctx.globalAlpha = 0.35 * a; ctx.fillStyle = '#ff7a2a';
-      ctx.beginPath(); ctx.arc(f.x * T, f.y * T, R, 0, 7); ctx.arc(f.x * T, f.y * T, Math.max(0, R - T * 1.4), 0, 7, true); ctx.fill();
+      // Un tour EXACT : avec 7 (plus d'un tour), l'anneau se refermait de travers entre 0° et 41°
+      // et dessinait un coin vers le centre (vu par Julie le 2026-12-14).
+      ctx.beginPath(); ctx.arc(f.x * T, f.y * T, R, 0, Math.PI * 2); ctx.arc(f.x * T, f.y * T, Math.max(0, R - T * 1.4), Math.PI * 2, 0, true); ctx.fill();
       const m = Math.max(12, Math.round(R / (T * 0.35)));
       for (let j = 0; j < m; j++) {
         const an = (j / m) * Math.PI * 2, h = T * (0.45 + 0.25 * Math.sin(f.t * 30 + j * 2.3));
