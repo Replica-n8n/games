@@ -1,37 +1,84 @@
-// Icônes de Crypte des Mots : le couloir, la porte ouverte, une dalle gravée d'un « C ».
-// Usage : node tools/crypte/icones.mjs  →  crypte/icone-192.png, icone-512.png, icone-maskable-512.png
+// Icônes de Crypte des Mots, piste D « La grille de pierre » (choisie par Julie le
+// 2026-12-14 sur docs/crypte-icones-pistes.png) : un coin de mots fléchés, une case
+// définition et sa flèche, un mur à crâne, une torche, les lettres de CRYPTE.
+// Usage : node tools/crypte/icones.mjs
+//   → crypte/icone-192.png, icone-512.png, icone-maskable-512.png, docs/crypte-icone.png
 import { chromium } from 'playwright';
-import path from 'node:path';
 import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { couloir, cle } from '../../crypte/ui/dessins.js';
+import { mur } from '../../crypte/ui/dessins.js';
 
 const ici = path.dirname(fileURLToPath(import.meta.url));
-const sortie = path.join(ici, '../../crypte');
-const cinzel = fs.readFileSync(path.join(ici, '../../crypte/polices/cinzel.woff2')).toString('base64');
+const racine = path.join(ici, '../..');
+const sortie = path.join(racine, 'crypte');
+const cinzel = fs.readFileSync(path.join(sortie, 'polices/cinzel.woff2')).toString('base64');
+const sans = (/** @type {string} */ svg) => svg.replace(/^<svg[^>]*>|<\/svg>$/g, '');
 
-/** @param {number} marge  part du bord laissée libre (icône maskable : zone sûre) */
-const page = (marge) => `<!doctype html><meta charset="utf-8"><style>
-@font-face{font-family:Cinzel;src:url(data:font/woff2;base64,${cinzel})}
-*{margin:0}html,body{width:512px;height:512px;background:#100d0b;overflow:hidden}
-.d{position:absolute;inset:0}.d svg{width:100%;height:100%}
-.dalle{position:absolute;left:50%;top:50%;width:${Math.round(230 * (1 - marge))}px;aspect-ratio:1;transform:translate(-50%,-10%);border-radius:14%;
-background:linear-gradient(#f8efd8,#e3d2a8);box-shadow:0 0 0 ${Math.round(12 * (1 - marge))}px #3b3128,0 18px 40px #000;display:grid;place-items:center;
-font:800 ${Math.round(170 * (1 - marge))}px/1 Cinzel,serif;color:#2a2018}
-.cle{position:absolute;right:-12%;bottom:-12%;width:42%;height:42%;filter:drop-shadow(0 3px 4px #000)}
-</style><div class="d">${couloir('ouverte')}</div>
-<div class="dalle">C<div class="cle">${cle()}</div></div>`;
+/** Une case de la grille : x, y en cases (0 à 2), contenu dessiné dans un carré de 140. */
+const C = 140, G = 8;
+const pos = (/** @type {number} */ i) => i * (C + G);
+
+const dalle = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ l) =>
+  `<g transform="translate(${pos(x)} ${pos(y)})"><rect width="${C}" height="${C}" rx="16" fill="#1c1410"/>
+   <rect x="5" y="5" width="${C - 10}" height="${C - 10}" rx="13" fill="url(#dalle)"/>
+   <path d="M14 12 H${C - 14}" stroke="#fffaf0" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+   <text x="${C / 2}" y="${C / 2}" dy=".36em" text-anchor="middle" font-family="Cinzel" font-weight="800" font-size="96" fill="#2a2018">${l}</text></g>`;
+
+const definition = (/** @type {number} */ x, /** @type {number} */ y) =>
+  `<g transform="translate(${pos(x)} ${pos(y)})"><rect width="${C}" height="${C}" rx="16" fill="#1c1410"/>
+   <rect x="5" y="5" width="${C - 10}" height="${C - 10}" rx="13" fill="url(#def)"/>
+   <path d="M26 40 H100 M26 62 H86" stroke="#7a4a1e" stroke-width="9" stroke-linecap="round" opacity=".55"/>
+   <path d="M78 84 L118 104 L78 124 Z" fill="#7a3b12" stroke="#1c1410" stroke-width="5" stroke-linejoin="round"/></g>`;
+
+const pierre = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ n) =>
+  `<g transform="translate(${pos(x)} ${pos(y)})"><clipPath id="m${n}"><rect width="${C}" height="${C}" rx="16"/></clipPath>
+   <g clip-path="url(#m${n})"><g transform="scale(${C / 48})">${sans(mur(n))}</g></g></g>`;
+
+/** @param {number} echelle  1 = pleine icône ; plus petit pour la zone sûre de l'icône ronde */
+const icone = (echelle) => {
+  const L = 3 * C + 2 * G;
+  const d = (512 - L * echelle) / 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+  <style>@font-face{font-family:Cinzel;src:url(data:font/woff2;base64,${cinzel})}</style>
+  <linearGradient id="dalle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf3de"/><stop offset="1" stop-color="#dcc79a"/></linearGradient>
+  <linearGradient id="def" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#e0a24a"/></linearGradient>
+  <radialGradient id="fond" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#3a3028"/><stop offset="1" stop-color="#14100d"/></radialGradient>
+</defs>
+<rect width="512" height="512" fill="url(#fond)"/>
+<g transform="translate(${d} ${d}) scale(${echelle})">
+  ${pierre(0, 0, 0)}${definition(1, 0)}${pierre(2, 0, 1)}
+  ${dalle(0, 1, 'C')}${dalle(1, 1, 'R')}${dalle(2, 1, 'Y')}
+  ${dalle(0, 2, 'P')}${dalle(1, 2, 'T')}${dalle(2, 2, 'E')}
+</g></svg>`;
+};
 
 const nav = await chromium.launch();
 const p = await nav.newPage({ viewport: { width: 512, height: 512 } });
-for (const [fichier, marge, taille] of [['icone-512.png', 0, 512], ['icone-maskable-512.png', 0.22, 512], ['icone-192.png', 0, 192]]) {
-  await p.setViewportSize({ width: 512, height: 512 });
-  await p.setContent(page(/** @type {number} */ (marge)));
+/** @param {string} svg @param {number} taille @param {string} fichier */
+async function rendre(svg, taille, fichier) {
+  await p.setViewportSize({ width: taille, height: taille });
+  await p.setContent(`<style>*{margin:0}svg{display:block;width:${taille}px;height:${taille}px}</style>${svg}`);
   await p.evaluate(() => document.fonts.ready);
-  const buf = await p.screenshot({ type: 'png' });
-  if (taille === 512) { await p.screenshot({ path: path.join(sortie, /** @type {string} */ (fichier)) }); continue; }
-  await p.setContent(`<style>*{margin:0}</style><img src="data:image/png;base64,${buf.toString('base64')}" width="${taille}" height="${taille}">`);
-  await p.setViewportSize({ width: /** @type {number} */ (taille), height: /** @type {number} */ (taille) });
-  await p.screenshot({ path: path.join(sortie, /** @type {string} */ (fichier)) });
+  await p.waitForTimeout(100);
+  await p.screenshot({ path: fichier });
 }
+// Pleine : la grille touche presque les bords (les coins arrondis du lanceur rognent le fond).
+await rendre(icone(0.9), 512, path.join(sortie, 'icone-512.png'));
+await rendre(icone(0.9), 192, path.join(sortie, 'icone-192.png'));
+// Ronde (maskable) : tout dans le cercle de 80 % du lanceur Android.
+await rendre(icone(0.66), 512, path.join(sortie, 'icone-maskable-512.png'));
+
+// Contrôle : en grand, en rond (le Pixel découpe la maskable en rond) et à 58 px.
+const img = (/** @type {string} */ f) => 'data:image/png;base64,' + fs.readFileSync(path.join(sortie, f)).toString('base64');
+// Android ne montre de l'icône ronde que le disque central (80 %) : l'aperçu découpe pareil.
+const rond = (/** @type {number} */ t) => `<div style="width:${t}px;height:${t}px;border-radius:50%;overflow:hidden;flex:none"><img src="${img('icone-maskable-512.png')}" width="${t * 1.25}" style="margin:${-t * 0.125}px"></div>`;
+await p.setViewportSize({ width: 900, height: 330 });
+await p.setContent(`<body style="margin:0;padding:24px;background:#ece7dc;display:flex;gap:30px;align-items:center;font:15px sans-serif">
+<img src="${img('icone-512.png')}" width="260" style="border-radius:56px">
+${rond(260)}
+<div style="padding:26px;border-radius:24px;background:linear-gradient(#3b5d7a,#7b5e8a);display:flex;gap:22px">
+${rond(58)}<img src="${img('icone-192.png')}" width="58" style="border-radius:14px"></div></body>`);
+await p.screenshot({ path: path.join(racine, 'docs/crypte-icone.png') });
 await nav.close();
