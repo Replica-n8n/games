@@ -165,7 +165,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .paysage.B .indice{margin-top:6px}
 
 /* vitrine des dessins */
-.vitrine{display:flex;gap:24px;align-items:end;padding:24px;background:#d9d2c3;height:100vh}
+.vitrine{display:flex;gap:24px;align-items:end;padding:16px 24px;background:#d9d2c3}.vitrine.sombre{background:#100d0b}.vitrine .cl3{width:300px;height:140px;position:relative}.vitrine .cl3 svg{position:absolute;inset:0}
+body:has(.vitrine){overflow:auto;height:auto}
 .vitrine .g{width:260px;height:273px}
 .vitrine .p{width:96px;height:96px}
 </style>
@@ -184,8 +185,10 @@ const paysage = q.get('o') === 'l';
 const N = await (await fetch('/crypte/niveaux/exemple.json')).json();
 
 if (q.get('o') === 'vitrine') {
-  document.body.innerHTML = `<div class="vitrine"><div class="g">${D.ratDesOssuaires()}</div><div class="g">${D.ratDesOssuaires({ blesse: true })}</div>
-  ${[D.lanterne(), D.parchemin(), D.potion(), D.cle(), D.coffre(), D.gemme(), D.coeur(true), D.coeur(false)].map((s) => `<div class="p">${s}</div>`).join('')}</div>`;
+  const M = [D.ratDesOssuaires, D.gobelinLampiste, D.gargouilleMuette, D.minotaure];
+  document.body.innerHTML = `<div class="vitrine">${M.map((f) => `<div class="g">${f()}</div>`).join('')}</div><div class="vitrine">${M.map((f) => `<div class="g">${f({ blesse: true })}</div>`).join('')}</div>
+  <div class="vitrine sombre">${['fermee', 'ouverte', 'grille'].map((p) => `<div class="cl3">${D.couloir(p)}</div>`).join('')}</div>
+  <div class="vitrine">${[D.lanterne(), D.parchemin(), D.potion(), D.cle(), D.coffre(), D.gemme(), D.coeur(true), D.coeur(false)].map((s) => `<div class="p">${s}</div>`).join('')}</div>`;
   document.body.dataset.pret = '1';
 } else {
 

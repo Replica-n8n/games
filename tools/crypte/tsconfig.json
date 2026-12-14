@@ -6,11 +6,27 @@
     "strict": true,
     "noImplicitAny": true,
     "target": "es2022",
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "lib": [
+      "es2023",
+      "dom",
+      "dom.iterable"
+    ]
   },
-  "include": ["../../crypte/engine/**/*.js", "./*.js", "./*.mjs"]
+  "include": [
+    "../../crypte/engine/**/*.js",
+    "../../crypte/ui/**/*.js",
+    "../../crypte/app.js",
+    "./valider-niveau.js",
+    "./valider.mjs",
+    "./convertir-poc.mjs",
+    "./*.test.js",
+    "./icones.mjs"
+  ]
 }

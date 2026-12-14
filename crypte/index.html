@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#100d0b">
+<title>Crypte des Mots</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="preload" href="polices/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="polices/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="accueil" class="ecran">
+  <div class="titre-vue" id="titreVue"></div>
+  <h1>Crypte<br><small>des</small> Mots</h1>
+  <div class="actions">
+    <button id="bJouer" class="principal">Entrer</button>
+    <button id="bNouvelle" class="second" hidden>Nouvelle partie</button>
+    <button id="bRegles" class="second">Comment jouer</button>
+    <button id="instBtn" class="second" hidden>Installer le jeu</button>
+    <p id="instAide" class="aide" hidden></p>
+    <button id="bMaj" class="second maj" hidden>Nouvelle version : recharger</button>
+  </div>
+  <p id="version" class="version"></p>
+</main>
+
+<main id="jeu" class="ecran app" hidden>
+  <section class="vue" id="vue" aria-label="Le couloir">
+    <div class="decor" id="decor"></div>
+    <button class="pas avancer" id="avancer" hidden aria-label="Salle suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="pas reculer" id="reculer" hidden aria-label="Salle précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="bete" id="bete"></div>
+    <div class="degat" id="degat" aria-hidden="true"></div>
+    <div class="cible" id="cible"></div>
+    <div class="hud">
+      <div class="coeurs" id="coeurs"></div>
+      <div class="salles" id="salles" role="img"></div>
+      <span class="score" id="score" aria-label="Score"></span>
+      <button class="menu" id="bMenu" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="ceinture" id="ceinture"></div>
+    <p class="bulle" id="bulle" role="status" aria-live="polite"></p>
+  </section>
+  <section class="plateau" id="plateau"></section>
+  <div class="indice" id="indice" aria-live="polite"></div>
+  <div class="clavier" id="clavier"></div>
+</main>
+
+<div class="voile" id="voile" hidden>
+  <div class="carte" id="carte" role="dialog" aria-modal="true"></div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

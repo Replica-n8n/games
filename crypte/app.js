@@ -1,0 +1,558 @@
+// Crypte des Mots : l'écran. Toutes les règles sont dans engine/ (pur) ; ici on dessine
+// l'état, on traduit les gestes en actions et les événements en effets.
+import { nouvellePartie, restaurer, jouer, score, rang, gemmesRecoltees } from './engine/moteur.js';
+import { preparer, P, motsDeDefinition } from './engine/niveau.js';
+import { CONFIG } from './engine/config.js';
+import * as D from './ui/dessins.js';
+
+/** @typedef {import('./engine/types.js').Niveau} Niveau */
+/** @typedef {import('./engine/types.js').Etat} Etat */
+/** @typedef {import('./engine/types.js').Action} Action */
+/** @typedef {import('./engine/types.js').Evenement} Evenement */
+
+const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const CLE = 'crypte:partie';
+const REGLES_VUES = 'crypte:regles';
+const reduit = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** @type {Niveau} */
+let N;
+/** @type {Etat} */
+let s;
+/** Salle regardée ; N.rooms.length = le gardien. */
+let vue = 0;
+/** @type {'accueil'|'jeu'} */
+let ecran = 'accueil';
+
+const NB = () => N.rooms.length;
+const OBJETS = /** @type {const} */ (['lanterne', 'parchemin', 'potion']);
+const NOM_OBJET = { lanterne: 'Lanterne', parchemin: 'Parchemin', potion: 'Potion' };
+const DESSIN_OBJET = { lanterne: D.lanterne, parchemin: D.parchemin, potion: D.potion };
+
+// ------------------------------------------------------------ sauvegarde
+
+function sauver() {
+  try { localStorage.setItem(CLE, JSON.stringify({ etat: s, vue })); } catch { /* stockage plein ou refusé */ }
+}
+function charger() {
+  let brut = null;
+  try { brut = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch { brut = null; }
+  s = restaurer(brut && brut.etat, N, CONFIG);
+  vue = brut && Number.isInteger(brut.vue) ? Math.max(0, Math.min(brut.vue, s.open)) : s.room;
+}
+const enCours = () => !s.won && !s.lost && (s.open > 0 || s.room > 0 || Object.keys(s.grid[0]).length > 0);
+
+// ------------------------------------------------------------ mise en page
+
+/** La taille des cases se calcule : la grille entière doit tenir avec le couloir, l'indice et le clavier. */
+function mesurer() {
+  const W = innerWidth, H = innerHeight;
+  const paysage = matchMedia('(orientation: landscape) and (max-height: 560px)').matches;
+  const root = document.documentElement.style;
+  let cs, kh;
+  if (paysage) {
+    kh = 40;
+    cs = Math.floor((H - 12 - 6 - 12) / 7);
+  } else {
+    kh = H < 700 ? 42 : 46;
+    const clavier = 3 * kh + 2 * 5 + 10;
+    const reste = H - clavier - 54 - 16 - 8 - 140;
+    cs = Math.min(Math.floor((Math.min(W, 520) - 16 - 6 - 12) / 7), Math.floor((reste - 6 - 12) / 7));
+  }
+  cs = Math.max(30, Math.min(cs, 58));
+  root.setProperty('--cs', cs + 'px');
+  root.setProperty('--kh', kh + 'px');
+  return cs;
+}
+
+// ------------------------------------------------------------ dessin
+
+let cleDecor = '';
+let cleBete = '';
+
+function rendre() {
+  const nb = NB();
+  const cs = mesurer();
+  const sc = score(N, s, CONFIG);
+
+  $('coeurs').innerHTML = Array.from({ length: CONFIG.coeursMax }, (_, i) => `<span>${D.coeur(i < s.pv)}</span>`).join('');
+  $('coeurs').setAttribute('aria-label', `${s.pv} cœurs sur ${CONFIG.coeursMax}`);
+  $('salles').innerHTML = Array.from({ length: nb + 1 }, (_, k) => {
+    const cls = [k === nb ? 'boss' : '', k <= s.open ? 'ouverte' : '', k < s.room ? 'fait' : '', k === vue ? 'ici' : ''].filter(Boolean).join(' ');
+    return `<span class="${cls}"><i></i></span>`;
+  }).join('');
+  $('salles').setAttribute('aria-label', vue >= nb ? 'Le gardien' : `Salle ${vue + 1} sur ${nb}`);
+  $('score').textContent = String(sc.total);
+  $('ceinture').innerHTML = OBJETS.map((k) =>
+    `<button class="obj${s.inv[k] ? '' : ' vide'}" data-objet="${k}" aria-label="${NOM_OBJET[k]} : ${s.inv[k]}"><span class="i">${DESSIN_OBJET[k]()}</span><b>${s.inv[k]}</b></button>`).join('');
+
+  // Le couloir : la porte du fond, le monstre de la salle regardée.
+  const porte = vue >= nb ? 'aucune' : s.open > vue ? 'ouverte' : 'fermee';
+  if (porte !== cleDecor) { $('decor').innerHTML = D.couloir(porte); cleDecor = porte; }
+  $('avancer').hidden = !(vue < nb && s.open > vue);
+  $('avancer').setAttribute('aria-label', vue + 1 >= nb ? 'Vers le gardien' : `Vers la salle ${vue + 2}`);
+  $('reculer').hidden = vue === 0;
+  const bete = $('bete');
+  if (vue < nb) {
+    const mo = N.rooms[vue].monster;
+    const mort = s.mon[vue] <= 0;
+    const cle = `${vue}:${mort}`;
+    if (cle !== cleBete) { bete.innerHTML = D.monstre(mo.name); cleBete = cle; }
+    bete.className = 'bete' + (mort ? ' mort' : '');
+    $('cible').innerHTML = `<div class="nom">${mo.name}${mort ? ' · vaincu' : ''}</div><div class="pv" role="meter" aria-valuemin="0" aria-valuemax="${mo.hp}" aria-valuenow="${Math.max(0, s.mon[vue])}" aria-label="Points de vie"><i style="width:${(100 * Math.max(0, s.mon[vue])) / mo.hp}%"></i></div>`;
+  } else {
+    const cle = `boss:${s.won}`;
+    if (cle !== cleBete) { bete.innerHTML = dessinGardien(); cleBete = cle; }
+    bete.className = 'bete' + (s.won ? ' revele' : ' ombre');
+    $('cible').innerHTML = `<div class="nom">${s.won ? nomPropre(N.boss.answer) : 'Le gardien'}</div>`;
+  }
+
+  if (vue < nb) $('plateau').innerHTML = grille(vue);
+  else $('plateau').innerHTML = panneauBoss();
+  ajusterDefinitions(cs);
+  $('indice').innerHTML = indice();
+  $('clavier').classList.toggle('inactif', !s.sel || s.won || s.lost);
+}
+
+/** @param {string} mot */
+const nomPropre = (mot) => mot.charAt(0) + mot.slice(1).toLowerCase();
+
+function dessinGardien() {
+  const f = D.MONSTRES[/** @type {keyof typeof D.MONSTRES} */ (nomPropre(N.boss.answer))];
+  return f ? f() : D.minotaure();
+}
+
+/** @param {number} k */
+function grille(k) {
+  const rm = N.rooms[k];
+  const pr = preparer(N)[k];
+  const sel = s.sel && !('boss' in s.sel) && s.sel.k === k ? s.sel : null;
+  const motSel = sel ? pr.mots[sel.wi] : null;
+  const fermee = k < s.room;
+  let h = `<div class="grille${fermee ? ' fermee' : ''}" role="grid" aria-label="Salle ${k + 1}">`;
+  for (let r = 0; r < 7; r++) {
+    for (let c = 0; c < 7; c++) {
+      const p = P(r, c);
+      if (rm.rows[r][c] === '#') {
+        const defs = motsDeDefinition(N, k, r, c);
+        if (!defs.length) { h += '<div class="c mur" aria-hidden="true"></div>'; continue; }
+        const on = !!sel && defs.includes(sel.wi);
+        h += `<button class="c df${on ? ' on' : ''}" data-r="${r}" data-c="${c}">${defs.map((wi) => {
+          const m = pr.mots[wi].mot;
+          return `<div class="cl ${m.d}${s.solved[k][wi] ? ' fait' : ''}"><span>${m.clue}</span></div>`;
+        }).join('')}</button>`;
+        continue;
+      }
+      const cls = ['c', 'lt'];
+      if (s.lock[k][p]) cls.push('ok');
+      if (motSel && motSel.cells.some(([a, b]) => a === r && b === c)) cls.push('hl');
+      if (sel && sel.cur[0] === r && sel.cur[1] === c) cls.push('cur');
+      let ic = '';
+      let quoi = '';
+      if (pr.gemmes.has(p)) { ic = D.gemme(); quoi = ', gemme'; }
+      if (pr.cle === p) { ic = D.cle(); quoi = ', clé'; }
+      if (pr.coffre === p) { ic = D.coffre(); quoi = ', coffre'; }
+      const l = s.grid[k][p] || '';
+      h += `<button class="${cls.join(' ')}" data-r="${r}" data-c="${c}" aria-label="${l || 'vide'}${quoi}">${l}${ic ? `<span class="ic">${ic}</span>` : ''}</button>`;
+    }
+  }
+  return h + '</div>';
+}
+
+function panneauBoss() {
+  const n = N.boss.answer.length;
+  const sel = s.sel && 'boss' in s.sel ? s.sel : null;
+  const got = gemmesRecoltees(N, s).sort();
+  const cases = s.bossT.map((l, i) => {
+    const cls = ['c', 'lt'];
+    if (s.won) cls.push('ok');
+    if (sel) cls.push(sel.i === i ? 'cur' : 'hl');
+    return `<button class="${cls.join(' ')}" data-boss="${i}" aria-label="Lettre ${i + 1} : ${l || 'vide'}">${l}</button>`;
+  }).join('');
+  const gemmes = got.map((l) => `<span>${l}</span>`).join('') + '<span class="manque">?</span>'.repeat(Math.max(0, n - got.length));
+  return `<div class="boss"><p class="enigme">${N.boss.clue}</p><div class="cases" id="cases" style="--n:${n}">${cases}</div><div class="gemmes" aria-label="Lettres des gemmes">${gemmes}</div></div>`;
+}
+
+function indice() {
+  if (s.won) return '<span class="vide">La crypte est libre</span>';
+  if (s.lost) return '<span class="vide">Vous êtes tombé</span>';
+  if (vue < NB() && vue < s.room) return '<span class="vide">Salle refermée derrière vous</span>';
+  if (s.sel && 'boss' in s.sel) return `<span class="fl">☠</span><span>Son nom</span><span class="nb">${N.boss.answer.length} lettres</span>`;
+  if (s.sel && s.sel.k === vue) {
+    const m = preparer(N)[s.sel.k].mots[s.sel.wi].mot;
+    return `<span class="fl">${m.d === 'H' ? '→' : '↓'}</span><span>${m.clue}</span><span class="nb">${m.answer.length} lettres</span>`;
+  }
+  return `<span class="vide">${vue >= NB() ? 'Touchez une case de son nom' : 'Touchez une case'}</span>`;
+}
+
+/** Taille de chaque définition, mesurée une fois par texte et par taille de case. @type {Map<string, number>} */
+const tailles = new Map();
+/** @param {number} cs */
+function ajusterDefinitions(cs) {
+  for (const cl of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#plateau .cl'))) {
+    const cle = `${cs}|${cl.parentElement?.childElementCount}|${cl.textContent}`;
+    const deja = tailles.get(cle);
+    if (deja) { cl.style.fontSize = deja + 'px'; continue; }
+    let f = Math.min(11.5, cs * 0.25);
+    cl.style.fontSize = f + 'px';
+    while (f > 6.5 && deborde(cl)) { f -= 0.5; cl.style.fontSize = f + 'px'; }
+    tailles.set(cle, f);
+  }
+}
+/** @param {HTMLElement} cl */
+function deborde(cl) {
+  const r = document.createRange();
+  r.selectNodeContents(/** @type {Node} */ (cl.firstElementChild));
+  const t = r.getBoundingClientRect(), c = cl.getBoundingClientRect();
+  return t.left < c.left - 0.5 || t.right > c.right - 4 || t.top < c.top - 0.5 || t.bottom > c.bottom + 0.5;
+}
+
+// ------------------------------------------------------------ jouer
+
+/** @param {Action} a */
+function agir(a) {
+  const r = jouer(N, CONFIG, s, a);
+  s = r.etat;
+  const dem = r.ev.find((e) => e.type === 'demandeFermeture');
+  sauver();
+  rendre();
+  effets(r.ev);
+  if (dem && dem.type === 'demandeFermeture') demanderFermeture(dem.k, dem.restants, dem.monstreDebout, a);
+}
+
+/** @param {number} k @param {number} restants @param {boolean} debout @param {Action} a */
+function demanderFermeture(k, restants, debout, a) {
+  const ou = k >= NB() ? 'le repaire du gardien' : `la salle ${k + 1}`;
+  const derriere = k - s.room > 1 ? 'les salles derrière vous se referment' : `la salle ${s.room + 1} se referme`;
+  ouvrir(`<h2>Avancer ?</h2><p>En entrant dans ${ou}, ${derriere} pour de bon. Il y reste <b>${restants} mot${restants > 1 ? 's' : ''}</b>${debout ? ' et son monstre est encore debout' : ''}.</p>`,
+    [['Entrer', () => agir(/** @type {Action} */ ({ ...a, confirme: true }))], ['Rester', null]]);
+}
+
+let minuteBulle = 0;
+/** @param {string} texte @param {''|'bien'|'mal'} [ton] */
+function dire(texte, ton = '') {
+  const b = $('bulle');
+  b.textContent = texte;
+  b.className = 'bulle vu ' + ton;
+  $('cible').classList.add('cache');
+  clearTimeout(minuteBulle);
+  minuteBulle = window.setTimeout(() => { b.className = 'bulle ' + ton; $('cible').classList.remove('cache'); }, 2600);
+}
+
+/** @param {HTMLElement|null} el @param {string} cls */
+function rejouer(el, cls) {
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+/** @param {number|number[]} motif */
+const vibrer = (motif) => { try { navigator.vibrate && navigator.vibrate(motif); } catch { /* rien */ } };
+
+/** @param {Evenement[]} ev */
+function effets(ev) {
+  const dits = [];
+  let ton = /** @type {''|'bien'|'mal'} */ ('');
+  for (const e of ev) {
+    switch (e.type) {
+      case 'motJuste': {
+        if (e.k === vue) {
+          rejouer($('bete'), 'touche');
+          const d = $('degat');
+          d.textContent = '−1';
+          rejouer(d, 'vu');
+          for (const [r, c] of preparer(N)[e.k].mots[e.wi].cells) {
+            rejouer(document.querySelector(`#plateau [data-r="${r}"][data-c="${c}"]`), 'juste');
+          }
+        }
+        vibrer(15);
+        break;
+      }
+      case 'monstreVaincu': dits.push(`${e.name} est vaincu`); ton = 'bien'; break;
+      case 'motFaux':
+        rejouer(document.querySelector('#plateau .grille'), 'secoue');
+        if (e.coeurPerdu) { coupRecu(); dits.push('Ce n’est pas ça. Le monstre frappe'); }
+        else dits.push('Ce n’est pas ça. Premier essai pardonné');
+        ton = 'mal';
+        break;
+      case 'coffre': {
+        dits.push(`Coffre : ${NOM_OBJET[e.item].toLowerCase()}`);
+        rejouer(document.querySelector(`[data-objet="${e.item}"]`), 'gagne');
+        ton = 'bien';
+        break;
+      }
+      case 'gemme': dits.push(`Gemme : ${e.lettre}`); ton = ton || 'bien'; break;
+      case 'porte': dits.push(e.boss ? 'La porte du gardien s’ouvre' : 'La porte s’ouvre'); ton = 'bien'; break;
+      case 'salleFermee': dits.push('Cette salle est refermée'); ton = 'mal'; break;
+      case 'objetUtilise':
+        dits.push({ lanterne: 'La lanterne révèle une lettre', parchemin: 'Le parchemin révèle le mot', potion: 'Un cœur retrouvé' }[e.item]);
+        ton = 'bien';
+        break;
+      case 'refus':
+        dits.push({
+          pasDeSelection: 'Touchez d’abord une case',
+          pasDObjet: 'Il n’en reste plus',
+          lanterneBoss: 'La lanterne n’éclaire pas le gardien',
+          parcheminBoss: 'Le parchemin ne dit pas son nom',
+          pleineForme: 'Déjà en pleine forme',
+          partieFinie: 'La partie est finie',
+          caseFigee: 'Cette lettre est déjà gravée',
+        }[e.raison]);
+        ton = 'mal';
+        break;
+      case 'bossFaux':
+        rejouer(document.getElementById('cases'), 'secoue');
+        if (e.coeurPerdu) coupRecu();
+        dits.push('Le gardien rugit : ce n’est pas son nom');
+        ton = 'mal';
+        break;
+      case 'victoire':
+        dits.push(`${nomPropre(N.boss.answer)} est vaincu`);
+        ton = 'bien';
+        vibrer([30, 60, 30, 60, 120]);
+        setTimeout(fin, reduit.matches ? 200 : 1100);
+        break;
+      case 'defaite':
+        setTimeout(fin, reduit.matches ? 200 : 900);
+        break;
+    }
+  }
+  if (dits.length) dire(dits.join(' · '), ton);
+}
+
+function coupRecu() {
+  rejouer($('vue'), 'blesse');
+  rejouer($('vue'), 'secoue');
+  rejouer($('bete'), 'frappe');
+  const perdu = $('coeurs').children[s.pv];
+  if (perdu) rejouer(/** @type {HTMLElement} */ (perdu), 'perdu');
+  vibrer([60, 40, 60]);
+}
+
+// ------------------------------------------------------------ fenêtres
+
+/** @type {null|(() => void)} */
+let auRefus = null;
+/** @param {string} html @param {[string, null|(() => void)][]} boutons @param {() => void} [refus] */
+function ouvrir(html, boutons, refus) {
+  const carte = $('carte');
+  carte.innerHTML = html + `<div class="btns">${boutons.map(([t], i) => `<button class="${i ? 'second' : 'principal'}" data-b="${i}">${t}</button>`).join('')}</div>`;
+  $('voile').hidden = false;
+  auRefus = refus || null;
+  carte.querySelectorAll('[data-b]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const f = boutons[Number(/** @type {HTMLElement} */ (b).dataset.b)][1];
+      fermer(true);
+      if (f) f();
+    });
+  });
+  /** @type {HTMLElement|null} */ (carte.querySelector('[data-b="0"]'))?.focus();
+}
+const ouverte = () => !$('voile').hidden;
+function fermer(parBouton = false) {
+  $('voile').hidden = true;
+  const f = auRefus;
+  auRefus = null;
+  if (!parBouton && f) f();
+}
+
+/** @param {() => void} [apres] */
+function regles(apres) {
+  const ic = (/** @type {string} */ svg) => `<span class="ic-l">${svg}</span>`;
+  ouvrir(`<h2>Comment jouer</h2><ul>
+<li>Chaque salle est une grille de mots fléchés. La flèche ▸ ou ▾ donne le sens du mot.</li>
+<li>Touchez une case ou une définition, puis tapez. Touchez encore la case pour changer de sens.</li>
+<li>Mot juste : il se grave et blesse le monstre. Mot faux : le monstre frappe, un cœur de moins.</li>
+<li>${ic(D.cle())} ouvre la porte. Avancer referme la salle derrière vous.</li>
+<li>${ic(D.coffre())} donne un objet : ${ic(D.lanterne())} une lettre, ${ic(D.parchemin())} un mot, ${ic(D.potion())} un cœur.</li>
+<li>${ic(D.gemme())} Les gemmes donnent les lettres du nom du gardien.</li></ul>`, [['C’est parti', apres || null]], apres);
+}
+
+function pause() {
+  ouvrir('<h2>Pause</h2>', [
+    ['Reprendre', null],
+    ['Comment jouer', () => regles()],
+    ['Recommencer', () => ouvrir('<h2>Recommencer ?</h2><p>La partie en cours sera effacée.</p>', [['Recommencer', nouvelle], ['Annuler', null]])],
+    ['Accueil', accueil],
+  ]);
+}
+
+function fin() {
+  const sc = score(N, s, CONFIG);
+  const pt = CONFIG.points;
+  const l = (/** @type {string} */ t, /** @type {number} */ v) => `<div class="ligne"><span>${t}</span><b>${v}</b></div>`;
+  ouvrir(`<h2>${s.won ? 'Victoire' : 'Vous êtes tombé'}</h2>
+${l(`Mots gravés (${sc.mots})`, sc.mots * pt.mot)}
+${l(`Coffres (${sc.coffres})`, sc.coffres * pt.coffre)}
+${l(`Gemmes (${sc.gemmes})`, sc.gemmes * pt.gemme)}
+${l('Monstres vaincus', sc.monstres)}
+${s.won ? l(`Gardien et cœurs restants (${s.pv})`, sc.bonus) : ''}
+<div class="ligne total"><span>Total</span><b>${sc.total}</b></div>
+<p class="rang">${rang(N, CONFIG, sc.total)}</p>
+${s.aides ? `<p style="text-align:center;color:var(--doux)">${s.aides} aide${s.aides > 1 ? 's' : ''} utilisée${s.aides > 1 ? 's' : ''}</p>` : ''}`,
+  [['Rejouer', nouvelle], ['Accueil', accueil]]);
+}
+
+// ------------------------------------------------------------ écrans
+
+function accueil() {
+  ecran = 'accueil';
+  $('jeu').hidden = true;
+  $('accueil').hidden = false;
+  $('titreVue').innerHTML = D.couloir('ouverte') + `<div class="bete ombre">${dessinGardien()}</div>`;
+  const fini = s.won || s.lost;
+  $('bJouer').textContent = fini ? 'Rejouer' : enCours() ? 'Reprendre' : 'Entrer';
+  $('bNouvelle').hidden = fini || !enCours();
+  majInstaller();
+  prendreMaj();
+}
+
+function entrerJeu() {
+  if (s.won || s.lost) { nouvelle(); return; }
+  ecran = 'jeu';
+  $('accueil').hidden = true;
+  $('jeu').hidden = false;
+  cleDecor = cleBete = '';
+  rendre();
+  let vu = false;
+  try { vu = !!localStorage.getItem(REGLES_VUES); } catch { vu = true; }
+  if (!vu) {
+    try { localStorage.setItem(REGLES_VUES, '1'); } catch { /* rien */ }
+    regles();
+  }
+}
+
+function nouvelle() {
+  s = nouvellePartie(N, CONFIG);
+  vue = 0;
+  sauver();
+  ecran = 'accueil';
+  entrerJeu();
+}
+
+/** @param {number} k */
+function regarder(k) {
+  if (k < 0 || k > s.open || k > NB()) return;
+  vue = k;
+  sauver();
+  rendre();
+}
+
+// ------------------------------------------------------------ gestes
+
+$('jeu').addEventListener('click', (e) => {
+  const t = /** @type {HTMLElement} */ (e.target);
+  const ob = /** @type {HTMLElement|null} */ (t.closest('[data-objet]'));
+  if (ob) { agir({ t: 'objet', nom: /** @type {any} */ (ob.dataset.objet) }); return; }
+  const bo = /** @type {HTMLElement|null} */ (t.closest('[data-boss]'));
+  if (bo) { agir({ t: 'toucherBoss', i: Number(bo.dataset.boss) }); return; }
+  const cel = /** @type {HTMLElement|null} */ (t.closest('#plateau [data-r]'));
+  if (cel) { agir({ t: 'toucherCase', k: vue, r: Number(cel.dataset.r), c: Number(cel.dataset.c) }); return; }
+  const k = /** @type {HTMLElement|null} */ (t.closest('[data-k]'));
+  if (k) { k.dataset.k === '⌫' ? agir({ t: 'effacer' }) : agir({ t: 'lettre', ch: /** @type {string} */ (k.dataset.k) }); }
+});
+$('avancer').addEventListener('click', () => regarder(vue + 1));
+$('reculer').addEventListener('click', () => regarder(vue - 1));
+$('bMenu').addEventListener('click', pause);
+$('bJouer').addEventListener('click', entrerJeu);
+$('bNouvelle').addEventListener('click', () => ouvrir('<h2>Nouvelle partie ?</h2><p>La partie en cours sera effacée.</p>', [['Recommencer', nouvelle], ['Annuler', null]]));
+$('bRegles').addEventListener('click', () => regles());
+$('instBtn').addEventListener('click', installer);
+$('bMaj').addEventListener('click', () => location.reload());
+$('voile').addEventListener('click', (e) => { if (e.target === $('voile')) fermer(); });
+
+const EFFACER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9l5 6m0-6l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+$('clavier').innerHTML = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN⌫'].map((rg) => `<div class="rang">${[...rg].map((k) =>
+  k === '⌫' ? `<button class="k large" data-k="⌫" aria-label="Effacer">${EFFACER}</button>` : `<button class="k" data-k="${k}">${k}</button>`).join('')}</div>`).join('');
+
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if (ouverte()) fermer(); else if (ecran === 'jeu') pause(); return; }
+  if (ecran !== 'jeu' || ouverte() || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Backspace') { e.preventDefault(); agir({ t: 'effacer' }); return; }
+  const ch = e.key.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  if (/^[a-zA-Z]$/.test(ch)) agir({ t: 'lettre', ch: ch.toUpperCase() });
+});
+
+addEventListener('resize', () => { if (ecran === 'jeu') rendre(); });
+addEventListener('dblclick', (e) => e.preventDefault());
+
+/* Le geste retour d'Android : pendant une partie, il ouvre la pause (ou ferme la fenêtre
+   ouverte), un second la referme. Hors partie, il quitte d'un coup. Deux entrées
+   d'historique « gardes », posées sur un TOUCHER, jamais dans `popstate` : Chrome saute
+   au retour une entrée posée sans geste. */
+(function () {
+  const enPartie = () => ecran === 'jeu' && !s.won && !s.lost;
+  const niveau = () => (history.state && history.state.garde) || 0;
+  let dernier = niveau();
+  function poser() { if (!enPartie()) return; while (niveau() < 2) history.pushState({ garde: niveau() + 1 }, ''); dernier = 2; }
+  addEventListener('pointerdown', poser, true);
+  addEventListener('keydown', poser, true);
+  addEventListener('popstate', () => {
+    const n = niveau(), recule = n < dernier;
+    dernier = n;
+    if (!recule) return;
+    if (!enPartie()) { history.go(-(n + 1)); return; }
+    if (ouverte()) fermer();
+    else pause();
+  });
+})();
+
+// ------------------------------------------------------------ installation
+
+/** @type {any} */
+let invitation = null;
+const installe = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || /** @type {any} */ (navigator).standalone === true;
+function majInstaller() {
+  $('instBtn').hidden = installe();
+  if (installe()) $('instAide').hidden = true;
+}
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitation = e; majInstaller(); });
+addEventListener('appinstalled', () => { invitation = null; majInstaller(); });
+function installer() {
+  if (invitation) {
+    const i = invitation;
+    invitation = null;
+    i.prompt();
+    if (i.userChoice && i.userChoice.then) i.userChoice.then(majInstaller, majInstaller);
+    return;
+  }
+  const a = $('instAide');
+  a.textContent = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    ? 'Touchez Partager, puis « Sur l’écran d’accueil ».'
+    : 'Ouvrez le menu du navigateur, puis « Ajouter à l’écran d’accueil ».';
+  a.hidden = !a.hidden;
+}
+
+// ------------------------------------------------------------ mise à jour
+
+/* Un rechargement ne redemande pas sw.js : il faut update(). La nouvelle version ne se
+   prend qu'à l'accueil, jamais en pleine partie : un bouton la propose. */
+let majPrete = false;
+function prendreMaj() { if (majPrete && ecran === 'accueil') $('bMaj').hidden = false; }
+if ('serviceWorker' in navigator) {
+  const avait = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (avait) { majPrete = true; prendreMaj(); } });
+  navigator.serviceWorker.register('./sw.js').then((reg) => {
+    const maj = () => reg.update().catch(() => {});
+    maj();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) maj(); });
+  }).catch(() => {});
+  navigator.serviceWorker.ready.then((reg) => {
+    if (!reg.active) return;
+    const canal = new MessageChannel();
+    canal.port1.onmessage = (e) => { $('version').textContent = 'Version ' + String(e.data).replace(/^crypte-/, ''); };
+    reg.active.postMessage('version', [canal.port2]);
+  }).catch(() => {});
+}
+
+// ------------------------------------------------------------ départ
+
+N = await (await fetch('niveaux/exemple.json')).json();
+// Les définitions se mesurent avec la vraie police : mesurées avant, elles débordent.
+if (document.fonts) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]);
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { tailles.clear(); if (ecran === 'jeu') rendre(); });
+charger();
+accueil();
+document.body.dataset.pret = '1';
+// Pour les bancs : lire l'état sans toucher au jeu.
+/** @type {any} */ (window).__crypte = { etat: () => s, vue: () => vue, niveau: () => N };
