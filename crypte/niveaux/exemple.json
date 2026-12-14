@@ -1,0 +1,449 @@
+{
+ "id": "exemple",
+ "seed": 1,
+ "difficulty": 1,
+ "rooms": [
+  {
+   "rows": [
+    "#######",
+    "#OR#BAR",
+    "#FINALE",
+    "#F#ELLE",
+    "#RE#AIL",
+    "#ETUDES",
+    "#SE#ES#"
+   ],
+   "words": [
+    {
+     "d": "H",
+     "r": 1,
+     "c": 1,
+     "answer": "OR",
+     "clue": "Métal précieux"
+    },
+    {
+     "d": "H",
+     "r": 1,
+     "c": 4,
+     "answer": "BAR",
+     "clue": "Comptoir"
+    },
+    {
+     "d": "H",
+     "r": 2,
+     "c": 1,
+     "answer": "FINALE",
+     "clue": "Dernière manche"
+    },
+    {
+     "d": "H",
+     "r": 3,
+     "c": 3,
+     "answer": "ELLE",
+     "clue": "Pronom féminin"
+    },
+    {
+     "d": "H",
+     "r": 4,
+     "c": 1,
+     "answer": "RE",
+     "clue": "Après do"
+    },
+    {
+     "d": "H",
+     "r": 4,
+     "c": 4,
+     "answer": "AIL",
+     "clue": "Chasse les vampires"
+    },
+    {
+     "d": "H",
+     "r": 5,
+     "c": 1,
+     "answer": "ETUDES",
+     "clue": "Années d'école"
+    },
+    {
+     "d": "H",
+     "r": 6,
+     "c": 1,
+     "answer": "SE",
+     "clue": "Pronom réfléchi"
+    },
+    {
+     "d": "H",
+     "r": 6,
+     "c": 4,
+     "answer": "ES",
+     "clue": "Existes"
+    },
+    {
+     "d": "V",
+     "r": 1,
+     "c": 1,
+     "answer": "OFFRES",
+     "clue": "Propositions"
+    },
+    {
+     "d": "V",
+     "r": 1,
+     "c": 2,
+     "answer": "RI",
+     "clue": "S'est bien amusé"
+    },
+    {
+     "d": "V",
+     "r": 4,
+     "c": 2,
+     "answer": "ETE",
+     "clue": "Saison chaude"
+    },
+    {
+     "d": "V",
+     "r": 2,
+     "c": 3,
+     "answer": "NE",
+     "clue": "Venu au monde"
+    },
+    {
+     "d": "V",
+     "r": 1,
+     "c": 4,
+     "answer": "BALADE",
+     "clue": "Petite promenade"
+    },
+    {
+     "d": "V",
+     "r": 1,
+     "c": 5,
+     "answer": "ALLIES",
+     "clue": "Unis contre l'ennemi"
+    },
+    {
+     "d": "V",
+     "r": 1,
+     "c": 6,
+     "answer": "REELS",
+     "clue": "Pas imaginaires"
+    }
+   ],
+   "key": [
+    3,
+    6
+   ],
+   "chest": [
+    1,
+    6
+   ],
+   "item": "lanterne",
+   "gems": [
+    [
+     5,
+     2
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     5,
+     3
+    ]
+   ],
+   "monster": {
+    "name": "Rat des ossuaires",
+    "hp": 8,
+    "points": 2
+   }
+  },
+  {
+   "rows": [
+    "#######",
+    "##FINI#",
+    "#EURENT",
+    "#TROUVE",
+    "##ENFIN",
+    "#UNI#TU",
+    "##TETE#"
+   ],
+   "words": [
+    {
+     "d": "H",
+     "r": 1,
+     "c": 2,
+     "answer": "FINI",
+     "clue": "Terminé"
+    },
+    {
+     "d": "H",
+     "r": 2,
+     "c": 1,
+     "answer": "EURENT",
+     "clue": "Possédèrent"
+    },
+    {
+     "d": "H",
+     "r": 3,
+     "c": 1,
+     "answer": "TROUVE",
+     "clue": "Découvert"
+    },
+    {
+     "d": "H",
+     "r": 4,
+     "c": 2,
+     "answer": "ENFIN",
+     "clue": "Pas trop tôt !"
+    },
+    {
+     "d": "H",
+     "r": 5,
+     "c": 1,
+     "answer": "UNI",
+     "clue": "Sans motif"
+    },
+    {
+     "d": "H",
+     "r": 5,
+     "c": 5,
+     "answer": "TU",
+     "clue": "Gardé secret"
+    },
+    {
+     "d": "H",
+     "r": 6,
+     "c": 2,
+     "answer": "TETE",
+     "clue": "Haut du corps"
+    },
+    {
+     "d": "V",
+     "r": 2,
+     "c": 1,
+     "answer": "ET",
+     "clue": "Lie deux mots"
+    },
+    {
+     "d": "V",
+     "r": 1,
+     "c": 2,
+     "answer": "FURENT",
+     "clue": "Existèrent"
+    },
+    {
+     "d": "V",
+     "r": 1,
+     "c": 3,
+     "answer": "IRONIE",
+     "clue": "Moquerie subtile"
+    },
+    {
+     "d": "V",
+     "r": 1,
+     "c": 4,
+     "answer": "NEUF",
+     "clue": "Tout nouveau"
+    },
+    {
+     "d": "V",
+     "r": 1,
+     "c": 5,
+     "answer": "INVITE",
+     "clue": "Convive"
+    },
+    {
+     "d": "V",
+     "r": 2,
+     "c": 6,
+     "answer": "TENU",
+     "clue": "Respecté, comme une promesse"
+    }
+   ],
+   "key": [
+    5,
+    6
+   ],
+   "chest": [
+    2,
+    1
+   ],
+   "item": "potion",
+   "gems": [
+    [
+     1,
+     3
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     4,
+     6
+    ]
+   ],
+   "monster": {
+    "name": "Gobelin lampiste",
+    "hp": 8,
+    "points": 3
+   }
+  },
+  {
+   "rows": [
+    "#######",
+    "#AS#AN#",
+    "#VIE#ON",
+    "#OEUVRE",
+    "#UN#AME",
+    "#ENVIE#",
+    "#REUSSI"
+   ],
+   "words": [
+    {
+     "d": "H",
+     "r": 1,
+     "c": 1,
+     "answer": "AS",
+     "clue": "Carte maîtresse"
+    },
+    {
+     "d": "H",
+     "r": 1,
+     "c": 4,
+     "answer": "AN",
+     "clue": "Douze mois"
+    },
+    {
+     "d": "H",
+     "r": 2,
+     "c": 1,
+     "answer": "VIE",
+     "clue": "Existence"
+    },
+    {
+     "d": "H",
+     "r": 2,
+     "c": 5,
+     "answer": "ON",
+     "clue": "Tout le monde"
+    },
+    {
+     "d": "H",
+     "r": 3,
+     "c": 1,
+     "answer": "OEUVRE",
+     "clue": "Création d'artiste"
+    },
+    {
+     "d": "H",
+     "r": 4,
+     "c": 1,
+     "answer": "UN",
+     "clue": "Premier nombre"
+    },
+    {
+     "d": "H",
+     "r": 4,
+     "c": 4,
+     "answer": "AME",
+     "clue": "Elle quitte le corps"
+    },
+    {
+     "d": "H",
+     "r": 5,
+     "c": 1,
+     "answer": "ENVIE",
+     "clue": "Désir"
+    },
+    {
+     "d": "H",
+     "r": 6,
+     "c": 1,
+     "answer": "REUSSI",
+     "clue": "Bien fait"
+    },
+    {
+     "d": "V",
+     "r": 1,
+     "c": 1,
+     "answer": "AVOUER",
+     "clue": "Passer aux aveux"
+    },
+    {
+     "d": "V",
+     "r": 1,
+     "c": 2,
+     "answer": "SIENNE",
+     "clue": "Pas la mienne"
+    },
+    {
+     "d": "V",
+     "r": 2,
+     "c": 3,
+     "answer": "EU",
+     "clue": "Possédé"
+    },
+    {
+     "d": "V",
+     "r": 5,
+     "c": 3,
+     "answer": "VU",
+     "clue": "Aperçu"
+    },
+    {
+     "d": "V",
+     "r": 3,
+     "c": 4,
+     "answer": "VAIS",
+     "clue": "Je me rends"
+    },
+    {
+     "d": "V",
+     "r": 1,
+     "c": 5,
+     "answer": "NORMES",
+     "clue": "Règles"
+    },
+    {
+     "d": "V",
+     "r": 2,
+     "c": 6,
+     "answer": "NEE",
+     "clue": "Venue au monde"
+    }
+   ],
+   "key": [
+    6,
+    6
+   ],
+   "chest": [
+    3,
+    4
+   ],
+   "item": "parchemin",
+   "gems": [
+    [
+     4,
+     5
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   "monster": {
+    "name": "Gargouille muette",
+    "hp": 9,
+    "points": 4
+   }
+  }
+ ],
+ "boss": {
+  "answer": "MINOTAURE",
+  "clue": "Gardien mi-homme, mi-taureau du labyrinthe"
+ }
+}

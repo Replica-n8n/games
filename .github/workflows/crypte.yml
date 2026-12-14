@@ -1,0 +1,27 @@
+# Crypte des Mots : moteur, types et niveaux. Ne publie rien : Pages sert
+# toujours la branche main telle quelle, pour tous les jeux.
+name: crypte
+on:
+  push:
+    paths: ['crypte/**', 'tools/crypte/**', '.github/workflows/crypte.yml']
+  pull_request:
+    paths: ['crypte/**', 'tools/crypte/**', '.github/workflows/crypte.yml']
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/crypte
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Outils (versions figées par package-lock, sans scripts d'installation)
+        run: npm ci --ignore-scripts
+      - name: Tous les niveaux du pack
+        run: node valider.mjs
+      - name: Tests du moteur et du validateur
+        run: npx vitest run
+      - name: Types JSDoc (strict, aucun any implicite)
+        run: npx tsc -p tsconfig.json
