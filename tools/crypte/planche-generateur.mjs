@@ -83,7 +83,7 @@ figcaption{font-size:12px;margin-top:5px;color:#4a3a2a}
 .lt.rare{text-decoration:underline 3px #c5641c;text-underline-offset:3px}
 .lt i{position:absolute;right:1px;bottom:1px;width:16px;height:16px}
 .lt i svg{width:100%;height:100%}
-</style><h1>Crypte des Mots · étape 3 : donjons générés (graine ${graine})</h1>
+</style><h1>Lettres & Dragons · étape 3 : donjons générés (graine ${graine})</h1>
 <p class="l">Grilles tirées par le générateur, sans définitions (étape 4). Chiffre des cases définitions : longueur du mot. Souligné : mot hors des 1 500 plus courants.</p>${html}`);
 await page.waitForTimeout(300);
 await page.screenshot({ path: path.join(racine, 'docs/crypte-etape3.png'), fullPage: true });

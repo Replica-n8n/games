@@ -1,4 +1,4 @@
-// Générateur de donjons de Crypte des Mots. PUR et DÉTERMINISTE : même graine, même
+// Générateur de donjons de Lettres & Dragons. PUR et DÉTERMINISTE : même graine, même
 // vocabulaire = même donjon, au caractère près (aucun Math.random, aucune horloge : la
 // recherche s'arrête après un nombre de pas, jamais après un temps).
 // Repris de l'algorithme du POC (generateur-poc.py) : gabarits 7×7 tirés au hasard,

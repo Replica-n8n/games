@@ -29,3 +29,4 @@ augmenté à chaque publication. Correspondance, reconstruite d'après l'histori
 | 1.6.0 | | 2026-11-14 | Crownfall (nom de code) rejoint les jeux |
 | 1.7.0 | | 2026-12-10 | Cortège rejoint les jeux |
 | 1.8.0 | | 2026-12-14 | Crypte des Mots rejoint les jeux |
+| 1.8.1 | | 2026-12-14 | Crypte des Mots s'appelle désormais Lettres & Dragons |

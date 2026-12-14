@@ -1,4 +1,4 @@
-// Moteur de Crypte des Mots : état, actions, réducteur. Pur : aucun DOM, aucun hasard.
+// Moteur de Lettres & Dragons : état, actions, réducteur. Pur : aucun DOM, aucun hasard.
 // jouer(niveau, config, etat, action) rend un NOUVEL état et la liste des événements
 // (pour l'interface : messages, sons, vibrations). L'état reçu n'est jamais modifié.
 

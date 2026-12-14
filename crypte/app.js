@@ -1,4 +1,4 @@
-// Crypte des Mots : l'écran. Toutes les règles sont dans engine/ (pur) ; ici on dessine
+// Lettres & Dragons : l'écran. Toutes les règles sont dans engine/ (pur) ; ici on dessine
 // l'état, on traduit les gestes en actions et les événements en effets.
 import { nouvellePartie, restaurer, jouer, score, rang, gemmesRecoltees, cleGravee } from './engine/moteur.js';
 import { preparer, P, motsDeDefinition } from './engine/niveau.js';
@@ -336,6 +336,8 @@ const vibrer = (motif) => { try { navigator.vibrate && navigator.vibrate(motif);
 /** @param {Evenement[]} ev @param {number[]} pv  vie des monstres AVANT le geste : un monstre battu ne prend plus de coups */
 function effets(ev, pv = [...s.mon]) {
   const dits = [];
+  /** Les gemmes ramassées par ce geste : dites ensemble, à la fin, pour ce qu'elles sont. @type {string[]} */
+  const gemmes = [];
   let ton = /** @type {''|'bien'|'mal'} */ ('');
   for (const e of ev) {
     switch (e.type) {
@@ -369,7 +371,7 @@ function effets(ev, pv = [...s.mon]) {
         ton = 'bien';
         break;
       }
-      case 'gemme': dits.push(`Gemme : ${e.lettre}`); ton = ton || 'bien'; break;
+      case 'gemme': gemmes.push(e.lettre); ton = ton || 'bien'; break;
       case 'cadenas':
         dits.push(`Clé gravée. ${N.rooms[e.k].monster.name} garde encore le passage`);
         ton = 'bien';
@@ -409,6 +411,7 @@ function effets(ev, pv = [...s.mon]) {
         break;
     }
   }
+  if (gemmes.length) dits.push(`${gemmes.length > 1 ? 'Lettres' : 'Lettre'} du gardien : ${gemmes.join(', ')}`);
   if (dits.length) dire(dits.join(' · '), ton);
 }
 

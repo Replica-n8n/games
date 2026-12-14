@@ -1,7 +1,7 @@
 {
   "id": "/games/crypte/",
-  "name": "Crypte des Mots",
-  "short_name": "Crypte",
+  "name": "Lettres & Dragons",
+  "short_name": "Lettres & Dragons",
   "description": "Mots fléchés dans un donjon : chaque mot juste blesse le monstre de la salle. Hors ligne, sans publicité.",
   "lang": "fr",
   "start_url": "./index.html",

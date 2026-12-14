@@ -1,4 +1,4 @@
-// Validation d'un niveau de Crypte des Mots : schéma zod, puis cohérence de la grille.
+// Validation d'un niveau de Lettres & Dragons : schéma zod, puis cohérence de la grille.
 // validerNiveau(objet) rend la liste des erreurs (vide = niveau valide).
 
 import { z } from 'zod';

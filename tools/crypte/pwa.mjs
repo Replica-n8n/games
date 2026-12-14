@@ -1,4 +1,4 @@
-// Banc hors ligne de Crypte des Mots.
+// Banc hors ligne de Lettres & Dragons.
 // Usage : node tools/crypte/pwa.mjs            (le dépôt, servi en local)
 //         node tools/crypte/pwa.mjs --enligne  (la production, replica-n8n.github.io)
 // 1. SHELL liste CHAQUE module importé (suivi depuis app.js) et chaque fichier lu.

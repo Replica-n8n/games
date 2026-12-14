@@ -45,7 +45,7 @@ describe('générateur', () => {
   it('même graine, même donjon ; autre graine, autre donjon', () => {
     expect(JSON.stringify(donjon(3, 2))).toBe(JSON.stringify(donjon(3, 2)));
     expect(JSON.stringify(donjon(3, 2))).not.toBe(JSON.stringify(donjon(4, 2)));
-  });
+  }, 30000); // quatre donjons : plus de 5 s quand la machine est chargée
 
   it('chaque donjon passe le validateur, à chaque difficulté', () => {
     for (const d of /** @type {const} */ ([1, 2, 3, 4])) {

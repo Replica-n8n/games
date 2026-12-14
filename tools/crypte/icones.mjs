@@ -1,4 +1,4 @@
-// Icônes de Crypte des Mots, piste D « La grille de pierre » (choisie par Julie le
+// Icônes de Lettres & Dragons, piste D « La grille de pierre » (choisie par Julie le
 // 2026-12-14 sur docs/crypte-icones-pistes.png) : un coin de mots fléchés, une case
 // définition et sa flèche, un mur à crâne, une torche, les lettres de CRYPTE.
 // Usage : node tools/crypte/icones.mjs

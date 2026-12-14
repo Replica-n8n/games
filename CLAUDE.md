@@ -756,7 +756,7 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   au repos et en alerte, `docs/ghost-train-cachettes.png`). Un fantôme occupé ne doit pas être assis
   là où vise le rayon en entrant (160, 90) : `MANIES.grace` protège seulement le premier instant.
 
-- **`crypte/`** : « Crypte des Mots », mots fléchés en donjon (plan en 6 étapes, prompt
+- **`crypte/`** : « Lettres & Dragons » (ex-« Crypte des Mots », renommé le 2026-12-14 : le dossier, la sauvegarde et le cache gardent « crypte »), mots fléchés en donjon (plan en 6 étapes, prompt
   et POC d'origine faits avec Claude chat : ne pas s'y fier à 100 %). Le moteur
   (`crypte/engine/`) est PUR et typé JSDoc ; l'écran (`app.js`) ne fait que traduire
   gestes en actions et événements en effets. Outils dans `tools/crypte/` (son propre

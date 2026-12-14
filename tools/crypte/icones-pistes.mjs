@@ -1,4 +1,4 @@
-// Planche de pistes d'icône pour Crypte des Mots : chaque piste en grand (carré et
+// Planche de pistes d'icône pour Lettres & Dragons : chaque piste en grand (carré et
 // découpée en rond comme sur Android), puis toutes en petit sur un faux écran d'accueil.
 // Usage : node tools/crypte/icones-pistes.mjs  →  docs/crypte-icones-pistes.png
 import { chromium } from 'playwright';

@@ -92,7 +92,7 @@ button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .pas svg{width:24px;height:24px;fill:none;stroke:var(--encre);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .avancer{right:8px}
 .verrous{position:absolute;inset:-6px -4px;display:flex;justify-content:center;align-items:center;gap:0;pointer-events:none}
-.verrous>span{width:22px;height:28px;display:none}
+.verrous>span{width:24px;height:30px;display:none}
 .verrous svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 2px #000)}
 .pas.verrouille>svg{opacity:0}
 .pas.verrouille .v-cle,.pas.verrouille .v-mob,.pas.scelle .v-ferme{display:block}

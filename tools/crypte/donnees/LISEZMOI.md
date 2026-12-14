@@ -1,4 +1,4 @@
-# Données des outils de Crypte des Mots
+# Données des outils de Lettres & Dragons
 
 Ces fichiers servent à FABRIQUER les donjons (`generer.mjs`). Aucun n'est envoyé au
 téléphone : le jeu ne reçoit que les donjons finis (`crypte/niveaux/*.json`).
