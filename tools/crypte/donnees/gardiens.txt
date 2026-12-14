@@ -1,0 +1,5 @@
+# Les gardiens possibles (le mot du boss), créatures du folklore et des mythes, domaine public.
+# De 6 à 10 lettres pour 3 salles (2 à 3 gemmes par salle). Majuscules, sans accents.
+DRAGON VAMPIRE GORGONE CHIMERE BASILIC CERBERE CYCLOPE SPHINX KRAKEN SPECTRE MINOTAURE
+MANTICORE LEVIATHAN GRIFFON WIVERNE SALAMANDRE SORCIERE FANTOME MEDUSE ARAIGNEE SERPENT
+CENTAURE HARPIE SIRENE SQUELETTE REVENANT OGRESSE

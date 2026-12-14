@@ -189,13 +189,37 @@ describe('monstre, clé, coffre, gemmes', () => {
     expect(score(N, t.s, CONFIG).monstres).toBe(N.rooms[0].monster.points);
   });
 
-  it('la case clé ouvre la porte : la salle suivante apparaît', () => {
+  it('la clé fait tomber le cadenas, mais le monstre debout garde la porte', () => {
     const t = partie();
     expect(t.s.open).toBe(0);
     t.act({ t: 'toucherCase', k: 1, r: 1, c: 2 });
     expect(t.s.sel).toBeNull(); // salle 2 encore cachée
     t.resoudre(0, 'ELLE'); // clé en (3,6)
+    expect(t.a('cadenas')).toBe(true);
+    expect(t.a('porte')).toBe(false);
+    expect(t.s.open).toBe(0);
+    // Le monstre tombe : la porte s'ouvre, dans le même geste.
+    for (const m of N.rooms[0].words) {
+      if (t.s.mon[0] <= 0) break;
+      if (!t.s.solved[0][t.wi(0, m.answer)]) t.resoudre(0, m.answer);
+    }
+    expect(t.s.mon[0]).toBe(0);
+    expect(t.a('monstreVaincu')).toBe(true);
     expect(t.a('porte')).toBe(true);
+    expect(t.s.open).toBe(1);
+  });
+
+  it('monstre vaincu d’abord : la clé ouvre la porte d’un coup, sans cadenas à part', () => {
+    const t = partie();
+    for (const m of N.rooms[0].words) {
+      if (t.s.mon[0] <= 0) break;
+      if (m.answer !== 'ELLE' && m.answer !== 'FINALE' && m.answer !== 'RE' && m.answer !== 'AIL' && m.answer !== 'ES' && !t.s.solved[0][t.wi(0, m.answer)]) t.resoudre(0, m.answer);
+    }
+    expect(t.s.mon[0]).toBe(0);
+    expect(t.s.open).toBe(0);
+    t.resoudre(0, 'ELLE');
+    expect(t.a('porte')).toBe(true);
+    expect(t.a('cadenas')).toBe(false);
     expect(t.s.open).toBe(1);
   });
 
@@ -216,10 +240,17 @@ describe('monstre, clé, coffre, gemmes', () => {
 describe('fermeture des salles', () => {
   it('entrer dans la salle suivante avec des mots restants demande confirmation', () => {
     const t = partie().resoudre(0, 'ELLE');
+    // La porte attend que le monstre tombe : on bat le rat, sans finir la salle.
+    for (const m of N.rooms[0].words) {
+      if (t.s.mon[0] <= 0) break;
+      if (!t.s.solved[0][t.wi(0, m.answer)]) t.resoudre(0, m.answer);
+    }
+    expect(t.s.open).toBe(1);
     const restants = t.s.solved[0].filter((x) => !x).length;
+    expect(restants).toBeGreaterThan(0);
     const avant = t.s;
     t.act({ t: 'toucherCase', k: 1, r: 1, c: 2 });
-    expect(t.ev).toEqual([{ type: 'demandeFermeture', k: 1, restants, monstreDebout: true }]);
+    expect(t.ev).toEqual([{ type: 'demandeFermeture', k: 1, restants, monstreDebout: false }]);
     expect(t.s.room).toBe(0);
     expect(t.s.sel).toEqual(avant.sel);
     t.act({ t: 'toucherCase', k: 1, r: 1, c: 2, confirme: true });

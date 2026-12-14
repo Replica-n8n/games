@@ -114,6 +114,10 @@ for (const ecran of ECRANS) {
     if (!(await page.getAttribute('#bete', 'class'))?.includes('mort')) faute(`salle ${k + 1} : le monstre battu n'est pas dessiné battu`);
   }
 
+  // La porte est fermée tant que la clé n'est pas gravée : la toucher montre la case clé.
+  await page.tap('#porte');
+  if ((await page.evaluate(() => /** @type {any} */ (window).__crypte.vue())) !== 0) faute('la porte fermée laisse passer');
+  if (!(await page.isVisible('#plateau .lt.montre'))) faute('la porte fermée ne montre pas la case clé');
   // Salle 1 : une erreur d'abord.
   await choisir(0, 0);
   await taper(0, 0, true);
@@ -133,10 +137,10 @@ for (const ecran of ECRANS) {
   await controler('salle 1');
   await photo('4-salle1-finie');
 
-  // Salle 2 : à moitié, puis on tente la salle 3. On y va par le bouton qui remplace l'indice.
-  if (!(await page.isVisible('[data-suite]'))) faute('salle 1 finie : aucun bouton vers la salle 2');
-  await page.tap('[data-suite]');
-  if ((await page.evaluate(() => /** @type {any} */ (window).__crypte.vue())) !== 1) faute('la flèche ne mène pas à la salle 2');
+  // Salle 2 : à moitié, puis on tente la salle 3. On y va par la porte, ouverte par la clé.
+  if (!(await page.isVisible('#porte.ouverte'))) faute('salle 1 finie : la porte n’est pas ouverte');
+  await page.tap('#porte');
+  if ((await page.evaluate(() => /** @type {any} */ (window).__crypte.vue())) !== 1) faute('la porte ne mène pas à la salle 2');
   await choisir(1, 0);
   await taper(1, 0);
   // Rechargement en pleine partie : la saisie et la salle regardée reviennent.
@@ -151,15 +155,36 @@ for (const ecran of ECRANS) {
     const w = /** @type {any} */ (window).__crypte;
     return w.niveau().rooms[1].key;
   });
-  for (let wi = 0; wi < N.rooms[1].words.length && (await etat()).open < 2; wi++) {
+  for (let wi = 0; wi < N.rooms[1].words.length && !(await page.getAttribute('#porte', 'class'))?.includes('sans-cadenas'); wi++) {
     const m = N.rooms[1].words[wi];
     const cells = Array.from({ length: m.answer.length }, (_, i) => (m.d === 'H' ? [m.r, m.c + i] : [m.r + i, m.c]));
     if (!cells.some(([r, c]) => r === prep[0] && c === prep[1])) continue;
     await choisir(1, wi);
     await taper(1, wi);
   }
-  if ((await etat()).open < 2) faute('la clé de la salle 2 n’ouvre pas la porte');
-  await page.tap('#avancer');
+  // La clé fait tomber le cadenas ; le gobelin, debout, garde encore la porte.
+  if ((await etat()).mon[1] <= 0) faute('banc : le gobelin est tombé avant la clé, le cas « gardée » n’est pas essayé');
+  if (!(await page.getAttribute('#porte', 'class'))?.includes('deverrouille')) faute('la clé ne fait pas tomber le cadenas');
+  await page.waitForTimeout(200);
+  await photo('5a-cadenas');
+  await page.tap('#porte');
+  if ((await page.evaluate(() => /** @type {any} */ (window).__crypte.vue())) !== 1) faute('on passe devant un monstre debout');
+  await page.waitForTimeout(400);
+  await photo('5a-gardee');
+  // On bat le gobelin sans finir la salle : la porte s'ouvre alors.
+  for (let wi = 0; wi < N.rooms[1].words.length && (await etat()).mon[1] > 0; wi++) {
+    if ((await etat()).solved[1][wi]) continue;
+    await choisir(1, wi);
+    await taper(1, wi);
+  }
+  if ((await etat()).open < 2) faute('clé et monstre vaincu n’ouvrent pas la porte');
+  if (!(await page.getAttribute('#porte', 'class'))?.includes('ouvre-battant')) faute('la porte ne s’ouvre pas en animation');
+  await page.waitForTimeout(600);
+  await photo('5b-porte-ouvre');
+  await page.waitForTimeout(1200);
+  await photo('5c-porte-ouverte');
+  if ((await etat()).solved[1].every(Boolean)) faute('banc : la salle 2 est finie, la confirmation n’est pas essayée');
+  await page.tap('#porte');
   await page.tap('#plateau .lt');
   if (!(await page.isVisible('#voile:not([hidden])'))) faute('pas de confirmation avant de refermer la salle 2');
   await photo('5-confirmation');
@@ -167,13 +192,13 @@ for (const ecran of ECRANS) {
   if ((await etat()).room !== 1) faute('« Rester » a quand même refermé la salle');
   await page.tap('#reculer');
   await resoudreSalle(1);
-  await page.tap('#avancer');
+  await page.tap('#porte');
 
   // Salle 3, puis le gardien.
   await resoudreSalle(2);
   await page.waitForTimeout(300);
   await photo('6-salle3-finie');
-  await page.tap('#avancer');
+  await page.tap('#porte');
   await controler('gardien');
   await page.tap('[data-boss="0"]');
   for (let i = 0; i < N.boss.answer.length; i++) await page.tap(`[data-k="${i === 0 ? (N.boss.answer[0] === 'Z' ? 'Y' : 'Z') : N.boss.answer[i]}"]`);
@@ -203,7 +228,7 @@ for (const ecran of ECRANS) {
 const img = (/** @type {string} */ f) => 'data:image/png;base64,' + fs.readFileSync(path.join(sortie, f)).toString('base64');
 const pl = await nav.newPage({ viewport: { width: 1600, height: 1200 } });
 await pl.setContent(`<body style="margin:0;background:#ece7dc;padding:24px;display:grid;gap:24px">
-<div style="display:flex;gap:20px">${['3-erreur', '4-salle1-finie', '5-confirmation', '7-gardien', '7b-revele', '8-victoire'].map((n) => `<img src="${img(`pixel9-${n}.png`)}" style="width:245px;border-radius:18px">`).join('')}</div>
+<div style="display:flex;gap:20px">${['3-erreur', '4-salle1-finie', '5a-cadenas', '5a-gardee', '5b-porte-ouvre', '5c-porte-ouverte'].map((n) => `<img src="${img(`pixel9-${n}.png`)}" style="width:245px;border-radius:18px">`).join('')}</div>
 <div style="display:flex;gap:20px">${['3-erreur', '7-gardien'].map((n) => `<img src="${img(`paysage-${n}.png`)}" style="width:732px;border-radius:18px">`).join('')}</div></body>`);
 await pl.screenshot({ path: path.join(racine, 'docs/crypte-etape2.png'), fullPage: true });
 

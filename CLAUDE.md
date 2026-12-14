@@ -768,6 +768,18 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   plans, dessins) : `docs/crypte-originalite.md` ; les créatures du folklore sont libres.
   Le gardien reste une OMBRE jusqu'à la victoire (son dessin donnerait la réponse).
   Les définitions mesurent leur place APRÈS `document.fonts.ready`.
+  **La porte** (1.1.0) : un bouton dessiné dans le couloir (`porte()` de `ui/dessins.js`,
+  quatre calques animés en CSS). Elle ne s'ouvre qu'avec la clé gravée ET le monstre
+  vaincu (`porteOuverte` du moteur ; choix de Julie : le monstre garde la porte) ; la clé
+  seule fait tomber le cadenas (événement `cadenas`).
+  **Fabrication des donjons** (étape 3) : `mots.mjs` (fréquences wordfreq dans
+  `tools/crypte/donnees/frequences-fr.tsv`, CC BY-SA, croisées avec le dictionnaire
+  an-array-of-french-words, moins `donnees/refuses.txt`), `generateur.js` (PUR, graine :
+  aucune horloge, la recherche s'arrête après un nombre de PAS), `generer.mjs`
+  (`--mesure` : réussite, temps, part de mots rares par difficulté), planche
+  `planche-generateur.mjs` -> `docs/crypte-etape3.png`. Un mot refusé à la relecture va
+  dans `refuses.txt`. Licences : `donnees/LISEZMOI.md`. Un brouillon (définitions vides)
+  se valide avec `validerNiveau(n, { brouillon: true })`.
 
 - **`dig/`** : « Dig Zen », fouilles en voxels. SEUL jeu avec une dépendance :
   Three.js r128, recopié dans `dig/lib/` (licence à côté), jamais par CDN.

@@ -489,3 +489,37 @@ export function mur(n) {
   const i = ((n % DECORS_MUR.length) + DECORS_MUR.length) % DECORS_MUR.length;
   return `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="none">${pierres(n)}${DECORS_MUR[i]()}</svg>`;
 }
+
+// ---------- la porte de la salle (bouton du couloir, 46 × 64) ----------
+
+const ARCHE = 'M8 61 V22 C8 6 38 6 38 22 V61 Z';
+
+/**
+ * La porte vers la salle suivante, en quatre calques que le CSS anime : le cadre de
+ * pierre et la lumière de la salle suivante (fixes), le battant (qui pivote sur ses
+ * gonds) et le cadenas (qui tombe quand la clé est gravée).
+ */
+export function porte() {
+  const k = uid('p');
+  const svg = (/** @type {string} */ corps, /** @type {string} */ defs = '') =>
+    `<svg viewBox="0 0 46 64" aria-hidden="true">${defs ? `<defs>${defs}</defs>` : ''}${corps}</svg>`;
+  const cadre = svg(`<path d="M2 63 V22 C2 0 44 0 44 22 V63 Z" fill="url(#${k}c)" stroke="${ENCRE}" stroke-width="2"/>
+<path d="${ARCHE}" fill="#070504" stroke="${ENCRE}" stroke-width="2"/>
+<path d="M2 30 H8 M2 46 H8 M38 30 H44 M38 46 H44 M11 4.6 L14 9.5 M23 1.5 V7 M35 4.6 L32 9.5" stroke="#2a221b" stroke-width="1.6"/>`,
+    `<linearGradient id="${k}c" x1="0" x2="1"><stop offset="0" stop-color="#7a6a58"/><stop offset="1" stop-color="#4a3f34"/></linearGradient>`);
+  const lumiere = svg(`<path d="${ARCHE}" fill="url(#${k}l)"/>
+<path d="M14 61 L23 40 L32 61 Z" fill="#fff6d8" opacity=".35"/>`,
+    `<radialGradient id="${k}l" cx=".5" cy=".75" r=".75"><stop offset="0" stop-color="#fff4cc"/><stop offset=".55" stop-color="#ffc260"/><stop offset="1" stop-color="#a8561a"/></radialGradient>`);
+  const battant = svg(`<path d="${ARCHE}" fill="url(#${k}b)" stroke="${ENCRE}" stroke-width="2"/>
+<path d="M15.5 61 V10.5 M23 61 V7.5 M30.5 61 V10.5" stroke="#2a1a0e" stroke-width="1.6"/>
+<path d="M8 21 H38 M8 50 H38" stroke="#2b2622" stroke-width="3.4"/>
+<path d="M8 21 H38 M8 50 H38" stroke="#6b625a" stroke-width="1.2"/>
+<circle cx="11.5" cy="21" r="1.2" fill="#8a8078"/><circle cx="34.5" cy="21" r="1.2" fill="#8a8078"/><circle cx="11.5" cy="50" r="1.2" fill="#8a8078"/><circle cx="34.5" cy="50" r="1.2" fill="#8a8078"/>`,
+    `<linearGradient id="${k}b" x1="0" x2="1"><stop offset="0" stop-color="#5a3a20"/><stop offset=".5" stop-color="#6e4826"/><stop offset="1" stop-color="#3e2614"/></linearGradient>`);
+  const cadenas = svg(`<path d="M18.5 33 V29 C18.5 23 27.5 23 27.5 29 V33" fill="none" stroke="#3a3430" stroke-width="3.4"/>
+<path d="M18.5 33 V29 C18.5 23 27.5 23 27.5 29 V33" fill="none" stroke="#a8a098" stroke-width="1.4"/>
+<rect x="15" y="32" width="16" height="13" rx="2.5" fill="url(#${k}o)" stroke="${ENCRE}" stroke-width="1.8"/>
+<circle cx="23" cy="37" r="2" fill="${ENCRE}"/><path d="M22.2 37.5 h1.6 l.6 4 h-2.8 z" fill="${ENCRE}"/>`,
+    `<linearGradient id="${k}o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2d27a"/><stop offset="1" stop-color="#a8761e"/></linearGradient>`);
+  return `<span class="p-cadre">${cadre}</span><span class="p-lumiere">${lumiere}</span><span class="p-battant">${battant}</span><span class="p-cadenas">${cadenas}</span>`;
+}

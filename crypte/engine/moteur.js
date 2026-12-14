@@ -60,8 +60,12 @@ export function restaurer(brut, niveau, config) {
 
 // ---------- lecture de l'état ----------
 
+/** La clé de la salle k est gravée (son cadenas est tombé). */
 /** @param {Niveau} niveau @param {Etat} s @param {number} k */
-export const porteOuverte = (niveau, s, k) => !!s.lock[k][preparer(niveau)[k].cle];
+export const cleGravee = (niveau, s, k) => !!s.lock[k][preparer(niveau)[k].cle];
+/** La porte s'ouvre quand la clé est gravée ET que le monstre, qui la garde, est vaincu. */
+/** @param {Niveau} niveau @param {Etat} s @param {number} k */
+export const porteOuverte = (niveau, s, k) => cleGravee(niveau, s, k) && s.mon[k] <= 0;
 
 /**
  * Lettres des gemmes figées, dans l'ordre des salles.
@@ -220,6 +224,8 @@ function apresFige(niveau, s, k, ev, avant) {
     s.inv[rm.item]++;
     ev.push({ type: 'coffre', k, item: rm.item });
   }
+  const cadenas = s.lock[k][pr.cle] && !avant[pr.cle];
+  if (cadenas && s.mon[k] > 0) ev.push({ type: 'cadenas', k });
   if (porteOuverte(niveau, s, k) && s.open === k) {
     s.open = k + 1;
     ev.push({ type: 'porte', k, boss: k + 1 >= niveau.rooms.length });

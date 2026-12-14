@@ -83,6 +83,7 @@
  *  {type: 'motFaux', k: number, wi: number, saisie: string, coeurPerdu: boolean} |
  *  {type: 'monstreVaincu', k: number, name: string, points: number} |
  *  {type: 'coffre', k: number, item: Objet} |
+ *  {type: 'cadenas', k: number} |
  *  {type: 'porte', k: number, boss: boolean} |
  *  {type: 'gemme', k: number, lettre: string} |
  *  {type: 'salleTerminee', k: number} |

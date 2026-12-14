@@ -11,7 +11,7 @@ export const SchemaMot = z.object({
   r: z.number().int().min(1).max(6),
   c: z.number().int().min(1).max(6),
   answer: lettres.min(2).max(6),
-  clue: z.string().trim().min(1),
+  clue: z.string(),
 });
 
 export const SchemaSalle = z.object({
@@ -33,7 +33,7 @@ export const SchemaNiveau = z.object({
   seed: z.number().int(),
   difficulty: z.number().int().min(1).max(4),
   rooms: z.array(SchemaSalle).min(1),
-  boss: z.object({ answer: lettres.min(2), clue: z.string().trim().min(1) }),
+  boss: z.object({ answer: lettres.min(2), clue: z.string() }),
 });
 
 /** Nombre de mots maximal d'une définition posée dans une case. */
@@ -41,9 +41,11 @@ export const MOTS_PAR_DEFINITION = 5;
 
 /**
  * @param {unknown} brut
+ * @param {{brouillon?: boolean, refuses?: Set<string>}} [o]  brouillon : les définitions ne sont
+ *   pas encore écrites (sortie du générateur) ; refuses : mots que le jeu ne pose jamais
  * @returns {string[]}
  */
-export function validerNiveau(brut) {
+export function validerNiveau(brut, o = {}) {
   const lu = SchemaNiveau.safeParse(brut);
   if (!lu.success) {
     return lu.error.issues.map((i) => 'schéma ' + i.path.join('.') + ' : ' + i.message);
@@ -51,6 +53,7 @@ export function validerNiveau(brut) {
   const niveau = lu.data;
   /** @type {string[]} */
   const err = [];
+  if (!o.brouillon && !niveau.boss.clue.trim()) err.push('le gardien n’a pas de définition');
   /** @type {Map<string, string>} */
   const vus = new Map();
 
@@ -93,7 +96,9 @@ export function validerNiveau(brut) {
       }
       const fin = [w.r + dr * w.answer.length, w.c + dc * w.answer.length];
       if (lettre(fin[0], fin[1])) err.push(`${W} : le mot continue après sa dernière lettre`);
+      if (!w.clue.trim() && !o.brouillon) err.push(`${W} : définition vide`);
       const nbMots = w.clue.trim().split(/\s+/).length;
+      if (o.refuses && o.refuses.has(w.answer)) err.push(`${W} : mot refusé (donnees/refuses.txt)`);
       if (nbMots > MOTS_PAR_DEFINITION) err.push(`${W} : définition de ${nbMots} mots (max ${MOTS_PAR_DEFINITION})`);
       const avant = vus.get(w.answer);
       if (avant) err.push(`${W} : mot déjà présent (${avant})`);
@@ -116,6 +121,11 @@ export function validerNiveau(brut) {
     };
     surLettre('la clé', rm.key);
     surLettre('le coffre', rm.chest);
+    // La clé et le coffre se méritent : deux mots passent par leur case.
+    for (const [nom, p] of /** @type {const} */ ([['la clé', rm.key], ['le coffre', rm.chest]])) {
+      if (lettre(p[0], p[1]) && (couverture.get(p[0] + ',' + p[1]) || 0) < 2) err.push(`${S} : ${nom} (${p}) n'est pas sur une case croisée`);
+    }
+    if (rm.key[0] === rm.chest[0] && rm.key[1] === rm.chest[1]) err.push(`${S} : la clé et le coffre sont sur la même case`);
     const gemmes = new Set();
     for (const p of rm.gems) {
       surLettre('une gemme', p);
