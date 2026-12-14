@@ -183,6 +183,15 @@ for (const ecran of ECRANS) {
   // On bat le monstre sans finir la salle : son cadenas saute, la flèche apparaît.
   await battre(1);
   if ((await etat()).open < 2) faute('clé et monstre vaincu n’ouvrent pas le passage');
+  // Le monstre vaincu ne frappe plus : une erreur ne coûte aucun cœur.
+  {
+    const av = await etat();
+    const wi = N.rooms[1].words.findIndex((/** @type {any} */ _m, /** @type {number} */ i) => !av.solved[1][i]);
+    await choisir(1, wi);
+    await taper(1, wi, true);
+    if ((await etat()).pv !== av.pv) faute('le monstre vaincu frappe encore');
+    if ((await page.getAttribute('#bete', 'class'))?.includes('frappe')) faute('le monstre vaincu fait le geste de frapper');
+  }
   if (!(await page.getAttribute('#vMob', 'class'))?.includes('parti')) faute('le cadenas du monstre ne saute pas');
   await page.waitForTimeout(250);
   await photo('5c-saute');

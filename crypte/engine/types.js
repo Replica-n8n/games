@@ -80,7 +80,7 @@
 /**
  * @typedef {(
  *  {type: 'motJuste', k: number, wi: number, answer: string, cascade: boolean} |
- *  {type: 'motFaux', k: number, wi: number, saisie: string, coeurPerdu: boolean} |
+ *  {type: 'motFaux', k: number, wi: number, saisie: string, coeurPerdu: boolean, monstreMort: boolean} |
  *  {type: 'monstreVaincu', k: number, name: string, points: number} |
  *  {type: 'coffre', k: number, item: Objet} |
  *  {type: 'cadenas', k: number} |

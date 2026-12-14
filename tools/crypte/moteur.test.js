@@ -157,6 +157,22 @@ describe('vérification immédiate', () => {
     expect(t.s.sel).toMatchObject({ cur: [2, 1] });
   });
 
+  it('monstre vaincu : une erreur ne coûte plus de cœur (personne ne frappe), mais elle compte', () => {
+    const t = partie();
+    for (const m of N.rooms[0].words) {
+      if (t.s.mon[0] <= 0) break;
+      t.resoudre(0, m.answer);
+    }
+    expect(t.s.mon[0]).toBeLessThanOrEqual(0);
+    const reste = N.rooms[0].words.find((m) => !t.s.solved[0][t.wi(0, m.answer)]);
+    expect(reste).toBeDefined();
+    const faux = (/** @type {any} */ (reste)).answer.replace(/./g, (/** @type {string} */ c) => (c === 'Z' ? 'Y' : 'Z'));
+    t.choisir(0, (/** @type {any} */ (reste)).answer).taper(faux);
+    expect(t.ev[0]).toMatchObject({ type: 'motFaux', coeurPerdu: false, monstreMort: true });
+    expect(t.s.pv).toBe(5);
+    expect(t.s.erreurs[`0:${t.wi(0, (/** @type {any} */ (reste)).answer)}`]).toBe(1);
+  });
+
   it('pénalité douce : la première erreur de chaque mot est gratuite', () => {
     const t = partie(configAvec({ penaliteDouce: true }));
     t.choisir(0, 'BAR').taper('BOX');

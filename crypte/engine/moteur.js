@@ -236,13 +236,16 @@ function apresFige(niveau, s, k, ev, avant) {
 }
 
 /**
- * Le joueur perd un cœur, sauf pénalité douce et première erreur sur ce mot.
- * @param {Etat} s @param {Config} config @param {string} cle
+ * Le joueur perd un cœur, sauf pénalité douce et première erreur sur ce mot, et sauf
+ * si le monstre de la salle est déjà vaincu : c'est lui qui frappe, un mort ne frappe
+ * plus (avant la 1.4.1 il frappait encore). L'erreur compte quand même (partage).
+ * @param {Etat} s @param {Config} config @param {string} cle @param {boolean} [personne]
  * @returns {boolean} un cœur a-t-il été perdu
  */
-function erreur(s, config, cle) {
+function erreur(s, config, cle, personne = false) {
   const n = (s.erreurs[cle] || 0) + 1;
   s.erreurs[cle] = n;
+  if (personne) return false;
   if (config.penaliteDouce && n === 1) return false;
   s.pv = Math.max(0, s.pv - 1);
   if (s.pv === 0) s.lost = true;
@@ -290,10 +293,11 @@ function verifierMot(niveau, config, s, k, wi, ev) {
     motSuivant(niveau, s, k);
   } else {
     const saisie = m.cells.map(([r, c]) => s.grid[k][P(r, c)]).join('');
-    const coeurPerdu = erreur(s, config, k + ':' + wi);
+    const monstreMort = s.mon[k] <= 0;
+    const coeurPerdu = erreur(s, config, k + ':' + wi, monstreMort);
     for (const [r, c] of m.cells) if (!s.lock[k][P(r, c)]) delete s.grid[k][P(r, c)];
     s.sel = { k, wi, cur: premiereLibre(s, k, m.cells) };
-    ev.push({ type: 'motFaux', k, wi, saisie, coeurPerdu });
+    ev.push({ type: 'motFaux', k, wi, saisie, coeurPerdu, monstreMort });
     if (s.lost) ev.push({ type: 'defaite' });
   }
 }

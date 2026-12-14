@@ -398,6 +398,7 @@ function effets(ev, pv = [...s.mon]) {
       case 'motFaux':
         rejouer(document.querySelector('#plateau .grille'), 'secoue');
         if (e.coeurPerdu) { coupRecu(); dits.push('Ce n’est pas ça. Le monstre frappe'); }
+        else if (e.monstreMort) dits.push('Ce n’est pas ça');
         else dits.push('Ce n’est pas ça. Premier essai pardonné');
         ton = 'mal';
         break;
@@ -493,7 +494,7 @@ function regles(apres) {
   ouvrir(`<h2>Comment jouer</h2><ul>
 <li>Chaque salle est une grille de mots fléchés. La flèche ▸ ou ▾ donne le sens du mot.</li>
 <li>Touchez une case ou une définition, puis tapez. Touchez encore la case pour changer de sens.</li>
-<li>Mot juste : il se grave et blesse le monstre. Mot faux : le monstre frappe, un cœur de moins.</li>
+<li>Mot juste : il se grave et blesse le monstre. Mot faux : le monstre frappe, un cœur de moins. Vaincu, il ne frappe plus.</li>
 <li>Deux cadenas ferment la flèche ▸ : ${ic(D.cle())} gravez la clé, et battez le monstre. Avancer referme la salle derrière vous.</li>
 <li>${ic(D.coffre())} donne un objet : ${ic(D.lanterne())} une lettre, ${ic(D.parchemin())} un mot, ${ic(D.potion())} un cœur.</li>
 <li>${ic(D.gemme())} Les gemmes donnent les lettres du nom du gardien.</li></ul>`, [['C’est parti', apres || null]], apres);
