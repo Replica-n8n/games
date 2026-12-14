@@ -783,6 +783,13 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   `docs/crypte-relecture.html` (cocher, copier). La sauvegarde porte l'`id` du donjon ; les
   donjons gagnés sont dans `crypte:faits`. Le donjon d'exemple ne vit plus que dans les tests
   (`tools/crypte/exemple.json`).
+  **Donjon du jour, statistiques, partage, réglages** (étape 5, 1.4.0) : tout le calcul est
+  PUR dans `engine/jour.js` (la date est toujours passée ; `donjonDuJour` : difficulté par jour
+  de la semaine, jamais deux fois le même deux jours de suite ; `serie`, `noterPartie`,
+  `texteResultat` sans aucune lettre), testé par `tools/crypte/jour.test.js`. Deux parties
+  rangées à part : la campagne (`crypte:partie`) et le jour (`crypte:jour`, avec sa date ;
+  une seule tentative, pas de « Recommencer »). `mode` dit laquelle se joue. Statistiques
+  `crypte:stats`, réglages `crypte:reglages` (vibrations, pénalité douce, lue par `cfg()`).
   **Fabrication des donjons** (étape 3) : `mots.mjs` (fréquences wordfreq dans
   `tools/crypte/donnees/frequences-fr.tsv`, CC BY-SA, croisées avec le dictionnaire
   an-array-of-french-words, moins `donnees/refuses.txt`), `generateur.js` (PUR, graine :

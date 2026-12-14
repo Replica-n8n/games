@@ -19,10 +19,11 @@
   <div class="titre-vue" id="titreVue"></div>
   <h1>Lettres<br><small>&amp;</small> Dragons</h1>
   <div class="actions">
-    <button id="bJouer" class="principal" hidden>Reprendre</button>
+    <button id="bJour" class="jour principal"><span class="titre">Donjon du jour</span></button>
+    <button id="bJouer" class="second" hidden>Reprendre</button>
     <div id="niveaux" class="niveaux"></div>
     <button id="bNouvelle" class="second" hidden>Nouvelle partie</button>
-    <button id="bRegles" class="second">Comment jouer</button>
+    <div id="outils" class="outils"><button id="bStats" class="second">Statistiques</button><button id="bReglages" class="second">Réglages</button><button id="bRegles" class="second">Règles</button></div>
     <button id="instBtn" class="second" hidden>Installer le jeu</button>
     <p id="instAide" class="aide" hidden></p>
     <button id="bMaj" class="second maj" hidden>Nouvelle version : recharger</button>
@@ -56,5 +57,6 @@
   <div class="carte" id="carte" role="dialog" aria-modal="true"></div>
 </div>
 <script type="module" src="app.js"></script>
+<div id="toast" class="toast" role="status"></div>
 </body>
 </html>

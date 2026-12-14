@@ -2,7 +2,8 @@
 // l'état, on traduit les gestes en actions et les événements en effets.
 import { nouvellePartie, restaurer, jouer, score, rang, gemmesRecoltees, cleGravee } from './engine/moteur.js';
 import { preparer, P, motsDeDefinition } from './engine/niveau.js';
-import { CONFIG } from './engine/config.js';
+import { CONFIG, configAvec } from './engine/config.js';
+import { cleDuJour, donjonDuJour, statsVides, noterPartie, serie, texteResultat } from './engine/jour.js';
 import * as D from './ui/dessins.js';
 
 /** @typedef {import('./engine/types.js').Niveau} Niveau */
@@ -12,13 +13,25 @@ import * as D from './ui/dessins.js';
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
 // Pages peut servir l'ancienne page avec le nouveau script : ce qui est neuf se crée ici.
-if (!document.getElementById('niveaux')) {
-  const el = document.createElement('div');
-  el.id = 'niveaux';
-  el.className = 'niveaux';
-  $('bRegles').before(el);
+/** @param {string} id @param {string} tag @param {string} cls @param {(el: HTMLElement) => void} poser */
+function assurer(id, tag, cls, poser) {
+  if (document.getElementById(id)) return;
+  const el = document.createElement(tag);
+  el.id = id;
+  el.className = cls;
+  poser(el);
 }
+assurer('niveaux', 'div', 'niveaux', (el) => $('bRegles').before(el));
+assurer('bJour', 'button', 'jour principal', (el) => $('bJouer').before(el));
+assurer('outils', 'div', 'outils', (el) => $('bRegles').before(el));
+assurer('bStats', 'button', 'second', (el) => { el.textContent = 'Statistiques'; $('outils').append(el); });
+assurer('bReglages', 'button', 'second', (el) => { el.textContent = 'Réglages'; $('outils').append(el); });
+assurer('toast', 'div', 'toast', (el) => { el.setAttribute('role', 'status'); document.body.append(el); });
 const CLE = 'crypte:partie';
+/** La partie du donjon du jour, à part : elle ne touche pas à la campagne. */
+const CLE_JOUR = 'crypte:jour';
+const STATS = 'crypte:stats';
+const REGLAGES = 'crypte:reglages';
 const REGLES_VUES = 'crypte:regles';
 /** Meilleur score de chaque donjon gagné, par id. */
 const FAITS = 'crypte:faits';
@@ -36,6 +49,20 @@ let s;
 let vue = 0;
 /** @type {'accueil'|'jeu'} */
 let ecran = 'accueil';
+/** La partie jouée : la campagne (une difficulté, un donjon) ou le donjon du jour. @type {'campagne'|'jour'} */
+let mode = 'campagne';
+
+/** @returns {any} */
+const lire = (/** @type {string} */ cle, /** @type {any} */ defaut) => {
+  try { const v = JSON.parse(localStorage.getItem(cle) || 'null'); return v ?? defaut; } catch { return defaut; }
+};
+const ecrire = (/** @type {string} */ cle, /** @type {any} */ v) => { try { localStorage.setItem(cle, JSON.stringify(v)); } catch { /* stockage plein ou refusé */ } };
+/** Réglages du joueur : vibrations, pénalité douce (pas de cœur perdu au premier essai raté d'un mot). */
+const reglages = () => ({ vibrer: true, douce: false, ...lire(REGLAGES, {}) });
+const cfg = () => configAvec({ penaliteDouce: reglages().douce });
+/** @returns {import('./engine/jour.js').Stats} */
+const stats = () => ({ ...statsVides(), ...lire(STATS, {}) });
+const aujourdhui = () => cleDuJour(new Date());
 
 const NB = () => N.rooms.length;
 const OBJETS = /** @type {const} */ (['lanterne', 'parchemin', 'potion']);
@@ -45,27 +72,36 @@ const DESSIN_OBJET = { lanterne: D.lanterne, parchemin: D.parchemin, potion: D.p
 // ------------------------------------------------------------ sauvegarde
 
 function sauver() {
-  try { localStorage.setItem(CLE, JSON.stringify({ id: N.id, etat: s, vue })); } catch { /* stockage plein ou refusé */ }
+  if (mode === 'jour') ecrire(CLE_JOUR, { date: aujourdhui(), id: N.id, etat: s, vue });
+  else ecrire(CLE, { id: N.id, etat: s, vue });
+}
+/** Une partie rangée (campagne ou jour), si son donjon existe encore. @param {string} cle */
+function lireSlot(cle) {
+  const brut = lire(cle, null);
+  const n = brut && typeof brut.id === 'string' ? trouver(brut.id) : undefined;
+  if (!n) return null;
+  if (cle === CLE_JOUR && brut.date !== aujourdhui()) return null;
+  const e = restaurer(brut.etat, n, cfg());
+  return { N: n, s: e, vue: Number.isInteger(brut.vue) ? Math.max(0, Math.min(brut.vue, e.open)) : e.room };
+}
+/** @param {'campagne'|'jour'} m */
+function ouvrirSlot(m) {
+  mode = m;
+  const sl = lireSlot(m === 'jour' ? CLE_JOUR : CLE);
+  if (sl) { N = sl.N; s = sl.s; vue = sl.vue; return; }
+  choisirNiveau(m === 'jour' ? donjonDuJour(PACKS, aujourdhui()) : PACKS[1][0]);
 }
 /** @param {string} id */
 const trouver = (id) => DIFS.flatMap((d) => PACKS[d]).find((n) => n.id === id);
-/** La partie rangée, si son donjon existe encore (celle de la 1.x, sans id, est oubliée). */
-function charger() {
-  let brut = null;
-  try { brut = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch { brut = null; }
-  const n = brut && typeof brut.id === 'string' ? trouver(brut.id) : undefined;
-  if (!n) { choisirNiveau(PACKS[1][0]); return; }
-  N = n;
-  s = restaurer(brut.etat, N, CONFIG);
-  vue = Number.isInteger(brut.vue) ? Math.max(0, Math.min(brut.vue, s.open)) : s.room;
-}
+/** Au démarrage : la campagne rangée (celle de la 1.x, sans id, est oubliée). */
+function charger() { ouvrirSlot('campagne'); }
 /** @param {Niveau} n */
 function choisirNiveau(n) {
   N = n;
-  s = nouvellePartie(N, CONFIG);
+  s = nouvellePartie(N, cfg());
   vue = 0;
 }
-const enCours = () => !s.won && !s.lost && (s.open > 0 || s.room > 0 || Object.keys(s.grid[0]).length > 0);
+const enCours = (/** @type {Etat} */ e = s) => !e.won && !e.lost && (e.open > 0 || e.room > 0 || Object.keys(e.grid[0]).length > 0);
 /** @returns {Record<string, number>} */
 function faits() {
   try { return JSON.parse(localStorage.getItem(FAITS) || '{}') || {}; } catch { return {}; }
@@ -113,7 +149,7 @@ let verrous = { vue: -1, cle: false, mob: false, libre: false };
 function rendre() {
   const nb = NB();
   const cs = mesurer();
-  const sc = score(N, s, CONFIG);
+  const sc = score(N, s, cfg());
 
   $('coeurs').innerHTML = Array.from({ length: CONFIG.coeursMax }, (_, i) => `<span>${D.coeur(i < s.pv)}</span>`).join('');
   $('coeurs').setAttribute('aria-label', `${s.pv} cœurs sur ${CONFIG.coeursMax}`);
@@ -294,7 +330,7 @@ function deborde(cl) {
 /** @param {Action} a */
 function agir(a) {
   const pvAvant = [...s.mon];
-  const r = jouer(N, CONFIG, s, a);
+  const r = jouer(N, cfg(), s, a);
   s = r.etat;
   const dem = r.ev.find((e) => e.type === 'demandeFermeture');
   const ent = r.ev.find((e) => e.type === 'entree');
@@ -331,7 +367,7 @@ function rejouer(el, cls) {
   el.classList.add(cls);
 }
 /** @param {number|number[]} motif */
-const vibrer = (motif) => { try { navigator.vibrate && navigator.vibrate(motif); } catch { /* rien */ } };
+const vibrer = (motif) => { if (!reglages().vibrer) return; try { navigator.vibrate && navigator.vibrate(motif); } catch { /* rien */ } };
 
 /** @param {Evenement[]} ev @param {number[]} pv  vie des monstres AVANT le geste : un monstre battu ne prend plus de coups */
 function effets(ev, pv = [...s.mon]) {
@@ -404,10 +440,10 @@ function effets(ev, pv = [...s.mon]) {
         dits.push(`${nomPropre(N.boss.answer)} est vaincu`);
         ton = 'bien';
         vibrer([30, 60, 30, 60, 120]);
-        setTimeout(fin, reduit.matches ? 200 : 1100);
+        setTimeout(() => fin(), reduit.matches ? 200 : 1100);
         break;
       case 'defaite':
-        setTimeout(fin, reduit.matches ? 200 : 900);
+        setTimeout(() => fin(), reduit.matches ? 200 : 900);
         break;
     }
   }
@@ -463,34 +499,98 @@ function regles(apres) {
 <li>${ic(D.gemme())} Les gemmes donnent les lettres du nom du gardien.</li></ul>`, [['C’est parti', apres || null]], apres);
 }
 
+function ouvrirStats() {
+  const st = stats();
+  const f = faits();
+  const tuile = (/** @type {string|number} */ v, /** @type {string} */ l) => `<div class="tuile"><b>${v}</b><span>${l}</span></div>`;
+  const jours = Object.values(st.jours);
+  ouvrir(`<h2>Statistiques</h2><div class="tuiles">
+${tuile(st.jouees, 'parties')}
+${tuile(st.jouees ? Math.round((100 * st.gagnees) / st.jouees) + ' %' : '-', 'victoires')}
+${tuile(st.mots, 'mots gravés')}
+${tuile(jours.filter((x) => x > 0).length, 'donjons du jour gagnés')}
+${tuile(serie(st, aujourdhui()), 'jours d’affilée')}
+${tuile(st.meilleure, 'meilleure série')}
+</div><h3>Donjons gagnés</h3>${DIFS.map((d) => {
+    const n = PACKS[d].filter((x) => x.id in f).length;
+    const best = PACKS[d].reduce((a, x) => Math.max(a, f[x.id] || 0), 0);
+    return `<div class="ligne"><span>${NOM_DIF[d]}</span><b>${n} / ${PACKS[d].length}${best ? ` · record ${best}` : ''}</b></div>`;
+  }).join('')}`, [['Fermer', null]]);
+}
+
+/** @param {() => void} [apres] */
+function ouvrirReglages(apres) {
+  const r = reglages();
+  const bascule = (/** @type {string} */ cle, /** @type {string} */ titre, /** @type {string} */ aide, /** @type {boolean} */ on) =>
+    `<label class="bascule"><span><b>${titre}</b><small>${aide}</small></span><input type="checkbox" data-reglage="${cle}"${on ? ' checked' : ''}></label>`;
+  ouvrir(`<h2>Réglages</h2>
+${bascule('vibrer', 'Vibrations', 'Le téléphone vibre aux mots justes et aux coups', r.vibrer)}
+${bascule('douce', 'Pénalité douce', 'Le premier essai raté d’un mot ne coûte pas de cœur', r.douce)}`, [['Fermer', apres || null]], apres);
+  for (const i of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-reglage]'))) {
+    i.addEventListener('change', () => ecrire(REGLAGES, { ...reglages(), [/** @type {string} */ (i.dataset.reglage)]: i.checked }));
+  }
+}
+
 function pause() {
   ouvrir('<h2>Pause</h2>', [
     ['Reprendre', null],
     ['Comment jouer', () => regles()],
-    ['Recommencer', () => ouvrir('<h2>Recommencer ?</h2><p>La partie en cours sera effacée.</p>', [['Recommencer', nouvelle], ['Annuler', null]])],
+    ['Réglages', () => ouvrirReglages(pause)],
+    ...(mode === 'jour' ? [] : /** @type {[string, () => void][]} */ ([['Recommencer', () => ouvrir('<h2>Recommencer ?</h2><p>La partie en cours sera effacée.</p>', [['Recommencer', nouvelle], ['Annuler', null]])]])),
     ['Accueil', accueil],
   ]);
 }
 
-function fin() {
-  const sc = score(N, s, CONFIG);
-  if (s.won) {
+/** La partie vient de finir : statistiques et donjons gagnés, une seule fois par partie. */
+function noterFin() {
+  const sc = score(N, s, cfg());
+  if (mode === 'campagne' && s.won) {
     const f = faits();
     f[N.id] = Math.max(f[N.id] || 0, sc.total);
-    try { localStorage.setItem(FAITS, JSON.stringify(f)); } catch { /* rien */ }
+    ecrire(FAITS, f);
   }
+  ecrire(STATS, noterPartie(stats(), { gagne: s.won, mots: sc.mots, score: sc.total, jour: mode === 'jour' ? aujourdhui() : undefined }));
+}
+
+/** Le texte à partager, façon Wordle. */
+function resultat() {
+  const [, m, j] = aujourdhui().split('-');
+  const titre = mode === 'jour' ? `Lettres & Dragons · donjon du jour ${j}/${m} (${NOM_DIF[N.difficulty]})` : `Lettres & Dragons · ${NOM_DIF[N.difficulty]}, donjon ${numero(N)}`;
+  return texteResultat(N, s, { titre, score: score(N, s, cfg()).total }) + '\n' + new URL('./', location.href).href;
+}
+function partager() {
+  const texte = resultat();
+  const copier = () => (navigator.clipboard ? navigator.clipboard.writeText(texte).then(() => annoncer('Résultat copié')) : Promise.reject()).catch(() => annoncer('Partage impossible ici'));
+  if (navigator.share) navigator.share({ text: texte }).catch((e) => { if (e && e.name !== 'AbortError') copier(); });
+  else copier();
+}
+let minuteToast = 0;
+/** Un message bref en bas de l'écran, hors du jeu (l'accueil n'a pas de bulle). @param {string} texte */
+function annoncer(texte) {
+  const t = $('toast');
+  t.textContent = texte;
+  t.classList.add('vu');
+  clearTimeout(minuteToast);
+  minuteToast = window.setTimeout(() => t.classList.remove('vu'), 2200);
+}
+
+function fin(noter = true) {
+  const sc = score(N, s, cfg());
+  if (noter) noterFin();
   const pt = CONFIG.points;
   const l = (/** @type {string} */ t, /** @type {number} */ v) => `<div class="ligne"><span>${t}</span><b>${v}</b></div>`;
-  ouvrir(`<h2>${s.won ? 'Victoire' : 'Vous êtes tombé'}</h2>
+  ouvrir(`${mode === 'jour' ? '<p class="sur">Donjon du jour</p>' : ''}<h2>${s.won ? 'Victoire' : 'Vous êtes tombé'}</h2>
 ${l(`Mots gravés (${sc.mots})`, sc.mots * pt.mot)}
 ${l(`Coffres (${sc.coffres})`, sc.coffres * pt.coffre)}
 ${l(`Gemmes (${sc.gemmes})`, sc.gemmes * pt.gemme)}
 ${l('Monstres vaincus', sc.monstres)}
 ${s.won ? l(`Gardien et cœurs restants (${s.pv})`, sc.bonus) : ''}
 <div class="ligne total"><span>Total</span><b>${sc.total}</b></div>
-<p class="rang">${rang(N, CONFIG, sc.total)}</p>
+<p class="rang">${rang(N, cfg(), sc.total)}</p>
 ${s.aides ? `<p style="text-align:center;color:var(--doux)">${s.aides} aide${s.aides > 1 ? 's' : ''} utilisée${s.aides > 1 ? 's' : ''}</p>` : ''}`,
-  s.won ? [['Donjon suivant', () => lancer(prochain(N.difficulty))], ['Accueil', accueil]] : [['Réessayer', nouvelle], ['Accueil', accueil]]);
+  mode === 'jour' ? [['Partager', () => { partager(); accueil(); }], ['Accueil', accueil]]
+    : s.won ? [['Donjon suivant', () => lancer(prochain(N.difficulty))], ['Partager', () => { partager(); accueil(); }], ['Accueil', accueil]]
+      : [['Réessayer', nouvelle], ['Accueil', accueil]]);
 }
 
 // ------------------------------------------------------------ écrans
@@ -500,21 +600,41 @@ function accueil() {
   $('jeu').hidden = true;
   $('accueil').hidden = false;
   $('titreVue').innerHTML = D.couloir('ouverte') + `<div class="bete ombre">${dessinGardien()}</div>`;
-  const reprendre = enCours();
+  const camp = lireSlot(CLE);
+  const reprendre = !!camp && enCours(camp.s);
   $('bJouer').hidden = !reprendre;
-  $('bJouer').innerHTML = `Reprendre<small>${NOM_DIF[N.difficulty]} · donjon ${numero(N)}</small>`;
+  $('bJouer').className = 'second';
+  if (camp) $('bJouer').innerHTML = `Reprendre<small>${NOM_DIF[camp.N.difficulty]} · donjon ${numero(camp.N)}</small>`;
   $('bNouvelle').hidden = true;
+  // Le donjon du jour : à jouer, en cours, ou fini (son score, la série).
+  const jr = lireSlot(CLE_JOUR);
+  const nj = jr ? jr.N : donjonDuJour(PACKS, aujourdhui());
+  const fini = !!jr && (jr.s.won || jr.s.lost);
+  const st = stats();
+  const sr = serie(st, aujourdhui());
+  const etatJour = !jr || !enCours(jr.s) && !fini ? 'À jouer' : fini ? (jr.s.won ? `Gagné · ${score(jr.N, jr.s, cfg()).total} points` : 'Perdu · revenez demain') : 'En cours';
+  $('bJour').className = 'jour' + (fini ? ' fait' : ' principal');
+  $('bJour').innerHTML = `<span class="titre">Donjon du jour</span><small>${NOM_DIF[nj.difficulty]} · ${etatJour}${sr > 1 ? ` · ${sr} jours d’affilée` : ''}</small>`;
   const f = faits();
   $('niveaux').innerHTML = DIFS.map((d) => {
     const n = PACKS[d].filter((x) => x.id in f).length;
-    return `<button class="niv${reprendre ? '' : d === 1 && !n ? ' principal' : ''}" data-dif="${d}" aria-label="${NOM_DIF[d]} : ${n} donjons gagnés sur ${PACKS[d].length}"><b>${NOM_DIF[d]}</b><span class="crane">${'<i></i>'.repeat(d)}</span><small>${n} / ${PACKS[d].length}</small></button>`;
+    return `<button class="niv" data-dif="${d}" aria-label="${NOM_DIF[d]} : ${n} donjons gagnés sur ${PACKS[d].length}"><b>${NOM_DIF[d]}</b><span class="crane">${'<i></i>'.repeat(d)}</span><small>${n} / ${PACKS[d].length}</small></button>`;
   }).join('');
   majInstaller();
   prendreMaj();
 }
 
+/** Le donjon du jour touché à l'accueil : on y entre, ou on revoit son résultat s'il est fini. */
+function jour() {
+  ouvrirSlot('jour');
+  if (s.won || s.lost) { fin(false); return; }
+  sauver();
+  entrerJeu();
+}
+
 /** Une difficulté touchée à l'accueil : son prochain donjon, après confirmation s'il faut abandonner la partie en cours. @param {number} d */
 function choisirDif(d) {
+  ouvrirSlot('campagne');
   const n = prochain(d);
   if (enCours() && n.id !== N.id) {
     ouvrir(`<h2>Abandonner ?</h2><p>La partie en cours (${NOM_DIF[N.difficulty]}, donjon ${numero(N)}) sera perdue.</p>`, [['Abandonner', () => lancer(n)], ['Annuler', null]]);
@@ -532,7 +652,11 @@ function lancer(n) {
 }
 
 function entrerJeu() {
-  if (s.won || s.lost) { nouvelle(); return; }
+  if (s.won || s.lost) {
+    if (mode === 'jour') { fin(false); return; }
+    nouvelle();
+    return;
+  }
   ecran = 'jeu';
   $('accueil').hidden = true;
   $('jeu').hidden = false;
@@ -547,7 +671,7 @@ function entrerJeu() {
 }
 
 function nouvelle() {
-  s = nouvellePartie(N, CONFIG);
+  s = nouvellePartie(N, cfg());
   vue = 0;
   sauver();
   ecran = 'accueil';
@@ -600,7 +724,10 @@ $('reculer').addEventListener('click', () => {
   regarder(vue - 1);
 });
 $('bMenu').addEventListener('click', pause);
-$('bJouer').addEventListener('click', entrerJeu);
+$('bJouer').addEventListener('click', () => { ouvrirSlot('campagne'); entrerJeu(); });
+$('bJour').addEventListener('click', jour);
+$('bStats').addEventListener('click', ouvrirStats);
+$('bReglages').addEventListener('click', () => ouvrirReglages());
 $('niveaux').addEventListener('click', (e) => {
   const b = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-dif]'));
   if (b) choisirDif(Number(b.dataset.dif));
@@ -705,4 +832,4 @@ charger();
 accueil();
 document.body.dataset.pret = '1';
 // Pour les bancs : lire l'état sans toucher au jeu.
-/** @type {any} */ (window).__crypte = { etat: () => s, vue: () => vue, niveau: () => N };
+/** @type {any} */ (window).__crypte = { etat: () => s, vue: () => vue, niveau: () => N, mode: () => mode, resultat };

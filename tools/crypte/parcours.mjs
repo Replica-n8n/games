@@ -227,6 +227,9 @@ for (const ecran of ECRANS) {
   if (Number(total) !== attendu) faute(`score affiché ${total}, attendu ${attendu}`);
   // « Donjon suivant » : le deuxième Facile. On y quitte la salle 1 inachevée : elle se
   // referme, et la flèche de gauche porte alors un cadenas.
+  const partage = await page.evaluate(() => /** @type {any} */ (window).__crypte.resultat());
+  if (!partage.startsWith('Lettres & Dragons · Facile, donjon 1') || !partage.includes('🐉') || partage.includes(N.rooms[0].words[0].answer)) faute('texte à partager inattendu : ' + partage);
+  if (ecran.nom === 'pixel9') console.log(partage);
   await page.tap('#carte [data-b="0"]');
   const N2 = await page.evaluate(() => /** @type {any} */ (window).__crypte.niveau());
   if (N2.id === N.id || N2.difficulty !== 1) faute('« Donjon suivant » ne mène pas au Facile suivant');
@@ -243,9 +246,39 @@ for (const ecran of ECRANS) {
   await page.waitForTimeout(300);
   await photo('9-scelle');
   await page.tap('#bMenu');
-  await page.tap('#carte [data-b="3"]');
+  if (await page.isVisible('#carte button:text-is("Recommencer")') === false) faute('la pause de la campagne n’offre plus de recommencer');
+  await page.tap('#carte button:text-is("Accueil")');
   if (!(await page.textContent('[data-dif="1"] small'))?.startsWith('1 /')) faute('l’accueil ne compte pas le donjon gagné');
+  if (!(await page.textContent('#bJouer'))?.includes('donjon 2')) faute('l’accueil ne propose pas de reprendre le 2e donjon');
   await photo('10-accueil');
+
+  // Le donjon du jour : une partie à part, qui ne touche pas à la campagne.
+  if (!(await page.textContent('#bJour'))?.includes('À jouer')) faute('le donjon du jour n’est pas « À jouer »');
+  await page.tap('#bJour');
+  if ((await page.evaluate(() => /** @type {any} */ (window).__crypte.mode())) !== 'jour') faute('le donjon du jour ne s’ouvre pas');
+  const NJ = await page.evaluate(() => /** @type {any} */ (window).__crypte.niveau());
+  N.rooms = NJ.rooms; N.boss = NJ.boss;
+  await choisir(0, 0);
+  await taper(0, 0);
+  await page.tap('#bMenu');
+  if (await page.isVisible('#carte button:text-is("Recommencer")')) faute('le donjon du jour se recommence (une seule tentative)');
+  await page.tap('#carte button:text-is("Accueil")');
+  if (!(await page.textContent('#bJour'))?.includes('En cours')) faute('le donjon du jour commencé n’est pas « En cours »');
+  if (!(await page.textContent('#bJouer'))?.includes('donjon 2')) faute('le donjon du jour a écrasé la campagne');
+  // Statistiques : une partie gagnée, ses mots.
+  await page.tap('#bStats');
+  const tuiles = await page.$$eval('.tuile b', (l) => l.map((b) => b.textContent));
+  if (tuiles[0] !== '1' || tuiles[1] !== '100 %') faute(`statistiques fausses : ${tuiles.join(', ')}`);
+  await controler('statistiques');
+  await photo('11-stats');
+  await page.tap('#carte [data-b="0"]');
+  // Réglages : la bascule se retient.
+  await page.tap('#bReglages');
+  await page.tap('.bascule:has([data-reglage="douce"])');
+  await photo('12-reglages');
+  await page.tap('#carte [data-b="0"]');
+  const rg = await page.evaluate(() => JSON.parse(localStorage.getItem('crypte:reglages') || '{}'));
+  if (rg.douce !== true) faute('la pénalité douce ne se retient pas');
   console.log(`${ecran.nom} : joué jusqu’au bout, score ${total}`);
   await ctx.close();
 }
@@ -254,9 +287,9 @@ for (const ecran of ECRANS) {
 const img = (/** @type {string} */ f) => 'data:image/png;base64,' + fs.readFileSync(path.join(sortie, f)).toString('base64');
 const pl = await nav.newPage({ viewport: { width: 1600, height: 1200 } });
 await pl.setContent(`<body style="margin:0;background:#ece7dc;padding:24px;display:grid;gap:24px">
-<div style="display:flex;gap:20px">${['1-accueil', '5a-cle', '5b-garde', '5c-saute', '5d-libre', '5e-quitter', '9-scelle'].map((n) => `<img src="${img(`pixel9-${n}.png`)}" style="width:245px;border-radius:18px">`).join('')}</div>
+<div style="display:flex;gap:20px">${['1-accueil', '8-victoire', '10-accueil', '11-stats', '12-reglages', '5e-quitter', '9-scelle'].map((n) => `<img src="${img(`pixel9-${n}.png`)}" style="width:245px;border-radius:18px">`).join('')}</div>
 <div style="display:flex;gap:20px">${['3-erreur', '7-gardien'].map((n) => `<img src="${img(`paysage-${n}.png`)}" style="width:732px;border-radius:18px">`).join('')}</div></body>`);
-await pl.screenshot({ path: path.join(racine, 'docs/crypte-etape4.png'), fullPage: true });
+await pl.screenshot({ path: path.join(racine, 'docs/crypte-etape5.png'), fullPage: true });
 
 await nav.close();
 srv.arreter();
