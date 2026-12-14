@@ -338,6 +338,21 @@ function toucherCase(niveau, s, k, r, c, confirme, ev) {
 }
 
 /**
+ * Passer dans la salle k par la flèche, AVANT d'y toucher quoi que ce soit : c'est ici
+ * qu'on prévient que la salle quittée se referme (avant, on ne l'apprenait qu'en
+ * touchant une case de la nouvelle salle).
+ * @param {Niveau} niveau @param {Etat} s @param {number} k @param {boolean} confirme
+ * @param {Evenement[]} ev
+ */
+function avancer(niveau, s, k, confirme, ev) {
+  if (k < 0 || k > niveau.rooms.length || k > s.open) return;
+  if (k <= s.room) { ev.push({ type: 'entree', k }); return; }
+  if (!entrer(niveau, s, k, confirme, ev)) return;
+  if (s.sel && !('boss' in s.sel) && s.sel.k < s.room) s.sel = null;
+  ev.push({ type: 'entree', k });
+}
+
+/**
  * @param {Niveau} niveau @param {Etat} s @param {number} i @param {boolean} confirme
  * @param {Evenement[]} ev
  */
@@ -500,6 +515,9 @@ export function jouer(niveau, config, etat, action) {
   switch (action.t) {
     case 'toucherCase':
       toucherCase(niveau, s, action.k, action.r, action.c, !!action.confirme, ev);
+      break;
+    case 'entrer':
+      avancer(niveau, s, action.k, !!action.confirme, ev);
       break;
     case 'toucherBoss':
       toucherBoss(niveau, s, action.i, !!action.confirme, ev);

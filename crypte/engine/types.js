@@ -89,6 +89,7 @@
  *  {type: 'salleTerminee', k: number} |
  *  {type: 'demandeFermeture', k: number, restants: number, monstreDebout: boolean} |
  *  {type: 'salleFermee'} |
+ *  {type: 'entree', k: number} |
  *  {type: 'objetUtilise', item: Objet} |
  *  {type: 'refus', raison: 'pasDeSelection'|'pasDObjet'|'lanterneBoss'|'parcheminBoss'|'pleineForme'|'partieFinie'|'caseFigee'} |
  *  {type: 'bossFaux', saisie: string, coeurPerdu: boolean} |
@@ -101,6 +102,7 @@
  * @typedef {(
  *  {t: 'toucherCase', k: number, r: number, c: number, confirme?: boolean} |
  *  {t: 'toucherBoss', i: number, confirme?: boolean} |
+ *  {t: 'entrer', k: number, confirme?: boolean} |
  *  {t: 'lettre', ch: string} |
  *  {t: 'effacer'} |
  *  {t: 'objet', nom: Objet}

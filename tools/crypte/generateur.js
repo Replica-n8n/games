@@ -242,9 +242,9 @@ export function croisements(salle) {
 
 /** Monstres des salles, dans l'ordre (ce sont ceux qui ont un dessin). */
 export const MONSTRES = [
-  { name: 'Rat des ossuaires', points: 2 },
-  { name: 'Gobelin lampiste', points: 3 },
-  { name: 'Gargouille muette', points: 4 },
+  { name: 'Rat', points: 2 },
+  { name: 'Gobelin', points: 3 },
+  { name: 'Gargouille', points: 4 },
 ];
 /** @type {Objet[]} */
 const OBJETS = ['lanterne', 'potion', 'parchemin'];
@@ -302,7 +302,8 @@ export const TRANCHES = { 1: 6, 2: 4, 3: 2, 4: 1 };
 
 /**
  * Un donjon complet, définitions vides (« clue: "" ») : elles s'écrivent à l'étape suivante.
- * @param {{graine: number, difficulte: 1|2|3|4, mots: MotRang[], gardiens: string[], salles?: number}} o
+ * @param {{graine: number, difficulte: 1|2|3|4, mots: MotRang[], gardiens: string[], salles?: number, ordre?: boolean}} o
+ *   ordre : essayer les gardiens dans l'ordre donné (le pack les fait tourner), sinon au hasard
  * @returns {Niveau|null}
  */
 export function genererNiveau(o) {
@@ -333,7 +334,7 @@ export function genererNiveau(o) {
       const coffre = (loin.length ? loin : autres)[0];
       reserve.push(cleP, coffre);
     }
-    for (const g of melanger(o.gardiens, rnd)) {
+    for (const g of o.ordre ? o.gardiens : melanger(o.gardiens, rnd)) {
       if (g.length < nb * 2 || g.length > nb * 3 + 1) continue;
       const gemmes = placerGemmes(g, salles, reserve, rnd);
       if (!gemmes) continue;

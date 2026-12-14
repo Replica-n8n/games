@@ -28,6 +28,6 @@
     "./valider.mjs",
     "./convertir-poc.mjs",
     "./*.test.js",
-    "./icones.mjs"
+    "./icones.mjs", "./pack.mjs", "./relecture.mjs"
   ]
 }

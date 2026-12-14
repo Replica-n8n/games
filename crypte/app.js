@@ -11,8 +11,21 @@ import * as D from './ui/dessins.js';
 /** @typedef {import('./engine/types.js').Evenement} Evenement */
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+// Pages peut servir l'ancienne page avec le nouveau script : ce qui est neuf se crée ici.
+if (!document.getElementById('niveaux')) {
+  const el = document.createElement('div');
+  el.id = 'niveaux';
+  el.className = 'niveaux';
+  $('bRegles').before(el);
+}
 const CLE = 'crypte:partie';
 const REGLES_VUES = 'crypte:regles';
+/** Meilleur score de chaque donjon gagné, par id. */
+const FAITS = 'crypte:faits';
+const DIFS = /** @type {const} */ ([1, 2, 3, 4]);
+const NOM_DIF = /** @type {Record<number, string>} */ ({ 1: 'Facile', 2: 'Moyen', 3: 'Difficile', 4: 'Expert' });
+/** Les donjons du jeu, par difficulté (niveaux/pack-<d>.json). @type {Record<number, Niveau[]>} */
+const PACKS = {};
 const reduit = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** @type {Niveau} */
@@ -32,15 +45,40 @@ const DESSIN_OBJET = { lanterne: D.lanterne, parchemin: D.parchemin, potion: D.p
 // ------------------------------------------------------------ sauvegarde
 
 function sauver() {
-  try { localStorage.setItem(CLE, JSON.stringify({ etat: s, vue })); } catch { /* stockage plein ou refusé */ }
+  try { localStorage.setItem(CLE, JSON.stringify({ id: N.id, etat: s, vue })); } catch { /* stockage plein ou refusé */ }
 }
+/** @param {string} id */
+const trouver = (id) => DIFS.flatMap((d) => PACKS[d]).find((n) => n.id === id);
+/** La partie rangée, si son donjon existe encore (celle de la 1.x, sans id, est oubliée). */
 function charger() {
   let brut = null;
   try { brut = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch { brut = null; }
-  s = restaurer(brut && brut.etat, N, CONFIG);
-  vue = brut && Number.isInteger(brut.vue) ? Math.max(0, Math.min(brut.vue, s.open)) : s.room;
+  const n = brut && typeof brut.id === 'string' ? trouver(brut.id) : undefined;
+  if (!n) { choisirNiveau(PACKS[1][0]); return; }
+  N = n;
+  s = restaurer(brut.etat, N, CONFIG);
+  vue = Number.isInteger(brut.vue) ? Math.max(0, Math.min(brut.vue, s.open)) : s.room;
+}
+/** @param {Niveau} n */
+function choisirNiveau(n) {
+  N = n;
+  s = nouvellePartie(N, CONFIG);
+  vue = 0;
 }
 const enCours = () => !s.won && !s.lost && (s.open > 0 || s.room > 0 || Object.keys(s.grid[0]).length > 0);
+/** @returns {Record<string, number>} */
+function faits() {
+  try { return JSON.parse(localStorage.getItem(FAITS) || '{}') || {}; } catch { return {}; }
+}
+/** Le donjon à jouer dans une difficulté : le premier pas encore gagné, sinon le suivant de celui-ci. @param {number} d */
+function prochain(d) {
+  const f = faits(), l = PACKS[d];
+  const libre = l.find((n) => !(n.id in f));
+  if (libre) return libre;
+  const i = l.findIndex((n) => n.id === N.id);
+  return l[(i + 1) % l.length];
+}
+const numero = (/** @type {Niveau} */ n) => PACKS[n.difficulty].findIndex((x) => x.id === n.id) + 1;
 
 // ------------------------------------------------------------ mise en page
 
@@ -69,7 +107,8 @@ function mesurer() {
 
 let cleDecor = '';
 let cleBete = '';
-let porteVue = -1;
+/** Ce que montraient les flèches au dernier rendu : un cadenas ne saute qu'au moment où il tombe. */
+let verrous = { vue: -1, cle: false, mob: false, libre: false };
 
 function rendre() {
   const nb = NB();
@@ -87,18 +126,10 @@ function rendre() {
   $('ceinture').innerHTML = OBJETS.map((k) =>
     `<button class="obj${s.inv[k] ? '' : ' vide'}" data-objet="${k}" aria-label="${NOM_OBJET[k]} : ${s.inv[k]}"><span class="i">${DESSIN_OBJET[k]()}</span><b>${s.inv[k]}</b></button>`).join('');
 
-  // Le couloir (sans porte au fond : la seule porte est celle qu'on touche), le monstre.
-  if (!cleDecor) { $('decor').innerHTML = D.couloir('aucune'); cleDecor = 'aucune'; }
-  // La porte vers la suite : fermée par son cadenas tant que la clé n'est pas gravée.
-  const po = $('porte');
-  if (!$('porteDessin').firstChild) $('porteDessin').innerHTML = D.porte();
-  if (porteVue !== vue) { po.classList.remove('ouvre', 'refuse'); porteVue = vue; }
-  const ouvre = vue < nb && s.open > vue;
-  po.hidden = vue >= nb;
-  po.classList.toggle('ouverte', ouvre);
-  po.classList.toggle('sans-cadenas', vue < nb && cleGravee(N, s, vue));
-  po.setAttribute('aria-label', ouvre ? (vue + 1 >= nb ? 'Vers le gardien' : `Vers la salle ${vue + 2}`) : vue < nb && cleGravee(N, s, vue) ? 'Porte gardée par le monstre' : 'Porte fermée : il faut la clé');
-  $('reculer').hidden = vue === 0;
+  // Le couloir : la porte du fond, le monstre de la salle regardée.
+  const porte = vue >= nb ? 'aucune' : s.open > vue ? 'ouverte' : 'fermee';
+  if (porte !== cleDecor) { $('decor').innerHTML = D.couloir(porte); cleDecor = porte; }
+  fleches(nb);
   const bete = $('bete');
   if (vue < nb) {
     const mo = N.rooms[vue].monster;
@@ -121,12 +152,50 @@ function rendre() {
   $('clavier').classList.toggle('inactif', !s.sel || s.won || s.lost);
 }
 
+/**
+ * La flèche de droite porte deux cadenas tant que le passage est barré : celui de la clé
+ * (or) et celui du monstre (fer griffé). Chacun saute quand sa condition tombe, puis la
+ * flèche apparaît. La flèche de gauche porte un cadenas quand la salle d'avant est
+ * refermée sans être finie.
+ * @param {number} nb
+ */
+function fleches(nb) {
+  const av = $('avancer'), vc = $('vCle'), vm = $('vMob');
+  if (!vc.firstChild) { vc.innerHTML = D.cadenas('cle'); vm.innerHTML = D.cadenas('monstre'); $('vFerme').innerHTML = D.cadenas('ferme'); }
+  av.hidden = vue >= nb;
+  if (vue < nb) {
+    const cle = cleGravee(N, s, vue), mob = s.mon[vue] <= 0, libre = s.open > vue;
+    if (verrous.vue !== vue) {
+      for (const el of [vc, vm]) el.classList.remove('parti', 'refus');
+      av.classList.remove('arrive');
+    } else {
+      if (cle && !verrous.cle) rejouer(vc, 'parti');
+      if (mob && !verrous.mob) rejouer(vm, 'parti');
+      if (libre && !verrous.libre) rejouer(av, 'arrive');
+    }
+    verrous = { vue, cle, mob, libre };
+    vc.classList.toggle('ok', cle);
+    vm.classList.toggle('ok', mob);
+    av.classList.toggle('verrouille', !libre);
+    av.classList.toggle('libre', libre);
+    av.setAttribute('aria-label', libre ? (vue + 1 >= nb ? 'Vers le gardien' : `Vers la salle ${vue + 2}`)
+      : `Passage fermé : ${[cle ? '' : 'il faut la clé', mob ? '' : 'le monstre le garde'].filter(Boolean).join(', ')}`);
+  } else verrous = { vue, cle: false, mob: false, libre: false };
+  const re = $('reculer');
+  re.hidden = vue === 0;
+  const scelle = vue > 0 && !s.solved[vue - 1].every(Boolean);
+  re.classList.toggle('scelle', scelle);
+  re.setAttribute('aria-label', scelle ? `Salle ${vue} refermée` : 'Salle précédente');
+}
+
+/** Les noms de gardiens s'écrivent sans accents dans la grille, avec à l'écran. */
+const ACCENTS = /** @type {Record<string, string>} */ ({ ARAIGNEE: 'Araignée', CERBERE: 'Cerbère', CHIMERE: 'Chimère', SORCIERE: 'Sorcière', FANTOME: 'Fantôme', MEDUSE: 'Méduse', LEVIATHAN: 'Léviathan' });
 /** @param {string} mot */
-const nomPropre = (mot) => mot.charAt(0) + mot.slice(1).toLowerCase();
+const nomPropre = (mot) => ACCENTS[mot] || mot.charAt(0) + mot.slice(1).toLowerCase();
 
 /** @param {{blesse?: boolean}} [o] */
 function dessinGardien(o) {
-  const f = D.MONSTRES[/** @type {keyof typeof D.MONSTRES} */ (nomPropre(N.boss.answer))];
+  const f = D.MONSTRES[/** @type {keyof typeof D.MONSTRES} */ (N.boss.answer.charAt(0) + N.boss.answer.slice(1).toLowerCase())];
   return f ? f(o) : D.minotaure(o);
 }
 
@@ -186,7 +255,10 @@ function indice() {
   if (s.won) return '<span class="vide">La crypte est libre</span>';
   if (s.lost) return '<span class="vide">Vous êtes tombé</span>';
   if (vue < NB() && vue < s.room) return '<span class="vide">Salle refermée derrière vous</span>';
-  if (vue < NB() && s.open > vue && s.solved[vue].every(Boolean)) return '<span class="vide">Salle terminée : passez la porte</span>';
+  if (vue < NB() && s.open > vue && s.solved[vue].every(Boolean)) {
+    const ou = vue + 1 >= NB() ? 'Affronter le gardien' : `Salle ${vue + 2}`;
+    return `<button class="suite" data-suite>${ou}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+  }
   if (s.sel && 'boss' in s.sel) return `<span class="fl">☠</span><span>Son nom</span><span class="nb">${N.boss.answer.length} lettres</span>`;
   if (s.sel && s.sel.k === vue) {
     const m = preparer(N)[s.sel.k].mots[s.sel.wi].mot;
@@ -222,22 +294,22 @@ function deborde(cl) {
 /** @param {Action} a */
 function agir(a) {
   const pvAvant = [...s.mon];
-  const cleAvant = vue < NB() && cleGravee(N, s, vue);
   const r = jouer(N, CONFIG, s, a);
   s = r.etat;
   const dem = r.ev.find((e) => e.type === 'demandeFermeture');
+  const ent = r.ev.find((e) => e.type === 'entree');
+  if (ent && ent.type === 'entree') vue = ent.k;
   sauver();
   rendre();
-  effets(r.ev, pvAvant, cleAvant);
+  effets(r.ev, pvAvant);
   if (dem && dem.type === 'demandeFermeture') demanderFermeture(dem.k, dem.restants, dem.monstreDebout, a);
 }
 
 /** @param {number} k @param {number} restants @param {boolean} debout @param {Action} a */
 function demanderFermeture(k, restants, debout, a) {
-  const ou = k >= NB() ? 'le repaire du gardien' : `la salle ${k + 1}`;
-  const derriere = k - s.room > 1 ? 'les salles derrière vous se referment' : `la salle ${s.room + 1} se referme`;
-  ouvrir(`<h2>Avancer ?</h2><p>En entrant dans ${ou}, ${derriere} pour de bon. Il y reste <b>${restants} mot${restants > 1 ? 's' : ''}</b>${debout ? ' et son monstre est encore debout' : ''}.</p>`,
-    [['Entrer', () => agir(/** @type {Action} */ ({ ...a, confirme: true }))], ['Rester', null]]);
+  const ici = k - s.room > 1 ? 'Les salles d’avant se refermeront' : `La salle ${s.room + 1} se refermera`;
+  ouvrir(`<h2>Quitter la salle ${s.room + 1} ?</h2><p>${ici} pour de bon derrière vous. Il y reste <b>${restants} mot${restants > 1 ? 's' : ''}</b>${debout ? ' et son monstre est encore debout' : ''}.</p>`,
+    [['Partir', () => agir(/** @type {Action} */ ({ ...a, confirme: true }))], ['Rester', null]]);
 }
 
 let minuteBulle = 0;
@@ -261,9 +333,8 @@ function rejouer(el, cls) {
 /** @param {number|number[]} motif */
 const vibrer = (motif) => { try { navigator.vibrate && navigator.vibrate(motif); } catch { /* rien */ } };
 
-/** @param {Evenement[]} ev @param {number[]} pv  vie des monstres AVANT le geste : un monstre battu ne prend plus de coups
- * @param {boolean} [cleAvant]  le cadenas de la salle regardée était déjà tombé : seul le battant s'ouvre */
-function effets(ev, pv = [...s.mon], cleAvant = false) {
+/** @param {Evenement[]} ev @param {number[]} pv  vie des monstres AVANT le geste : un monstre battu ne prend plus de coups */
+function effets(ev, pv = [...s.mon]) {
   const dits = [];
   let ton = /** @type {''|'bien'|'mal'} */ ('');
   for (const e of ev) {
@@ -300,13 +371,10 @@ function effets(ev, pv = [...s.mon], cleAvant = false) {
       }
       case 'gemme': dits.push(`Gemme : ${e.lettre}`); ton = ton || 'bien'; break;
       case 'cadenas':
-        if (e.k === vue) rejouer($('porte'), 'deverrouille');
-        dits.push(`Le cadenas tombe. ${N.rooms[e.k].monster.name} garde la porte`);
+        dits.push(`Clé gravée. ${N.rooms[e.k].monster.name} garde encore le passage`);
         ton = 'bien';
         break;
-      case 'porte':
-        if (e.k === vue) rejouer($('porte'), cleAvant ? 'ouvre-battant' : 'ouvre');
-        dits.push(e.boss ? 'La porte du gardien s’ouvre' : 'La porte s’ouvre'); ton = 'bien'; break;
+      case 'porte': dits.push(e.boss ? 'Le passage du gardien s’ouvre' : 'Le passage s’ouvre'); ton = 'bien'; break;
       case 'salleFermee': dits.push('Cette salle est refermée'); ton = 'mal'; break;
       case 'objetUtilise':
         dits.push({ lanterne: 'La lanterne révèle une lettre', parchemin: 'Le parchemin révèle le mot', potion: 'Un cœur retrouvé' }[e.item]);
@@ -387,7 +455,7 @@ function regles(apres) {
 <li>Chaque salle est une grille de mots fléchés. La flèche ▸ ou ▾ donne le sens du mot.</li>
 <li>Touchez une case ou une définition, puis tapez. Touchez encore la case pour changer de sens.</li>
 <li>Mot juste : il se grave et blesse le monstre. Mot faux : le monstre frappe, un cœur de moins.</li>
-<li>${ic(D.cle())} ouvre le cadenas, mais le monstre garde la porte : battez-le pour passer. Avancer referme la salle derrière vous.</li>
+<li>Deux cadenas ferment la flèche ▸ : ${ic(D.cle())} gravez la clé, et battez le monstre. Avancer referme la salle derrière vous.</li>
 <li>${ic(D.coffre())} donne un objet : ${ic(D.lanterne())} une lettre, ${ic(D.parchemin())} un mot, ${ic(D.potion())} un cœur.</li>
 <li>${ic(D.gemme())} Les gemmes donnent les lettres du nom du gardien.</li></ul>`, [['C’est parti', apres || null]], apres);
 }
@@ -403,6 +471,11 @@ function pause() {
 
 function fin() {
   const sc = score(N, s, CONFIG);
+  if (s.won) {
+    const f = faits();
+    f[N.id] = Math.max(f[N.id] || 0, sc.total);
+    try { localStorage.setItem(FAITS, JSON.stringify(f)); } catch { /* rien */ }
+  }
   const pt = CONFIG.points;
   const l = (/** @type {string} */ t, /** @type {number} */ v) => `<div class="ligne"><span>${t}</span><b>${v}</b></div>`;
   ouvrir(`<h2>${s.won ? 'Victoire' : 'Vous êtes tombé'}</h2>
@@ -414,7 +487,7 @@ ${s.won ? l(`Gardien et cœurs restants (${s.pv})`, sc.bonus) : ''}
 <div class="ligne total"><span>Total</span><b>${sc.total}</b></div>
 <p class="rang">${rang(N, CONFIG, sc.total)}</p>
 ${s.aides ? `<p style="text-align:center;color:var(--doux)">${s.aides} aide${s.aides > 1 ? 's' : ''} utilisée${s.aides > 1 ? 's' : ''}</p>` : ''}`,
-  [['Rejouer', nouvelle], ['Accueil', accueil]]);
+  s.won ? [['Donjon suivant', () => lancer(prochain(N.difficulty))], ['Accueil', accueil]] : [['Réessayer', nouvelle], ['Accueil', accueil]]);
 }
 
 // ------------------------------------------------------------ écrans
@@ -424,11 +497,35 @@ function accueil() {
   $('jeu').hidden = true;
   $('accueil').hidden = false;
   $('titreVue').innerHTML = D.couloir('ouverte') + `<div class="bete ombre">${dessinGardien()}</div>`;
-  const fini = s.won || s.lost;
-  $('bJouer').textContent = fini ? 'Rejouer' : enCours() ? 'Reprendre' : 'Entrer';
-  $('bNouvelle').hidden = fini || !enCours();
+  const reprendre = enCours();
+  $('bJouer').hidden = !reprendre;
+  $('bJouer').innerHTML = `Reprendre<small>${NOM_DIF[N.difficulty]} · donjon ${numero(N)}</small>`;
+  $('bNouvelle').hidden = true;
+  const f = faits();
+  $('niveaux').innerHTML = DIFS.map((d) => {
+    const n = PACKS[d].filter((x) => x.id in f).length;
+    return `<button class="niv${reprendre ? '' : d === 1 && !n ? ' principal' : ''}" data-dif="${d}" aria-label="${NOM_DIF[d]} : ${n} donjons gagnés sur ${PACKS[d].length}"><b>${NOM_DIF[d]}</b><span class="crane">${'<i></i>'.repeat(d)}</span><small>${n} / ${PACKS[d].length}</small></button>`;
+  }).join('');
   majInstaller();
   prendreMaj();
+}
+
+/** Une difficulté touchée à l'accueil : son prochain donjon, après confirmation s'il faut abandonner la partie en cours. @param {number} d */
+function choisirDif(d) {
+  const n = prochain(d);
+  if (enCours() && n.id !== N.id) {
+    ouvrir(`<h2>Abandonner ?</h2><p>La partie en cours (${NOM_DIF[N.difficulty]}, donjon ${numero(N)}) sera perdue.</p>`, [['Abandonner', () => lancer(n)], ['Annuler', null]]);
+    return;
+  }
+  if (n.id === N.id && enCours()) { entrerJeu(); return; }
+  lancer(n);
+}
+/** @param {Niveau} n */
+function lancer(n) {
+  choisirNiveau(n);
+  sauver();
+  ecran = 'accueil';
+  entrerJeu();
 }
 
 function entrerJeu() {
@@ -468,6 +565,7 @@ $('jeu').addEventListener('click', (e) => {
   const t = /** @type {HTMLElement} */ (e.target);
   const ob = /** @type {HTMLElement|null} */ (t.closest('[data-objet]'));
   if (ob) { agir({ t: 'objet', nom: /** @type {any} */ (ob.dataset.objet) }); return; }
+  if (t.closest('[data-suite]')) { avancer(); return; }
   const bo = /** @type {HTMLElement|null} */ (t.closest('[data-boss]'));
   if (bo) { agir({ t: 'toucherBoss', i: Number(bo.dataset.boss) }); return; }
   const cel = /** @type {HTMLElement|null} */ (t.closest('#plateau [data-r]'));
@@ -475,22 +573,35 @@ $('jeu').addEventListener('click', (e) => {
   const k = /** @type {HTMLElement|null} */ (t.closest('[data-k]'));
   if (k) { k.dataset.k === '⌫' ? agir({ t: 'effacer' }) : agir({ t: 'lettre', ch: /** @type {string} */ (k.dataset.k) }); }
 });
-$('porte').addEventListener('click', () => {
-  if (s.open > vue) { regarder(vue + 1); return; }
+function avancer() {
   if (vue >= NB()) return;
-  if (cleGravee(N, s, vue)) {
-    rejouer($('bete'), 'frappe');
-    dire(`${N.rooms[vue].monster.name} garde la porte`, 'mal');
+  if (s.open > vue) { agir({ t: 'entrer', k: vue + 1 }); return; }
+  if (!cleGravee(N, s, vue)) {
+    rejouer($('vCle'), 'refus');
+    const [r, c] = N.rooms[vue].key;
+    rejouer(document.querySelector(`#plateau [data-r="${r}"][data-c="${c}"]`), 'montre');
+    dire('Il faut la clé', 'mal');
     return;
   }
-  rejouer($('porte'), 'refuse');
-  const [r, c] = N.rooms[vue].key;
-  rejouer(document.querySelector(`#plateau [data-r="${r}"][data-c="${c}"]`), 'montre');
-  dire('Il faut la clé', 'mal');
+  rejouer($('vMob'), 'refus');
+  rejouer($('bete'), 'frappe');
+  dire(`${N.rooms[vue].monster.name} garde le passage`, 'mal');
+}
+$('avancer').addEventListener('click', avancer);
+$('reculer').addEventListener('click', () => {
+  if (vue > 0 && !s.solved[vue - 1].every(Boolean)) {
+    rejouer($('vFerme'), 'refus');
+    dire(`La salle ${vue} est refermée`, 'mal');
+    return;
+  }
+  regarder(vue - 1);
 });
-$('reculer').addEventListener('click', () => regarder(vue - 1));
 $('bMenu').addEventListener('click', pause);
 $('bJouer').addEventListener('click', entrerJeu);
+$('niveaux').addEventListener('click', (e) => {
+  const b = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-dif]'));
+  if (b) choisirDif(Number(b.dataset.dif));
+});
 $('bNouvelle').addEventListener('click', () => ouvrir('<h2>Nouvelle partie ?</h2><p>La partie en cours sera effacée.</p>', [['Recommencer', nouvelle], ['Annuler', null]]));
 $('bRegles').addEventListener('click', () => regles());
 $('instBtn').addEventListener('click', installer);
@@ -583,7 +694,7 @@ if ('serviceWorker' in navigator) {
 
 // ------------------------------------------------------------ départ
 
-N = await (await fetch('niveaux/exemple.json')).json();
+await Promise.all(DIFS.map(async (d) => { PACKS[d] = await (await fetch(`niveaux/pack-${d}.json`)).json(); }));
 // Les définitions se mesurent avec la vraie police : mesurées avant, elles débordent.
 if (document.fonts) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]);
 if (document.fonts) document.fonts.addEventListener('loadingdone', () => { tailles.clear(); if (ecran === 'jeu') rendre(); });

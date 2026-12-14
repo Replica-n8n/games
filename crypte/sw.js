@@ -3,7 +3,7 @@
    SHELL, sinon le téléphone garde l'ancienne version. Trois chiffres,
    majeur.mineur.correctif (docs/crypte-versions.md). L'accueil l'affiche,
    demandée au service par message. */
-var VERSION = "crypte-1.1.0";
+var VERSION = "crypte-1.2.0";
 /* Tous nos jeux partagent l'origine replica-n8n.github.io, donc le même
    CacheStorage : le cache porte le nom du jeu et de sa portée, et l'activation ne
    supprime QUE les siens. */
@@ -20,7 +20,10 @@ var SHELL = [
   "./engine/niveau.js",
   "./engine/config.js",
   "./ui/dessins.js",
-  "./niveaux/exemple.json",
+  "./niveaux/pack-1.json",
+  "./niveaux/pack-2.json",
+  "./niveaux/pack-3.json",
+  "./niveaux/pack-4.json",
   "./polices/cinzel.woff2",
   "./polices/inter.woff2",
   "./manifest.json",

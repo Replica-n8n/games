@@ -151,7 +151,7 @@
     ]
    ],
    "monster": {
-    "name": "Rat des ossuaires",
+    "name": "Rat",
     "hp": 8,
     "points": 2
    }
@@ -283,7 +283,7 @@
     ]
    ],
    "monster": {
-    "name": "Gobelin lampiste",
+    "name": "Gobelin",
     "hp": 8,
     "points": 3
    }
@@ -436,7 +436,7 @@
     ]
    ],
    "monster": {
-    "name": "Gargouille muette",
+    "name": "Gargouille",
     "hp": 9,
     "points": 4
    }

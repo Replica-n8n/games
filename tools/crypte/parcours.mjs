@@ -1,8 +1,8 @@
-// Banc du jeu : un robot joue le donjon d'exemple ENTIER au doigt (page.tap), sur
+// Banc du jeu : un robot joue le premier donjon Facile ENTIER au doigt (page.tap), sur
 // plusieurs écrans, et vérifie ce qu'un joueur verrait. Captures dans docs/crypte-jeu/.
 // Usage : node tools/crypte/parcours.mjs
 // Ce qu'il exerce : une erreur (un cœur de moins), la lanterne, la confirmation avant de
-// refermer une salle (Rester puis Entrer), un rechargement en pleine partie, le gardien
+// quitter une salle inachevée (Rester), les deux cadenas de la flèche, le cadenas de la salle refermée, un rechargement en pleine partie, le gardien
 // (une erreur puis son nom), l'écran de fin. Échoue sur une erreur de page, une page qui
 // déborde, un bouton sous 44 px hors grille et clavier, un score inattendu.
 import { chromium } from 'playwright';
@@ -70,7 +70,8 @@ for (const ecran of ECRANS) {
   await page.waitForSelector('body[data-pret="1"]', { state: 'attached' });
   await controler('accueil');
   await photo('1-accueil');
-  await page.tap('#bJouer');
+  if (await page.isVisible('#bJouer')) faute('rien à reprendre, et l’accueil le propose');
+  await page.tap('[data-dif="1"]');
   await page.waitForSelector('#voile:not([hidden])');
   await photo('2-regles');
   await page.tap('#carte [data-b="0"]');
@@ -114,10 +115,29 @@ for (const ecran of ECRANS) {
     if (!(await page.getAttribute('#bete', 'class'))?.includes('mort')) faute(`salle ${k + 1} : le monstre battu n'est pas dessiné battu`);
   }
 
-  // La porte est fermée tant que la clé n'est pas gravée : la toucher montre la case clé.
-  await page.tap('#porte');
-  if ((await page.evaluate(() => /** @type {any} */ (window).__crypte.vue())) !== 0) faute('la porte fermée laisse passer');
-  if (!(await page.isVisible('#plateau .lt.montre'))) faute('la porte fermée ne montre pas la case clé');
+  /** Les mots de la salle k qui passent par sa clé. */
+  const motsCle = (/** @type {number} */ k) => N.rooms[k].words.map((/** @type {any} */ m, /** @type {number} */ wi) => ({ m, wi })).filter(({ m }) =>
+    Array.from({ length: m.answer.length }, (_, i) => (m.d === 'H' ? [m.r, m.c + i] : [m.r + i, m.c])).some(([r, c]) => r === N.rooms[k].key[0] && c === N.rooms[k].key[1]));
+  const vueIci = () => page.evaluate(() => /** @type {any} */ (window).__crypte.vue());
+  /** Grave la clé de la salle k (un mot qui passe dessus). */
+  async function graverCle(/** @type {number} */ k) {
+    const { wi } = motsCle(k)[0];
+    if (!(await etat()).solved[k][wi]) { await choisir(k, wi); await taper(k, wi); }
+  }
+  /** Bat le monstre de la salle k en gravant des mots, sans forcément finir la salle. */
+  async function battre(/** @type {number} */ k) {
+    for (let wi = 0; wi < N.rooms[k].words.length && (await etat()).mon[k] > 0; wi++) {
+      if ((await etat()).solved[k][wi]) continue;
+      await choisir(k, wi);
+      await taper(k, wi);
+    }
+  }
+
+  // La flèche porte deux cadenas : la toucher sans la clé montre la case clé.
+  if (!(await page.isVisible('#avancer.verrouille #vCle svg'))) faute('la flèche fermée ne montre pas ses cadenas');
+  await page.tap('#avancer');
+  if ((await vueIci()) !== 0) faute('la flèche fermée laisse passer');
+  if (!(await page.isVisible('#plateau .lt.montre'))) faute('la flèche fermée ne montre pas la case clé');
   // Salle 1 : une erreur d'abord.
   await choisir(0, 0);
   await taper(0, 0, true);
@@ -129,76 +149,63 @@ for (const ecran of ECRANS) {
   await page.tap('[data-objet="lanterne"]');
   if ((await etat()).aides !== 1) faute('la lanterne ne compte pas comme aide');
   await resoudreSalle(0);
-  // Le rat (8 PV) meurt avant la fin des 11 mots : les derniers ne doivent plus le frapper.
-  if ((await page.getAttribute('#bete', 'class'))?.includes('touche')) faute('le rat battu prend encore des coups');
-  await page.waitForTimeout(300);
+  // Le monstre meurt avant la fin des mots : les derniers ne doivent plus le frapper.
+  if ((await page.getAttribute('#bete', 'class'))?.includes('touche')) faute('le monstre battu prend encore des coups');
+  await page.waitForTimeout(900);
   await controler('salle 1 finie');
   await choisir(0, 0);
   await controler('salle 1');
   await photo('4-salle1-finie');
 
-  // Salle 2 : à moitié, puis on tente la salle 3. On y va par la porte, ouverte par la clé.
-  if (!(await page.isVisible('#porte.ouverte'))) faute('salle 1 finie : la porte n’est pas ouverte');
-  await page.tap('#porte');
-  if ((await page.evaluate(() => /** @type {any} */ (window).__crypte.vue())) !== 1) faute('la porte ne mène pas à la salle 2');
-  await choisir(1, 0);
-  await taper(1, 0);
+  // Salle 1 finie : la flèche est libre, on passe sans question.
+  if (!(await page.isVisible('#avancer.libre'))) faute('salle 1 finie : la flèche n’est pas libre');
+  await page.tap('#avancer');
+  if (await page.isVisible('#voile:not([hidden])')) faute('une salle finie ne devrait rien demander');
+  if ((await vueIci()) !== 1) faute('la flèche ne mène pas à la salle 2');
+  await graverCle(1);
   // Rechargement en pleine partie : la saisie et la salle regardée reviennent.
   await page.reload();
   await page.waitForSelector('body[data-pret="1"]', { state: 'attached' });
-  if ((await page.textContent('#bJouer')) !== 'Reprendre') faute('l’accueil ne propose pas de reprendre');
+  if (!(await page.textContent('#bJouer'))?.startsWith('Reprendre')) faute('l’accueil ne propose pas de reprendre');
   await page.tap('#bJouer');
-  if ((await page.evaluate(() => /** @type {any} */ (window).__crypte.vue())) !== 1) faute('la salle regardée est perdue au rechargement');
-  if (!(await etat()).solved[1][0]) faute('le mot gravé est perdu au rechargement');
-  // Finir juste ce qu'il faut pour ouvrir la porte (la clé), sans tout résoudre.
-  const prep = await page.evaluate(() => {
-    const w = /** @type {any} */ (window).__crypte;
-    return w.niveau().rooms[1].key;
-  });
-  for (let wi = 0; wi < N.rooms[1].words.length && !(await page.getAttribute('#porte', 'class'))?.includes('sans-cadenas'); wi++) {
-    const m = N.rooms[1].words[wi];
-    const cells = Array.from({ length: m.answer.length }, (_, i) => (m.d === 'H' ? [m.r, m.c + i] : [m.r + i, m.c]));
-    if (!cells.some(([r, c]) => r === prep[0] && c === prep[1])) continue;
-    await choisir(1, wi);
-    await taper(1, wi);
-  }
-  // La clé fait tomber le cadenas ; le gobelin, debout, garde encore la porte.
-  if ((await etat()).mon[1] <= 0) faute('banc : le gobelin est tombé avant la clé, le cas « gardée » n’est pas essayé');
-  if (!(await page.getAttribute('#porte', 'class'))?.includes('deverrouille')) faute('la clé ne fait pas tomber le cadenas');
-  await page.waitForTimeout(200);
-  await photo('5a-cadenas');
-  await page.tap('#porte');
-  if ((await page.evaluate(() => /** @type {any} */ (window).__crypte.vue())) !== 1) faute('on passe devant un monstre debout');
+  if ((await vueIci()) !== 1) faute('la salle regardée est perdue au rechargement');
+  if (!(await etat()).solved[1][motsCle(1)[0].wi]) faute('le mot gravé est perdu au rechargement');
+  // Un autre mot qui touche la clé, gravé pour voir le cadenas de la clé SAUTER.
+  const autre = motsCle(1)[1];
+  if ((await etat()).mon[1] <= 0) faute('banc : le monstre de la salle 2 est tombé avant la clé');
+  if (!(await page.getAttribute('#vCle', 'class'))?.includes('ok')) faute('la clé gravée n’ôte pas son cadenas');
+  if (!(await page.isVisible('#avancer.verrouille #vMob svg'))) faute('le cadenas du monstre a disparu avant lui');
+  await photo('5a-cle');
+  await page.tap('#avancer');
+  if ((await vueIci()) !== 1) faute('on passe devant un monstre debout');
   await page.waitForTimeout(400);
-  await photo('5a-gardee');
-  // On bat le gobelin sans finir la salle : la porte s'ouvre alors.
-  for (let wi = 0; wi < N.rooms[1].words.length && (await etat()).mon[1] > 0; wi++) {
-    if ((await etat()).solved[1][wi]) continue;
-    await choisir(1, wi);
-    await taper(1, wi);
-  }
-  if ((await etat()).open < 2) faute('clé et monstre vaincu n’ouvrent pas la porte');
-  if (!(await page.getAttribute('#porte', 'class'))?.includes('ouvre-battant')) faute('la porte ne s’ouvre pas en animation');
-  await page.waitForTimeout(600);
-  await photo('5b-porte-ouvre');
+  await photo('5b-garde');
+  // On bat le monstre sans finir la salle : son cadenas saute, la flèche apparaît.
+  await battre(1);
+  if ((await etat()).open < 2) faute('clé et monstre vaincu n’ouvrent pas le passage');
+  if (!(await page.getAttribute('#vMob', 'class'))?.includes('parti')) faute('le cadenas du monstre ne saute pas');
+  await page.waitForTimeout(250);
+  await photo('5c-saute');
   await page.waitForTimeout(1200);
-  await photo('5c-porte-ouverte');
+  await photo('5d-libre');
   if ((await etat()).solved[1].every(Boolean)) faute('banc : la salle 2 est finie, la confirmation n’est pas essayée');
-  await page.tap('#porte');
-  await page.tap('#plateau .lt');
-  if (!(await page.isVisible('#voile:not([hidden])'))) faute('pas de confirmation avant de refermer la salle 2');
-  await photo('5-confirmation');
+  // Quitter une salle inachevée : la question vient AVANT de partir.
+  await page.tap('#avancer');
+  if (!(await page.isVisible('#voile:not([hidden])'))) faute('pas de question avant de quitter la salle 2');
+  if ((await vueIci()) !== 1) faute('la question arrive après être parti');
+  await photo('5e-quitter');
   await page.tap('#carte [data-b="1"]');
-  if ((await etat()).room !== 1) faute('« Rester » a quand même refermé la salle');
-  await page.tap('#reculer');
+  if ((await etat()).room !== 1 || (await vueIci()) !== 1) faute('« Rester » a quand même quitté la salle');
+  void autre;
   await resoudreSalle(1);
-  await page.tap('#porte');
+  await page.tap('#avancer');
+  if (await page.isVisible('#voile:not([hidden])')) faute('salle 2 finie : rien ne devrait être demandé');
 
   // Salle 3, puis le gardien.
   await resoudreSalle(2);
   await page.waitForTimeout(300);
   await photo('6-salle3-finie');
-  await page.tap('#porte');
+  await page.tap('#avancer');
   await controler('gardien');
   await page.tap('[data-boss="0"]');
   for (let i = 0; i < N.boss.answer.length; i++) await page.tap(`[data-k="${i === 0 ? (N.boss.answer[0] === 'Z' ? 'Y' : 'Z') : N.boss.answer[i]}"]`);
@@ -218,8 +225,27 @@ for (const ecran of ECRANS) {
   // Tout est résolu ; aucun coffre ni gemme ne manque ; 3 cœurs au bout.
   const attendu = N.rooms.reduce((/** @type {number} */ a, /** @type {any} */ rm) => a + rm.words.length + 2 + 2 * rm.gems.length + rm.monster.points, 0) + 10 + 2 * 3;
   if (Number(total) !== attendu) faute(`score affiché ${total}, attendu ${attendu}`);
-  await page.tap('#carte [data-b="1"]');
-  if ((await page.textContent('#bJouer')) !== 'Rejouer') faute('après la victoire, l’accueil devrait proposer de rejouer');
+  // « Donjon suivant » : le deuxième Facile. On y quitte la salle 1 inachevée : elle se
+  // referme, et la flèche de gauche porte alors un cadenas.
+  await page.tap('#carte [data-b="0"]');
+  const N2 = await page.evaluate(() => /** @type {any} */ (window).__crypte.niveau());
+  if (N2.id === N.id || N2.difficulty !== 1) faute('« Donjon suivant » ne mène pas au Facile suivant');
+  N.rooms = N2.rooms; N.boss = N2.boss;
+  await graverCle(0);
+  await battre(0);
+  if ((await etat()).solved[0].every(Boolean)) faute('banc : la salle 1 du 2e donjon est finie');
+  await page.tap('#avancer');
+  await page.tap('#carte [data-b="0"]');
+  if ((await vueIci()) !== 1 || (await etat()).room !== 1) faute('« Partir » ne mène pas à la salle 2');
+  if (!(await page.isVisible('#reculer.scelle #vFerme svg'))) faute('la salle quittée inachevée n’a pas de cadenas');
+  await page.tap('#reculer');
+  if ((await vueIci()) !== 1) faute('on revient dans une salle refermée');
+  await page.waitForTimeout(300);
+  await photo('9-scelle');
+  await page.tap('#bMenu');
+  await page.tap('#carte [data-b="3"]');
+  if (!(await page.textContent('[data-dif="1"] small'))?.startsWith('1 /')) faute('l’accueil ne compte pas le donjon gagné');
+  await photo('10-accueil');
   console.log(`${ecran.nom} : joué jusqu’au bout, score ${total}`);
   await ctx.close();
 }
@@ -228,9 +254,9 @@ for (const ecran of ECRANS) {
 const img = (/** @type {string} */ f) => 'data:image/png;base64,' + fs.readFileSync(path.join(sortie, f)).toString('base64');
 const pl = await nav.newPage({ viewport: { width: 1600, height: 1200 } });
 await pl.setContent(`<body style="margin:0;background:#ece7dc;padding:24px;display:grid;gap:24px">
-<div style="display:flex;gap:20px">${['3-erreur', '4-salle1-finie', '5a-cadenas', '5a-gardee', '5b-porte-ouvre', '5c-porte-ouverte'].map((n) => `<img src="${img(`pixel9-${n}.png`)}" style="width:245px;border-radius:18px">`).join('')}</div>
+<div style="display:flex;gap:20px">${['1-accueil', '5a-cle', '5b-garde', '5c-saute', '5d-libre', '5e-quitter', '9-scelle'].map((n) => `<img src="${img(`pixel9-${n}.png`)}" style="width:245px;border-radius:18px">`).join('')}</div>
 <div style="display:flex;gap:20px">${['3-erreur', '7-gardien'].map((n) => `<img src="${img(`paysage-${n}.png`)}" style="width:732px;border-radius:18px">`).join('')}</div></body>`);
-await pl.screenshot({ path: path.join(racine, 'docs/crypte-etape2.png'), fullPage: true });
+await pl.screenshot({ path: path.join(racine, 'docs/crypte-etape4.png'), fullPage: true });
 
 await nav.close();
 srv.arreter();

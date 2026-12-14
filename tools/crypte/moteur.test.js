@@ -13,7 +13,7 @@ import { CONFIG, configAvec } from '../../crypte/engine/config.js';
 /** @typedef {import('../../crypte/engine/types.js').Niveau} Niveau */
 
 /** @type {Niveau} */
-const N = JSON.parse(fs.readFileSync(fileURLToPath(new URL('../../crypte/niveaux/exemple.json', import.meta.url)), 'utf8'));
+const N = JSON.parse(fs.readFileSync(fileURLToPath(new URL('./exemple.json', import.meta.url)), 'utf8'));
 
 /** Petite partie pilotable : garde l'état et les derniers événements. */
 function partie(config = CONFIG) {
@@ -258,6 +258,27 @@ describe('fermeture des salles', () => {
     t.act({ t: 'toucherCase', k: 0, r: 2, c: 2 });
     expect(t.ev).toEqual([{ type: 'salleFermee' }]);
     expect(t.s.sel).toMatchObject({ k: 1 });
+  });
+
+  it('la flèche prévient AVANT de quitter une salle inachevée', () => {
+    const t = partie().resoudre(0, 'ELLE');
+    for (const m of N.rooms[0].words) {
+      if (t.s.mon[0] <= 0) break;
+      if (!t.s.solved[0][t.wi(0, m.answer)]) t.resoudre(0, m.answer);
+    }
+    const restants = t.s.solved[0].filter((x) => !x).length;
+    t.act({ t: 'entrer', k: 2 });
+    expect(t.ev).toEqual([]);
+    t.act({ t: 'entrer', k: 1 });
+    expect(t.ev).toEqual([{ type: 'demandeFermeture', k: 1, restants, monstreDebout: false }]);
+    expect(t.s.room).toBe(0);
+    t.act({ t: 'entrer', k: 1, confirme: true });
+    expect(t.ev).toEqual([{ type: 'entree', k: 1 }]);
+    expect(t.s.room).toBe(1);
+    expect(t.s.sel).toBeNull();
+    t.act({ t: 'entrer', k: 0 });
+    expect(t.ev).toEqual([{ type: 'entree', k: 0 }]);
+    expect(t.s.room).toBe(1);
   });
 
   it('une salle finie se referme sans confirmation', () => {

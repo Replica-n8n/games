@@ -43,7 +43,7 @@ function oeil(x, y, r, iris, id) {
 export function ratDesOssuaires(o = {}) {
   const g = { poil: uid('poil'), tete: uid('tete'), ventre: uid('ventre'), crane: uid('crane'), os: uid('os'), iris: uid('iris'), nez: uid('nez'), oreille: uid('oreille') };
   const os = 'M52 168 L60 160 L138 118 L146 112';
-  return `<svg viewBox="0 0 200 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rat des ossuaires">
+  return `<svg viewBox="0 0 200 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rat">
 <defs>
   <radialGradient id="${g.poil}" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#9c9083"/><stop offset=".55" stop-color="#6d6259"/><stop offset="1" stop-color="#3b322c"/></radialGradient>
   <radialGradient id="${g.tete}" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#a39686"/><stop offset=".6" stop-color="#75695e"/><stop offset="1" stop-color="#463c34"/></radialGradient>
@@ -200,7 +200,7 @@ const plisses = (x1, x2, y) =>
  */
 export function gobelinLampiste(o = {}) {
   const g = { peau: uid('peau'), tete: uid('tete'), tissu: uid('tissu'), iris: uid('iris'), feu: uid('feu') };
-  return `<svg viewBox="0 0 200 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gobelin lampiste">
+  return `<svg viewBox="0 0 200 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gobelin">
 <defs>
   <radialGradient id="${g.peau}" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#a6c46a"/><stop offset=".6" stop-color="#6e8f3a"/><stop offset="1" stop-color="#3d5420"/></radialGradient>
   <radialGradient id="${g.tete}" cx=".42" cy=".32" r=".8"><stop offset="0" stop-color="#b8d27a"/><stop offset=".6" stop-color="#7c9c44"/><stop offset="1" stop-color="#435b22"/></radialGradient>
@@ -259,7 +259,7 @@ ${o.blesse ? '' : `<path d="M76 62 L94 68 M124 62 L106 68" stroke="${ENCRE}" str
  */
 export function gargouilleMuette(o = {}) {
   const g = { pierre: uid('pierre'), tete: uid('tete'), aile: uid('aile'), iris: uid('iris'), corne: uid('corne') };
-  return `<svg viewBox="0 0 200 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gargouille muette">
+  return `<svg viewBox="0 0 200 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gargouille">
 <defs>
   <radialGradient id="${g.pierre}" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#aeb0b4"/><stop offset=".6" stop-color="#76787e"/><stop offset="1" stop-color="#3e4046"/></radialGradient>
   <radialGradient id="${g.tete}" cx=".42" cy=".32" r=".8"><stop offset="0" stop-color="#c0c2c6"/><stop offset=".6" stop-color="#84868c"/><stop offset="1" stop-color="#46484e"/></radialGradient>
@@ -356,12 +356,199 @@ ${silhouette([{ d: ell(170, 92, 11, 10), fill: `url(#${g.poil})` }, { d: ell(40,
 </svg>`;
 }
 
+/** Dégradé d'iris luisant. @param {string} id @param {string} a @param {string} b @param {string} c */
+const iris = (id, a, b, c) => `<radialGradient id="${id}" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
+/** @param {string} id @param {string} a @param {string} b @param {string} c */
+const rond = (id, a, b, c) => `<radialGradient id="${id}" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="${a}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
+/** @param {string} id @param {string} a @param {string} b */
+const haut = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+/** @param {string} nom @param {string} defs @param {string} corps */
+const gardien = (nom, defs, corps) => `<svg viewBox="0 0 200 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${nom}"><defs>${defs}</defs>${corps}</svg>`;
+
+/**
+ * Le Dragon : assis de face, ailes de chauve-souris déployées, cornes en arrière, ventre à
+ * plaques, naseaux fumants.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function dragon(o = {}) {
+  const g = { ecaille: uid('ec'), aile: uid('ai'), ventre: uid('ve'), corne: uid('co'), iris: uid('ir'), tete: uid('te') };
+  return gardien('Dragon', rond(g.ecaille, '#c8503a', '#8a2a1a', '#3e0f08') + haut(g.aile, '#7a2a22', '#3a0e0c') + haut(g.ventre, '#f2c27a', '#b8742e')
+    + `<linearGradient id="${g.corne}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#d8ccb0"/><stop offset="1" stop-color="#5a4a3a"/></linearGradient>`
+    + iris(g.iris, '#fff6b0', '#ffb020', '#9a3a06') + rond(g.tete, '#d8604a', '#9a3220', '#4a1208'), `
+${ombre(80)}
+${silhouette([
+  { d: 'M70 104 C50 70 22 50 4 52 C14 64 12 76 6 88 C18 84 26 90 26 100 C36 94 46 98 50 108 C56 102 64 104 70 112 Z', fill: `url(#${g.aile})` },
+  { d: 'M130 104 C150 70 178 50 196 52 C186 64 188 76 194 88 C182 84 174 90 174 100 C164 94 154 98 150 108 C144 102 136 104 130 112 Z', fill: `url(#${g.aile})` },
+  { d: 'M150 182 C176 186 192 172 186 152 C196 158 198 176 186 188 C174 198 152 196 140 190 Z', fill: `url(#${g.ecaille})` },
+  { d: 'M100 96 C148 96 160 146 154 176 C148 196 52 196 46 176 C40 146 52 96 100 96 Z', fill: `url(#${g.ecaille})` },
+  { d: 'M84 70 C84 92 80 104 76 112 L124 112 C120 104 116 92 116 70 Z', fill: `url(#${g.ecaille})` },
+  { d: 'M70 26 C58 14 48 8 40 8 C52 16 58 28 62 40 Z', fill: `url(#${g.corne})` },
+  { d: 'M130 26 C142 14 152 8 160 8 C148 16 142 28 138 40 Z', fill: `url(#${g.corne})` },
+  { d: 'M100 22 C128 22 140 38 138 54 C136 64 128 70 124 78 C120 90 80 90 76 78 C72 70 64 64 62 54 C60 38 72 22 100 22 Z', fill: `url(#${g.tete})` },
+  { d: 'M54 164 C46 176 48 190 60 192 C70 192 74 184 70 174 Z', fill: `url(#${g.ecaille})` },
+  { d: 'M146 164 C154 176 152 190 140 192 C130 192 126 184 130 174 Z', fill: `url(#${g.ecaille})` },
+])}
+<path d="M70 104 L40 66 M70 104 L18 70 M130 104 L160 66 M130 104 L182 70" stroke="${ENCRE}" stroke-width="2.4" opacity=".7"/>
+<path d="M80 116 C80 140 82 164 88 186 L112 186 C118 164 120 140 120 116 Z" fill="url(#${g.ventre})" stroke="${ENCRE}" stroke-width="3"/>
+<path d="M81 128 H119 M81 142 H119 M82 156 H118 M85 170 H115" stroke="#8a4a1a" stroke-width="2"/>
+<path d="M92 72 C92 84 108 84 108 72" fill="none" stroke="#f2c27a" stroke-width="2" opacity=".5"/>
+<path d="M100 18 L94 6 L100 10 L106 6 Z M86 22 L78 12 L90 18 Z M114 22 L122 12 L110 18 Z" fill="#5a1a10" stroke="${ENCRE}" stroke-width="2"/>
+${o.blesse ? '' : `<path d="M70 40 L92 50 M130 40 L108 50" stroke="${ENCRE}" stroke-width="5" stroke-linecap="round"/>`}
+${o.blesse ? plisses(84, 116, 54) : oeil(84, 54, 7, '', g.iris) + oeil(116, 54, 7, '', g.iris)}
+<ellipse cx="91" cy="74" rx="3.4" ry="4.4" fill="#2a0806"/><ellipse cx="109" cy="74" rx="3.4" ry="4.4" fill="#2a0806"/>
+${o.blesse ? '<path d="M86 66 C80 58 84 50 78 44 M114 66 C120 58 116 50 122 44" stroke="#bbb" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/>' : ''}
+<path d="M84 82 Q100 90 116 82" fill="none" stroke="${ENCRE}" stroke-width="3" stroke-linecap="round"/>
+<path d="M88 83 L91 89 L94 84 M106 84 L109 89 L112 83" fill="#fff" stroke="${ENCRE}" stroke-width="1.4"/>
+<path d="M56 186 l-4 6 M64 190 l0 6 M144 186 l4 6 M136 190 l0 6" stroke="#f4ecd8" stroke-width="3" stroke-linecap="round"/>
+<path d="M76 32 C84 26 92 24 100 24" fill="none" stroke="#ffb0a0" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+<path d="M60 112 C62 104 68 100 76 100" fill="none" stroke="#ff9a80" stroke-width="2.4" stroke-linecap="round" opacity=".4"/>`);
+}
+
+/**
+ * Le Vampire : buste en cape à haut col (noire dehors, rouge dedans), teint blafard,
+ * cheveux en pointe sur le front, oreilles pointues, crocs.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function vampire(o = {}) {
+  const g = { peau: uid('pe'), cape: uid('ca'), doublure: uid('do'), cheveux: uid('ch'), iris: uid('ir'), gilet: uid('gi') };
+  return gardien('Vampire', rond(g.peau, '#f2ece4', '#c8c0c4', '#8a8298') + haut(g.cape, '#3a3440', '#0e0c12') + haut(g.doublure, '#d22a30', '#6a0a12')
+    + haut(g.cheveux, '#3a3a48', '#101016') + iris(g.iris, '#ffd0d0', '#e01a2a', '#5a0408') + haut(g.gilet, '#8a1a24', '#3a060c'), `
+${ombre(74)}
+${silhouette([
+  { d: 'M100 96 C30 96 12 90 6 60 C30 76 40 70 50 62 C40 100 30 150 34 196 L166 196 C170 150 160 100 150 62 C160 70 170 76 194 60 C188 90 170 96 100 96 Z', fill: `url(#${g.cape})` },
+])}
+<path d="M58 70 C50 110 48 150 52 196 L80 196 C74 160 76 120 84 96 Z M142 70 C150 110 152 150 148 196 L120 196 C126 160 124 120 116 96 Z" fill="url(#${g.doublure})" stroke="${ENCRE}" stroke-width="3"/>
+<path d="M80 100 C86 140 88 170 88 196 L112 196 C112 170 114 140 120 100 Z" fill="url(#${g.gilet})" stroke="${ENCRE}" stroke-width="3"/>
+<path d="M88 100 L100 128 L112 100 Z" fill="#f4f0ec" stroke="${ENCRE}" stroke-width="2.4"/>
+<circle cx="100" cy="132" r="6" fill="#d22a30" stroke="${ENCRE}" stroke-width="2.4"/><circle cx="98" cy="130" r="1.8" fill="#fff" opacity=".8"/>
+${silhouette([
+  { d: 'M62 52 L46 34 L66 44 Z', fill: `url(#${g.peau})` },
+  { d: 'M138 52 L154 34 L134 44 Z', fill: `url(#${g.peau})` },
+  { d: 'M100 18 C128 18 138 40 136 60 C134 80 120 96 100 98 C80 96 66 80 64 60 C62 40 72 18 100 18 Z', fill: `url(#${g.peau})` },
+  { d: 'M100 14 C70 14 60 32 62 52 C66 40 76 34 84 34 C90 34 96 40 100 50 C104 40 110 34 116 34 C124 34 134 40 138 52 C140 32 130 14 100 14 Z', fill: `url(#${g.cheveux})` },
+], 5)}
+${o.blesse ? '' : `<path d="M74 54 L94 60 M126 54 L106 60" stroke="${ENCRE}" stroke-width="4.5" stroke-linecap="round"/>`}
+${o.blesse ? plisses(86, 114, 64) : oeil(86, 64, 5.5, '', g.iris) + oeil(114, 64, 5.5, '', g.iris)}
+<path d="M98 70 L96 78 L100 79" fill="none" stroke="#7a7080" stroke-width="2" stroke-linecap="round"/>
+<path d="M86 84 Q100 90 114 84" fill="none" stroke="${ENCRE}" stroke-width="3" stroke-linecap="round"/>
+<path d="M90 85 L92 93 L95 86 M105 86 L108 93 L110 85" fill="#fff" stroke="${ENCRE}" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M76 28 C84 22 94 20 102 20" fill="none" stroke="#8a8aa0" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>
+<path d="M20 70 C30 80 40 80 48 76" fill="none" stroke="#6a6474" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>`);
+}
+
+/**
+ * Le Kraken : grande tête molle aux gros yeux, tentacules à ventouses qui s'enroulent de
+ * chaque côté.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function kraken(o = {}) {
+  const g = { peau: uid('pe'), tent: uid('tn'), iris: uid('ir'), vent: uid('vo') };
+  const t = (/** @type {string} */ d) => ({ d, fill: `url(#${g.tent})` });
+  return gardien('Kraken', rond(g.peau, '#b07ac8', '#6a3a8a', '#2a1238') + haut(g.tent, '#8a52a8', '#3a1850')
+    + iris(g.iris, '#fff8c0', '#f2c21a', '#7a4a06') + haut(g.vent, '#f2d0e4', '#c08aa8'), `
+${ombre(86)}
+${silhouette([
+  t('M70 150 C40 150 20 170 26 190 C30 200 44 200 46 190 C48 178 58 172 74 170 Z'),
+  t('M130 150 C160 150 180 170 174 190 C170 200 156 200 154 190 C152 178 142 172 126 170 Z'),
+  t('M62 128 C30 120 10 100 14 76 C16 66 28 64 30 74 C30 94 46 108 70 112 Z'),
+  t('M138 128 C170 120 190 100 186 76 C184 66 172 64 170 74 C170 94 154 108 130 112 Z'),
+  t('M86 160 C82 180 70 192 76 200 L92 200 C96 186 100 176 102 162 Z'),
+  t('M114 160 C118 180 130 192 124 200 L108 200 C104 186 100 176 98 162 Z'),
+  { d: 'M100 14 C148 14 164 58 160 100 C156 136 136 166 100 166 C64 166 44 136 40 100 C36 58 52 14 100 14 Z', fill: `url(#${g.peau})` },
+])}
+${[[24, 186], [34, 194], [176, 186], [166, 194], [20, 80], [24, 94], [180, 80], [176, 94], [82, 190], [118, 190]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="url(#${g.vent})" stroke="${ENCRE}" stroke-width="1.4"/>`).join('')}
+<path d="M66 40 C60 60 60 80 64 96 M134 40 C140 60 140 80 136 96" fill="none" stroke="#2a1238" stroke-width="2" opacity=".5"/>
+<circle cx="80" cy="34" r="4" fill="#d8a8e8" opacity=".55"/><circle cx="122" cy="40" r="3" fill="#d8a8e8" opacity=".55"/><circle cx="110" cy="26" r="2.4" fill="#d8a8e8" opacity=".55"/>
+${o.blesse ? plisses(78, 122, 104) : oeil(78, 104, 11, '', g.iris) + oeil(122, 104, 11, '', g.iris)}
+${o.blesse ? '' : `<path d="M60 86 L92 92 M140 86 L108 92" stroke="${ENCRE}" stroke-width="5" stroke-linecap="round"/>`}
+<path d="M90 134 C94 142 106 142 110 134 C106 138 94 138 90 134 Z" fill="${ENCRE}" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round"/>
+<path d="M70 26 C80 18 94 16 104 18" fill="none" stroke="#f0d0ff" stroke-width="3" stroke-linecap="round" opacity=".6"/>`);
+}
+
+/**
+ * Le Squelette : guerrier d'os en heaume rouillé, orbites qui luisent, cage thoracique,
+ * une épée ébréchée.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function squelette(o = {}) {
+  const g = { os: uid('os'), heaume: uid('he'), fer: uid('fe'), lueur: uid('lu') };
+  return gardien('Squelette', rond(g.os, '#fbf3de', '#e0d0ad', '#9a8460') + rond(g.heaume, '#c4cad2', '#747a84', '#2a2e34')
+    + `<linearGradient id="${g.fer}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8eef4"/><stop offset=".5" stop-color="#9aa4b0"/><stop offset="1" stop-color="#4a525c"/></linearGradient>`
+    + `<radialGradient id="${g.lueur}"><stop offset="0" stop-color="#d8fff0"/><stop offset=".4" stop-color="#40f0b0"/><stop offset="1" stop-color="#40f0b0" stop-opacity="0"/></radialGradient>`, `
+${ombre(64)}
+${silhouette([
+  { d: 'M164 20 L172 26 L150 148 L140 146 Z', fill: `url(#${g.fer})` },
+  { d: 'M132 146 H160 V154 H132 Z', fill: '#6a5038' },
+], 5)}
+${silhouette([
+  { d: 'M96 100 H104 V186 H96 Z', fill: `url(#${g.os})` },
+  { d: 'M70 104 C62 120 58 146 66 160 C80 168 120 168 134 160 C142 146 138 120 130 104 C116 98 84 98 70 104 Z', fill: `url(#${g.os})` },
+  { d: 'M60 106 C48 120 44 140 48 160 L56 160 C54 142 58 126 68 114 Z', fill: `url(#${g.os})` },
+  { d: 'M140 106 C150 118 150 134 146 150 L138 150 C140 136 138 124 132 114 Z', fill: `url(#${g.os})` },
+  { d: 'M74 168 C70 180 72 192 78 198 L88 198 C86 188 86 178 90 170 Z', fill: `url(#${g.os})` },
+  { d: 'M126 168 C130 180 128 192 122 198 L112 198 C114 188 114 178 110 170 Z', fill: `url(#${g.os})` },
+  { d: 'M100 26 C128 26 138 46 136 66 C134 80 126 86 122 94 L78 94 C74 86 66 80 64 66 C62 46 72 26 100 26 Z', fill: `url(#${g.os})` },
+  { d: 'M100 14 C134 14 146 36 142 58 L130 54 C128 40 118 32 100 32 C82 32 72 40 70 54 L58 58 C54 36 66 14 100 14 Z', fill: `url(#${g.heaume})` },
+  { d: 'M84 94 H116 V106 C112 110 88 110 84 106 Z', fill: `url(#${g.os})` },
+])}
+<path d="M100 14 V32" stroke="#2a2e34" stroke-width="2.4"/><path d="M96 30 H104 V60 L100 64 L96 60 Z" fill="url(#${g.heaume})" stroke="${ENCRE}" stroke-width="2.4"/>
+<circle cx="66" cy="50" r="2.2" fill="#e8ecf0" stroke="${ENCRE}"/><circle cx="134" cy="50" r="2.2" fill="#e8ecf0" stroke="${ENCRE}"/><circle cx="86" cy="22" r="2" fill="#e8ecf0" stroke="${ENCRE}"/><circle cx="114" cy="22" r="2" fill="#e8ecf0" stroke="${ENCRE}"/>
+<path d="M70 26 C80 18 92 16 98 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+<path d="M74 118 C88 112 112 112 126 118 M72 132 C88 126 112 126 128 132 M74 146 C88 140 112 140 126 146" fill="none" stroke="${ENCRE}" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="84" cy="64" rx="10" ry="11" fill="#140c08"/><ellipse cx="116" cy="64" rx="10" ry="11" fill="#140c08"/>
+${o.blesse ? plisses(84, 116, 64).replace(/stroke="#1c1410"/g, 'stroke="#40f0b0"') : `<circle cx="84" cy="65" r="9" fill="url(#${g.lueur})"/><circle cx="116" cy="65" r="9" fill="url(#${g.lueur})"/><circle cx="84" cy="65" r="2.6" fill="#fff"/><circle cx="116" cy="65" r="2.6" fill="#fff"/>`}
+<path d="M100 74 L95 84 H105 Z" fill="#140c08"/>
+<path d="M84 98 V106 M92 98 V108 M100 98 V108 M108 98 V108 M116 98 V106" stroke="${ENCRE}" stroke-width="2"/>
+<path d="M76 30 C84 24 92 22 100 22" fill="none" stroke="#e0c8a0" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+<path d="M164 26 L148 140" stroke="#fff" stroke-width="1.6" opacity=".7"/>`);
+}
+
+/**
+ * L'Araignée géante : vue de face, gros abdomen derrière, huit yeux (deux grands), crochets,
+ * huit pattes coudées vers l'extérieur.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function araignee(o = {}) {
+  const g = { corps: uid('co'), ventre: uid('ve'), patte: uid('pa'), iris: uid('ir'), croc: uid('cr') };
+  const p = (/** @type {string} */ d) => ({ d, fill: `url(#${g.patte})` });
+  return gardien('Araignée', rond(g.corps, '#5a4a6a', '#2e2438', '#120c18') + rond(g.ventre, '#4a3a58', '#241a2e', '#0c0810')
+    + haut(g.patte, '#4e4060', '#1a1222') + iris(g.iris, '#ffe0e0', '#ff2a3a', '#600010') + haut(g.croc, '#f4ecd8', '#8a7a5a'), `
+${ombre(90)}
+${silhouette([
+  { d: 'M100 30 C150 30 172 64 166 96 C160 120 132 130 100 130 C68 130 40 120 34 96 C28 64 50 30 100 30 Z', fill: `url(#${g.ventre})` },
+  p('M74 112 L40 70 L8 118 L14 120 L40 82 L70 122 Z'),
+  p('M126 112 L160 70 L192 118 L186 120 L160 82 L130 122 Z'),
+  p('M72 128 L34 104 L6 162 L13 164 L36 116 L70 140 Z'),
+  p('M128 128 L166 104 L194 162 L187 164 L164 116 L130 140 Z'),
+  p('M74 144 L40 140 L24 196 L31 196 L44 152 L76 156 Z'),
+  p('M126 144 L160 140 L176 196 L169 196 L156 152 L124 156 Z'),
+  p('M82 154 L62 166 L58 198 L65 198 L68 172 L88 164 Z'),
+  p('M118 154 L138 166 L142 198 L135 198 L132 172 L112 164 Z'),
+  { d: 'M100 96 C128 96 140 118 136 140 C132 160 118 170 100 170 C82 170 68 160 64 140 C60 118 72 96 100 96 Z', fill: `url(#${g.corps})` },
+], 6)}
+<path d="M100 44 L92 60 L100 74 L108 60 Z" fill="#c0182a" stroke="${ENCRE}" stroke-width="2"/>
+<path d="M40 70 l-4 -4 M160 70 l4 -4 M34 104 l-5 -3 M166 104 l5 -3" stroke="#6a5a7a" stroke-width="2" stroke-linecap="round"/>
+${o.blesse ? plisses(88, 112, 128) : oeil(88, 128, 7, '', g.iris) + oeil(112, 128, 7, '', g.iris)}
+${o.blesse ? '' : [[80, 114], [120, 114], [92, 112], [108, 112], [76, 124], [124, 124]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#ff2a3a" stroke="${ENCRE}" stroke-width="1.2"/>`).join('')}
+${silhouette([
+  { d: 'M90 150 C86 160 88 170 96 176 C94 166 96 158 98 152 Z', fill: `url(#${g.croc})` },
+  { d: 'M110 150 C114 160 112 170 104 176 C106 166 104 158 102 152 Z', fill: `url(#${g.croc})` },
+], 4)}
+<path d="M70 40 C82 32 96 30 108 32" fill="none" stroke="#a898c0" stroke-width="3" stroke-linecap="round" opacity=".5"/>
+<path d="M78 104 C84 100 92 98 100 98" fill="none" stroke="#a898c0" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>`);
+}
+
 /** Les monstres par nom (celui du niveau), le rat par défaut. */
 export const MONSTRES = {
-  'Rat des ossuaires': ratDesOssuaires,
-  'Gobelin lampiste': gobelinLampiste,
-  'Gargouille muette': gargouilleMuette,
+  Rat: ratDesOssuaires,
+  Gobelin: gobelinLampiste,
+  Gargouille: gargouilleMuette,
   Minotaure: minotaure,
+  Dragon: dragon,
+  Vampire: vampire,
+  Kraken: kraken,
+  Squelette: squelette,
+  Araignee: araignee,
 };
 
 /** @param {string} nom @param {{blesse?: boolean}} [o] */
@@ -492,34 +679,25 @@ export function mur(n) {
 
 // ---------- la porte de la salle (bouton du couloir, 46 × 64) ----------
 
-const ARCHE = 'M8 61 V22 C8 6 38 6 38 22 V61 Z';
-
 /**
- * La porte vers la salle suivante, en quatre calques que le CSS anime : le cadre de
- * pierre et la lumière de la salle suivante (fixes), le battant (qui pivote sur ses
- * gonds) et le cadenas (qui tombe quand la clé est gravée).
+ * Un cadenas accroché à une flèche du couloir. `cle` : en or, il tombe quand la clé est
+ * gravée. `monstre` : en fer, griffé de rouge, il tombe quand le monstre est vaincu.
+ * `ferme` : en fer, il scelle la salle refermée derrière soi.
+ * @param {'cle'|'monstre'|'ferme'} sorte
  */
-export function porte() {
-  const k = uid('p');
-  const svg = (/** @type {string} */ corps, /** @type {string} */ defs = '') =>
-    `<svg viewBox="0 0 46 64" aria-hidden="true">${defs ? `<defs>${defs}</defs>` : ''}${corps}</svg>`;
-  const cadre = svg(`<path d="M2 63 V22 C2 0 44 0 44 22 V63 Z" fill="url(#${k}c)" stroke="${ENCRE}" stroke-width="2"/>
-<path d="${ARCHE}" fill="#070504" stroke="${ENCRE}" stroke-width="2"/>
-<path d="M2 30 H8 M2 46 H8 M38 30 H44 M38 46 H44 M11 4.6 L14 9.5 M23 1.5 V7 M35 4.6 L32 9.5" stroke="#2a221b" stroke-width="1.6"/>`,
-    `<linearGradient id="${k}c" x1="0" x2="1"><stop offset="0" stop-color="#7a6a58"/><stop offset="1" stop-color="#4a3f34"/></linearGradient>`);
-  const lumiere = svg(`<path d="${ARCHE}" fill="url(#${k}l)"/>
-<path d="M14 61 L23 40 L32 61 Z" fill="#fff6d8" opacity=".35"/>`,
-    `<radialGradient id="${k}l" cx=".5" cy=".75" r=".75"><stop offset="0" stop-color="#fff4cc"/><stop offset=".55" stop-color="#ffc260"/><stop offset="1" stop-color="#a8561a"/></radialGradient>`);
-  const battant = svg(`<path d="${ARCHE}" fill="url(#${k}b)" stroke="${ENCRE}" stroke-width="2"/>
-<path d="M15.5 61 V10.5 M23 61 V7.5 M30.5 61 V10.5" stroke="#2a1a0e" stroke-width="1.6"/>
-<path d="M8 21 H38 M8 50 H38" stroke="#2b2622" stroke-width="3.4"/>
-<path d="M8 21 H38 M8 50 H38" stroke="#6b625a" stroke-width="1.2"/>
-<circle cx="11.5" cy="21" r="1.2" fill="#8a8078"/><circle cx="34.5" cy="21" r="1.2" fill="#8a8078"/><circle cx="11.5" cy="50" r="1.2" fill="#8a8078"/><circle cx="34.5" cy="50" r="1.2" fill="#8a8078"/>`,
-    `<linearGradient id="${k}b" x1="0" x2="1"><stop offset="0" stop-color="#5a3a20"/><stop offset=".5" stop-color="#6e4826"/><stop offset="1" stop-color="#3e2614"/></linearGradient>`);
-  const cadenas = svg(`<path d="M18.5 33 V29 C18.5 23 27.5 23 27.5 29 V33" fill="none" stroke="#3a3430" stroke-width="3.4"/>
-<path d="M18.5 33 V29 C18.5 23 27.5 23 27.5 29 V33" fill="none" stroke="#a8a098" stroke-width="1.4"/>
-<rect x="15" y="32" width="16" height="13" rx="2.5" fill="url(#${k}o)" stroke="${ENCRE}" stroke-width="1.8"/>
-<circle cx="23" cy="37" r="2" fill="${ENCRE}"/><path d="M22.2 37.5 h1.6 l.6 4 h-2.8 z" fill="${ENCRE}"/>`,
-    `<linearGradient id="${k}o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2d27a"/><stop offset="1" stop-color="#a8761e"/></linearGradient>`);
-  return `<span class="p-cadre">${cadre}</span><span class="p-lumiere">${lumiere}</span><span class="p-battant">${battant}</span><span class="p-cadenas">${cadenas}</span>`;
+export function cadenas(sorte) {
+  const k = uid('cad');
+  const or = sorte === 'cle';
+  const corps = or ? ['#f6dc8a', '#a8761e'] : ['#b4b0aa', '#4e4a46'];
+  const marque = sorte === 'cle'
+    ? `<circle cx="12" cy="20" r="2.3" fill="${ENCRE}"/><path d="M11 20.5 h2 l.7 4.6 h-3.4 z" fill="${ENCRE}"/>`
+    : sorte === 'monstre'
+      ? `<path d="M7.5 16.5 L10.5 26 M11.5 15.5 L14 25.5 M15.5 16 L17 24.5" stroke="#3a0606" stroke-width="2.6" stroke-linecap="round"/><path d="M7.5 16.5 L10.5 26 M11.5 15.5 L14 25.5 M15.5 16 L17 24.5" stroke="#e0302a" stroke-width="1.3" stroke-linecap="round"/>`
+      : `<path d="M7 18 H17 M7 23 H17" stroke="#2a2622" stroke-width="1.8"/><circle cx="12" cy="20.5" r="1.6" fill="${ENCRE}"/>`;
+  return `<svg viewBox="0 0 24 30" aria-hidden="true"><defs><linearGradient id="${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${corps[0]}"/><stop offset="1" stop-color="${corps[1]}"/></linearGradient></defs>
+<path d="M6.5 14 V9 C6.5 1.5 17.5 1.5 17.5 9 V14" fill="none" stroke="${ENCRE}" stroke-width="4.4"/>
+<path d="M6.5 14 V9 C6.5 1.5 17.5 1.5 17.5 9 V14" fill="none" stroke="#c8c2ba" stroke-width="2"/>
+<rect x="2.5" y="12.5" width="19" height="16" rx="3" fill="url(#${k})" stroke="${ENCRE}" stroke-width="2"/>
+<path d="M5 14.8 H19" stroke="#fff" stroke-width="1.2" opacity=".45" stroke-linecap="round"/>
+${marque}</svg>`;
 }

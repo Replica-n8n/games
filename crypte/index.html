@@ -19,7 +19,8 @@
   <div class="titre-vue" id="titreVue"></div>
   <h1>Crypte<br><small>des</small> Mots</h1>
   <div class="actions">
-    <button id="bJouer" class="principal">Entrer</button>
+    <button id="bJouer" class="principal" hidden>Reprendre</button>
+    <div id="niveaux" class="niveaux"></div>
     <button id="bNouvelle" class="second" hidden>Nouvelle partie</button>
     <button id="bRegles" class="second">Comment jouer</button>
     <button id="instBtn" class="second" hidden>Installer le jeu</button>
@@ -32,8 +33,8 @@
 <main id="jeu" class="ecran app" hidden>
   <section class="vue" id="vue" aria-label="Le couloir">
     <div class="decor" id="decor"></div>
-    <button class="porte" id="porte" hidden aria-label="Porte"><span class="p-dessin" id="porteDessin"></span></button>
-    <button class="pas reculer" id="reculer" hidden aria-label="Salle précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="pas avancer" id="avancer" hidden aria-label="Salle suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span class="verrous"><span class="v-cle" id="vCle"></span><span class="v-mob" id="vMob"></span></span></button>
+    <button class="pas reculer" id="reculer" hidden aria-label="Salle précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="verrous"><span class="v-ferme" id="vFerme"></span></span></button>
     <div class="bete" id="bete"></div>
     <div class="degat" id="degat" aria-hidden="true"></div>
     <div class="cible" id="cible"></div>

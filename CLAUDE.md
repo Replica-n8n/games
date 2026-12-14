@@ -768,10 +768,21 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   plans, dessins) : `docs/crypte-originalite.md` ; les créatures du folklore sont libres.
   Le gardien reste une OMBRE jusqu'à la victoire (son dessin donnerait la réponse).
   Les définitions mesurent leur place APRÈS `document.fonts.ready`.
-  **La porte** (1.1.0) : un bouton dessiné dans le couloir (`porte()` de `ui/dessins.js`,
-  quatre calques animés en CSS). Elle ne s'ouvre qu'avec la clé gravée ET le monstre
-  vaincu (`porteOuverte` du moteur ; choix de Julie : le monstre garde la porte) ; la clé
-  seule fait tomber le cadenas (événement `cadenas`).
+  **Les flèches et leurs cadenas** (1.2.0 ; la porte dessinée de la 1.1.0 a été refusée :
+  « une mini porte sur le côté ») : la flèche ▸ porte deux cadenas (`cadenas()` de
+  `ui/dessins.js`), la clé (or) et le monstre (fer griffé) ; chacun SAUTE quand sa condition
+  tombe (`fleches()` compare au rendu d'avant), puis la flèche apparaît. Passer = clé gravée
+  ET monstre vaincu (`porteOuverte`, choix de Julie). La flèche ◂ porte un cadenas quand la
+  salle d'avant est refermée inachevée, et n'y mène plus. Avancer passe par l'action
+  `entrer` du moteur : la question « Quitter la salle ? » vient AVANT de partir.
+  **Le pack** (étape 4) : `node pack.mjs` fabrique 30 donjons (`PACK`, par difficulté) dans
+  `crypte/niveaux/pack-<d>.json`, avec les définitions de `donnees/definitions.tsv` (une par
+  mot, écrites à la main) et les énigmes de `donnees/enigmes.tsv` ; `--brouillon` liste les
+  mots sans définition dans `donnees/a-definir.txt`. Les gardiens tournent parmi ceux qui ont
+  un dessin (`GARDIENS`, le moins vu d'abord). Relecture : `node relecture.mjs` ->
+  `docs/crypte-relecture.html` (cocher, copier). La sauvegarde porte l'`id` du donjon ; les
+  donjons gagnés sont dans `crypte:faits`. Le donjon d'exemple ne vit plus que dans les tests
+  (`tools/crypte/exemple.json`).
   **Fabrication des donjons** (étape 3) : `mots.mjs` (fréquences wordfreq dans
   `tools/crypte/donnees/frequences-fr.tsv`, CC BY-SA, croisées avec le dictionnaire
   an-array-of-french-words, moins `donnees/refuses.txt`), `generateur.js` (PUR, graine :

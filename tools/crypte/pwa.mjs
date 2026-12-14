@@ -79,7 +79,7 @@ if (affichee !== 'Version ' + VERSION?.replace(/^crypte-/, '')) fautes.push(`l'a
 await ctx.setOffline(true);
 await page.reload();
 await page.waitForSelector('body[data-pret="1"]', { state: 'attached', timeout: 10000 });
-await page.tap('#bJouer');
+await page.tap(await page.isVisible('#bJouer') ? '#bJouer' : '[data-dif="1"]');
 if (await page.isVisible('#voile:not([hidden])')) await page.tap('#carte [data-b="0"]');
 const N = await page.evaluate(() => /** @type {any} */ (window).__crypte.niveau());
 const m = N.rooms[0].words.find((/** @type {any} */ w) => w.d === 'H');

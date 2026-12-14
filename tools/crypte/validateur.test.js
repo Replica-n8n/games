@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { validerNiveau } from './valider-niveau.js';
 
-const brut = fs.readFileSync(fileURLToPath(new URL('../../crypte/niveaux/exemple.json', import.meta.url)), 'utf8');
+const brut = fs.readFileSync(fileURLToPath(new URL('./exemple.json', import.meta.url)), 'utf8');
 /** @returns {any} une copie modifiable du niveau d'exemple */
 const exemple = () => JSON.parse(brut);
 

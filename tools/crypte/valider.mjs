@@ -10,14 +10,20 @@ const fichiers = process.argv.length > 2
   ? process.argv.slice(2)
   : fs.readdirSync(dossier).filter((f) => f.endsWith('.json') && f !== 'index.json').map((f) => path.join(dossier, f));
 
-let mauvais = 0;
+let mauvais = 0, total = 0;
 for (const f of fichiers) {
-  const err = validerNiveau(JSON.parse(fs.readFileSync(f, 'utf8')));
-  if (err.length) {
-    mauvais++;
-    console.log(`✗ ${path.basename(f)}`);
-    for (const e of err) console.log('   ' + e);
-  } else console.log(`✓ ${path.basename(f)}`);
+  // Un pack (pack-<d>.json) est une liste de donjons ; un fichier seul, un donjon.
+  const brut = JSON.parse(fs.readFileSync(f, 'utf8'));
+  for (const N of Array.isArray(brut) ? brut : [brut]) {
+    total++;
+    const err = validerNiveau(N);
+    if (err.length) {
+      mauvais++;
+      console.log(`✗ ${path.basename(f)} ${N.id || ''}`);
+      for (const e of err) console.log('   ' + e);
+    }
+  }
+  console.log(`${path.basename(f)} lu`);
 }
-console.log(`${fichiers.length - mauvais}/${fichiers.length} niveaux valides`);
+console.log(`${total - mauvais}/${total} niveaux valides`);
 process.exit(mauvais ? 1 : 0);
