@@ -781,7 +781,11 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   mots sans définition dans `donnees/a-definir.txt`. Les gardiens tournent parmi ceux qui ont
   un dessin (`GARDIENS`, le moins vu d'abord). Relecture : `node relecture.mjs` ->
   `docs/crypte-relecture.html` (cocher, copier). La sauvegarde porte l'`id` du donjon ; les
-  donjons gagnés sont dans `crypte:faits`. Le donjon d'exemple ne vit plus que dans les tests
+  donjons gagnés sont dans `crypte:faits`. Les monstres des salles (1.5.0) : trois par rang (`RANGS` de `generateur.js`,
+  points 2, 3, 4), choisis par `monstreDeSalle(salle, tour)` où `tour` est le rang du donjon dans le
+  pack ; un nom de `RANGS` doit être une clé de `MONSTRES` de `ui/dessins.js` (`Gelée` avec
+  l'accent : le nom affiché EST la clé), `generateur.test.js` le vérifie. Planche :
+  `docs/crypte-monstres.png`. Le donjon d'exemple ne vit plus que dans les tests
   (`tools/crypte/exemple.json`).
   **Donjon du jour, statistiques, partage, réglages** (étape 5, 1.4.0) : tout le calcul est
   PUR dans `engine/jour.js` (la date est toujours passée ; `donjonDuJour` : difficulté par jour

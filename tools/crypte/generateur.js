@@ -240,12 +240,22 @@ export function croisements(salle) {
   return n;
 }
 
-/** Monstres des salles, dans l'ordre (ce sont ceux qui ont un dessin). */
-export const MONSTRES = [
-  { name: 'Rat', points: 2 },
-  { name: 'Gobelin', points: 3 },
-  { name: 'Gargouille', points: 4 },
+/**
+ * Monstres des salles par rang (salle 1, 2, 3), trois par rang : ce sont ceux qui ont un
+ * dessin (`MONSTRES` de crypte/ui/dessins.js, même nom). Les points vont avec le rang.
+ */
+export const RANGS = [
+  [{ name: 'Rat', points: 2 }, { name: 'Chauve-souris', points: 2 }, { name: 'Gelée', points: 2 }],
+  [{ name: 'Gobelin', points: 3 }, { name: 'Orc', points: 3 }, { name: 'Zombie', points: 3 }],
+  [{ name: 'Gargouille', points: 4 }, { name: 'Troll', points: 4 }, { name: 'Golem', points: 4 }],
 ];
+/**
+ * Le monstre de la salle k au tour n du pack. La salle 1 tourne à chaque donjon, les autres
+ * avancent en plus d'un cran (salle 2) ou deux (salle 3) tous les trois donjons : les neuf
+ * combinaisons sortent avant qu'une revienne.
+ * @param {number} k @param {number} tour
+ */
+export const monstreDeSalle = (k, tour) => RANGS[k % 3][(tour + (k % 3) * Math.floor(tour / 3) + Math.floor(k / 3)) % 3];
 /** @type {Objet[]} */
 const OBJETS = ['lanterne', 'potion', 'parchemin'];
 
@@ -302,8 +312,9 @@ export const TRANCHES = { 1: 6, 2: 4, 3: 2, 4: 1 };
 
 /**
  * Un donjon complet, définitions vides (« clue: "" ») : elles s'écrivent à l'étape suivante.
- * @param {{graine: number, difficulte: 1|2|3|4, mots: MotRang[], gardiens: string[], salles?: number, ordre?: boolean}} o
- *   ordre : essayer les gardiens dans l'ordre donné (le pack les fait tourner), sinon au hasard
+ * @param {{graine: number, difficulte: 1|2|3|4, mots: MotRang[], gardiens: string[], salles?: number, ordre?: boolean, tour?: number}} o
+ *   ordre : essayer les gardiens dans l'ordre donné (le pack les fait tourner), sinon au hasard ;
+ *   tour : rang du donjon dans le pack, qui choisit les monstres des salles (`monstreDeSalle`)
  * @returns {Niveau|null}
  */
 export function genererNiveau(o) {
@@ -350,7 +361,7 @@ export function genererNiveau(o) {
           chest: reserve[2 * k + 1],
           item: objets[k % objets.length],
           gems: gemmes[k],
-          monster: { ...MONSTRES[k % MONSTRES.length], hp: Math.ceil(s.words.length / 2) },
+          monster: { ...monstreDeSalle(k, o.tour || 0), hp: Math.ceil(s.words.length / 2) },
         })),
         boss: { answer: g, clue: '' },
       };

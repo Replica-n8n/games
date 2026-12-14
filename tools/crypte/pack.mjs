@@ -40,7 +40,7 @@ export function fabriquerPack() {
     for (let graine = 1; pack[dif].length < PACK[dif]; graine++) {
       const tour = [...GARDIENS.slice(n % GARDIENS.length), ...GARDIENS.slice(0, n % GARDIENS.length)]
         .sort((a, b) => /** @type {number} */ (vus.get(a)) - /** @type {number} */ (vus.get(b)));
-      const N = genererNiveau({ graine, difficulte: dif, mots, gardiens: tour, ordre: true });
+      const N = genererNiveau({ graine, difficulte: dif, mots, gardiens: tour, ordre: true, tour: n });
       if (!N) continue;
       vus.set(N.boss.answer, /** @type {number} */ (vus.get(N.boss.answer)) + 1);
       pack[dif].push(N);

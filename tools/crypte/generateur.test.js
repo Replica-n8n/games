@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { chargerMots, REFUSES, normaliser } from './mots.mjs';
-import { genererNiveau, alea, gabaritValide, emplacements } from './generateur.js';
+import { genererNiveau, alea, gabaritValide, emplacements, RANGS, monstreDeSalle } from './generateur.js';
+import { MONSTRES as DESSINS } from '../../crypte/ui/dessins.js';
 import { validerNiveau } from './valider-niveau.js';
 
 const mots = chargerMots();
@@ -75,5 +76,25 @@ describe('générateur', () => {
   it('aucun mot du donjon n’est le nom du gardien', () => {
     const N = /** @type {import('../../crypte/engine/types.js').Niveau} */ (donjon(6, 4));
     for (const rm of N.rooms) for (const w of rm.words) expect(w.answer).not.toBe(N.boss.answer);
+  });
+});
+
+describe('monstres des salles', () => {
+  it('chaque monstre de salle a son dessin, et les points vont avec le rang', () => {
+    RANGS.forEach((rang, k) => {
+      expect(rang).toHaveLength(3);
+      for (const m of rang) {
+        expect(DESSINS).toHaveProperty([m.name]);
+        expect(m.points).toBe(k + 2);
+      }
+    });
+  });
+  it('les neuf combinaisons sortent avant qu\'une revienne, et la salle 1 change à chaque donjon', () => {
+    const vus = new Set();
+    for (let t = 0; t < 9; t++) {
+      vus.add([0, 1, 2].map((k) => monstreDeSalle(k, t).name).join());
+      expect(monstreDeSalle(0, t + 1).name).not.toBe(monstreDeSalle(0, t).name);
+    }
+    expect(vus.size).toBe(9);
   });
 });
