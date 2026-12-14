@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crypte des Mots · maquette des directions</title>
+<style>
+@font-face{font-family:Cinzel;src:url(/crypte/polices/cinzel.woff2) format('woff2');font-weight:400 900;font-display:block}
+@font-face{font-family:Inter;src:url(/crypte/polices/inter.woff2) format('woff2');font-weight:100 900;font-display:block}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%}
+body{font:14px/1.3 Inter,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+svg{display:block;width:100%;height:100%}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+/* ===== Structure commune ===== */
+.app{height:100svh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left))}
+.grille{display:grid;grid-template-columns:repeat(7,var(--cs));gap:2px;padding:3px;border-radius:6px;width:max-content}
+.c{width:var(--cs);height:var(--cs);position:relative;display:grid;place-items:center}
+.lt{font:700 calc(var(--cs)*.56)/1 Inter,sans-serif;border-radius:3px}
+.ic{position:absolute;right:1px;bottom:1px;width:calc(var(--cs)*.36);height:calc(var(--cs)*.36)}
+.df{display:flex;flex-direction:column;align-items:stretch;padding:1px 2px;text-align:center;overflow:hidden;border-radius:3px}
+.cl{flex:1;display:flex;align-items:center;justify-content:center;position:relative;padding:0 5px 0 1px;line-height:1.05;font-weight:600;overflow:hidden;hyphens:manual;overflow-wrap:normal;word-break:normal}
+.cl>span{display:inline-block;flex:none;max-width:100%}
+.cl+.cl{border-top:1px solid var(--trait)}
+.cl::after{position:absolute;right:0;bottom:0;font-size:10px;line-height:1}
+.cl.H::after{content:"▸"}.cl.V::after{content:"▾"}
+.mur{border-radius:3px}
+.indice{display:flex;align-items:center;gap:10px;padding:0 12px;min-height:46px;font-weight:600;font-size:16px}
+.indice .fl{font-size:20px}
+.indice .nb{margin-left:auto;opacity:.75;font-variant-numeric:tabular-nums;font-size:14px}
+.clavier{display:grid;gap:5px;padding:6px 0 8px}
+.rang{display:flex;gap:4px;justify-content:center}
+.k{flex:1;max-width:42px;height:46px;border-radius:7px;font-weight:650;font-size:17px;display:grid;place-items:center}
+.k.large{max-width:62px;flex:1.5}
+.k svg{width:22px;height:22px}
+.coeurs{display:flex;gap:2px}
+.coeurs span{width:20px;height:20px}
+.obj{position:relative;width:44px;height:44px;display:grid;place-items:center}
+.obj .i{width:34px;height:34px}
+.obj b{position:absolute;right:-2px;bottom:-2px;min-width:18px;height:18px;border-radius:9px;font:700 12px/18px Inter;text-align:center;padding:0 4px}
+.obj.vide .i{opacity:.35;filter:grayscale(1)}
+.pv{height:10px;border-radius:5px;overflow:hidden;position:relative}
+.pv i{position:absolute;inset:0 auto 0 0;display:block}
+.salles{display:flex;gap:5px;align-items:center}
+.salles i{width:9px;height:9px;border-radius:50%;display:block}
+.score{font:700 18px Cinzel,serif;font-variant-numeric:tabular-nums}
+.pousse{flex:1}
+
+/* ===== A · Bas-relief : pierre taillée, médaillon, jetons de bronze ===== */
+.A{--trait:#9c8a6c;background:
+  linear-gradient(#0000 0 0),
+  repeating-linear-gradient(0deg,#0000 0 31px,#1d1915 31px 33px),
+  repeating-linear-gradient(90deg,#0000 0 63px,#1d1915 63px 65px),
+  radial-gradient(120% 80% at 50% 0%,#4a4038,#2b2520 70%);color:#efe6d2}
+.A .tete{display:flex;align-items:center;gap:10px;padding:8px 2px 6px}
+.A .niche{width:72px;height:80px;flex:none;border-radius:36px 36px 8px 8px;background:radial-gradient(70% 60% at 50% 70%,#3a2f27,#15110e);box-shadow:inset 0 3px 8px #000c,0 0 0 3px #6e604f,0 0 0 5px #1d1915,0 4px 0 5px #14100d;padding:6px 4px 2px}
+.A .fiche{flex:1;display:grid;gap:5px}
+.A .nom{font:700 16px Cinzel,serif;letter-spacing:.02em;text-shadow:0 1px 0 #000}
+.A .pv{background:#1a1411;box-shadow:inset 0 1px 2px #000,0 0 0 2px #6e604f}
+.A .pv i{background:repeating-linear-gradient(90deg,#d23a2e 0 calc(100%/var(--hp) - 2px),#1a1411 0 calc(100%/var(--hp)));box-shadow:inset 0 2px 0 #ff8a70}
+.A .ligne{display:flex;align-items:center;gap:8px;font-size:13px;color:#cbbd9f}
+.A .objets{display:flex;gap:6px}
+.A .obj{border-radius:50%;background:radial-gradient(circle at 35% 30%,#c9934a,#7a4f22 70%,#4a2f14);box-shadow:inset 0 2px 2px #f3c98a,inset 0 -3px 4px #2a1a0a,0 2px 0 #14100d}
+.A .obj b{background:#1d1915;color:#ffd98a;box-shadow:0 0 0 1.5px #c9934a}
+.A .grille{background:#14100d;box-shadow:0 0 0 3px #6e604f,0 6px 0 3px #14100d}
+.A .lt{background:linear-gradient(#f8efd8,#eadcb8);color:#2f5f9a}
+.A .lt.ok{color:#2a2018}
+.A .lt.hl{background:linear-gradient(#fff4c9,#f6e3a6)}
+.A .lt.cur{background:#ffd56e;box-shadow:inset 0 0 0 2.5px #b8641a}
+.A .df{background:linear-gradient(#c9bc9f,#ad9e80);color:#2a2018;text-shadow:0 1px 0 #e9dfc7}
+.A .df.on{background:linear-gradient(#f3cf86,#dba95a)}
+.A .cl::after{color:#7a3b12}
+.A .mur{background:repeating-linear-gradient(45deg,#4a4038 0 3px,#3a3129 3px 6px)}
+.A .indice{background:linear-gradient(#7d6f5c,#5e5244);border-radius:8px;box-shadow:inset 0 1px 0 #a89880,0 3px 0 #14100d;color:#fff7e3;text-shadow:0 1px 1px #000;margin-top:10px}
+.A .indice .fl{color:#ffcf73}
+.A .k{background:linear-gradient(#6a5e50,#4d4339);box-shadow:inset 0 1px 0 #8c7e6c,0 2px 0 #14100d;color:#f6ecd6}
+.A .salles i{background:#6e604f}.A .salles i.on{background:#ffcf73}.A .salles i.boss{border-radius:2px;transform:rotate(45deg)}
+.A .score{color:#ffcf73}
+
+/* ===== B · Fenêtres de commande : écran de combat, encadrés à double filet ===== */
+.B{--trait:#8a7a5e;background:#07060d;color:#f4efe2}
+.B .fen{background:linear-gradient(#141233,#0b0a1f);border-radius:10px;box-shadow:inset 0 0 0 2px #0b0a1f,inset 0 0 0 4px #e9e1c8,inset 0 0 0 6px #0b0a1f;padding:10px}
+.B .combat{display:flex;gap:6px;margin-top:6px}
+.B .arene{flex:1;position:relative;height:156px;padding:6px 8px 8px;display:flex;flex-direction:column;background:radial-gradient(60% 30% at 50% 88%,#3a2a52,#0000),linear-gradient(#1d1640,#0b0a1f)}
+.B .arene .bete{flex:1;min-height:0;margin:0 auto;width:100%;display:grid;place-items:center}.B .arene .bete svg{height:100%;width:auto}
+.B .arene .haut{display:flex;align-items:center;gap:6px}.B .arene .haut .score{margin-left:auto;color:#ffd35c}
+.B .arene .nom{font:700 14px Cinzel,serif;text-align:center;margin-top:2px}
+.B .pv{background:#2a2346;box-shadow:0 0 0 1.5px #e9e1c8;margin-top:5px}
+.B .pv i{background:linear-gradient(#ff9a5c,#e0482c)}
+.B .degat{position:absolute;right:22px;top:40px;font:800 22px Inter;color:#fff;text-shadow:0 2px 0 #c0302a,0 0 6px #000}
+.B .sac{width:136px;padding:8px 7px;justify-content:center;display:flex;flex-direction:column;gap:2px}
+.B .sac h3{display:none}
+.B .cmd{display:flex;align-items:center;gap:5px;min-height:44px;border-radius:6px;padding:0 3px;font-size:13.5px}
+.B .cmd .i{width:26px;height:26px;flex:none}
+.B .cmd b{margin-left:auto;font-variant-numeric:tabular-nums}
+.B .cmd.vide{opacity:.4}
+.B .cmd.sel{background:#2c2766}
+.B .cmd.sel::before{content:"▶";font-size:10px;color:#ffd35c;margin-right:-2px}
+.B .etat{display:flex;align-items:center;gap:8px;padding:7px 10px;margin-top:6px}
+.B .score{color:#ffd35c;margin-left:auto}
+.B .plateau{margin-top:6px;padding:6px;display:grid;place-items:center}
+.B .grille{background:#0b0a1f;padding:0}
+.B .lt{background:#f2ead6;color:#2d58b0}
+.B .lt.ok{color:#14122b}
+.B .lt.hl{background:#fff0bf}
+.B .lt.cur{background:#ffd35c;box-shadow:inset 0 0 0 2.5px #2c2766}
+.B .df{background:#cfc4ab;color:#1a1730}
+.B .df.on{background:#ffd98a}
+.B .cl::after{color:#2c2766}
+.B .mur{background:#1d1a3a}
+.B .indice{margin-top:6px;padding:0 14px}
+.B .indice .fl{color:#ffd35c}
+.B .k{background:#1d1a44;box-shadow:inset 0 0 0 1.5px #5b55a0;color:#f4efe2}
+.B .salles i{background:#3d3770}.B .salles i.on{background:#ffd35c}.B .salles i.boss{border-radius:2px;transform:rotate(45deg)}
+
+/* ===== C · Couloir : vue à la première personne ===== */
+.C{--trait:#a08c66;background:#100d0b;color:#f1e7d0}
+.C .vue{position:relative;height:168px;margin:6px 0 0;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #3b3128}
+.C .vue>svg.decor{position:absolute;inset:0}
+.C .bete{position:absolute;left:50%;bottom:8px;width:96px;height:101px;transform:translateX(-50%)}
+.C .hud{position:absolute;inset:6px 8px auto 8px;display:flex;align-items:center;gap:8px}
+.C .score{margin-left:auto;color:#ffd27a;text-shadow:0 1px 2px #000}
+.C .cible{position:absolute;left:50%;top:28px;transform:translateX(-50%);width:150px;text-align:center}
+.C .cible .nom{font:700 13px Cinzel,serif;text-shadow:0 1px 2px #000,0 0 6px #000}
+.C .pv{height:8px;margin-top:3px;background:#0009;box-shadow:0 0 0 1.5px #000}
+.C .pv i{background:linear-gradient(#ff7a5c,#c8231c)}
+.C .ceinture{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
+.C .obj{border-radius:10px;background:#1a1410cc;box-shadow:inset 0 0 0 2px #8a6d40,0 2px 6px #000}
+.C .obj b{background:#8a6d40;color:#1a1410}
+.C .plateau{margin-top:8px;display:grid;place-items:center}
+.C .grille{background:#3b3128;box-shadow:0 0 0 2px #6b5a42}
+.C .lt{background:#f5ecd4;color:#2f5f9a}
+.C .lt.ok{color:#2a2018}
+.C .lt.hl{background:#fff1c0}
+.C .lt.cur{background:#ffd978;box-shadow:inset 0 0 0 2.5px #c5701c}
+.C .df{background:#dccca6;color:#33261a}
+.C .df.on{background:#ffcf7a}
+.C .cl::after{color:#b45a12}
+.C .mur{background:repeating-linear-gradient(45deg,#4a3f35 0 3px,#3a3129 3px 6px)}
+.C .indice{background:#1d1916;border-radius:8px;margin-top:8px;box-shadow:inset 0 0 0 1px #3b3128}
+.C .indice .fl{color:#e0892b}
+.C .k{background:#3a322b;color:#fff}
+
+/* ===== Paysage : grille à gauche, le reste à droite ===== */
+.paysage .app{flex-direction:row;gap:12px;align-items:stretch;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+.paysage .gauche{display:grid;place-items:center;flex:none}
+.paysage .droite{flex:1;display:flex;flex-direction:column;justify-content:flex-end}
+.paysage .clavier{padding:4px 0 0}
+.paysage .k{height:40px}
+.paysage.A .tete{padding:2px 0 0}
+.paysage.A .niche{width:58px;height:64px}
+.paysage.A .indice{margin-top:6px}
+.paysage.B .arene{height:150px}
+
+.paysage.B .combat{margin-top:0}
+.paysage.B .sac{width:140px}
+.paysage.B .etat{display:none}
+.paysage.C .vue{height:132px;margin:0}
+.paysage.C .bete{width:74px;height:78px;bottom:6px}
+.paysage.C .cible{top:26px}
+.paysage .indice{min-height:40px}
+.paysage.C .indice{margin-top:6px}
+.paysage.B .indice{margin-top:6px}
+
+/* vitrine des dessins */
+.vitrine{display:flex;gap:24px;align-items:end;padding:24px;background:#d9d2c3;height:100vh}
+.vitrine .g{width:260px;height:273px}
+.vitrine .p{width:96px;height:96px}
+</style>
+</head>
+<body>
+<div id="racine"></div>
+<script type="module">
+import { nouvellePartie, jouer, score, gemmesRecoltees } from '/crypte/engine/moteur.js';
+import { preparer, P, motsDeDefinition } from '/crypte/engine/niveau.js';
+import { CONFIG } from '/crypte/engine/config.js';
+import * as D from '/crypte/ui/dessins.js';
+
+const q = new URLSearchParams(location.search);
+const dir = q.get('d') || 'A';
+const paysage = q.get('o') === 'l';
+const N = await (await fetch('/crypte/niveaux/exemple.json')).json();
+
+if (q.get('o') === 'vitrine') {
+  document.body.innerHTML = `<div class="vitrine"><div class="g">${D.ratDesOssuaires()}</div><div class="g">${D.ratDesOssuaires({ blesse: true })}</div>
+  ${[D.lanterne(), D.parchemin(), D.potion(), D.cle(), D.coffre(), D.gemme(), D.coeur(true), D.coeur(false)].map((s) => `<div class="p">${s}</div>`).join('')}</div>`;
+  document.body.dataset.pret = '1';
+} else {
+
+// --- une vraie partie, jouée par le moteur ---
+let s = nouvellePartie(N, CONFIG);
+const act = (a) => { s = jouer(N, CONFIG, s, a).etat; };
+const choisir = (w) => {
+  const wi = N.rooms[0].words.findIndex((m) => m.answer === w);
+  const [r, c] = preparer(N)[0].mots[wi].def;
+  for (let i = 0; i < 2 && !(s.sel && s.sel.wi === wi); i++) act({ t: 'toucherCase', k: 0, r, c });
+};
+const taper = (txt) => { for (const ch of txt) act({ t: 'lettre', ch }); };
+choisir('BAR'); taper('BAR');             // coffre : une lanterne de plus
+choisir('OR'); taper('OR');
+choisir('FINALE'); taper('FINALE');       // RI se valide en cascade
+choisir('ETUDES'); taper('ETUDES');       // deux gemmes
+choisir('AIL'); taper('AXE');             // une erreur : un cœur de moins
+choisir('OFFRES'); taper('F');            // en cours de saisie
+const sc = score(N, s, CONFIG);
+const rm = N.rooms[0], pr = preparer(N)[0];
+const sel = s.sel && !s.sel.boss ? s.sel : null;
+const motSel = sel ? pr.mots[sel.wi] : null;
+
+// --- morceaux ---
+const cs = paysage ? 44 : dir === 'B' ? 44 : Math.floor((360 - 16 - 6 - 12) / 7);
+function grille() {
+  let h = `<div class="grille" style="--cs:${cs}px">`;
+  for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+    const p = P(r, c);
+    if (rm.rows[r][c] === '#') {
+      const defs = motsDeDefinition(N, 0, r, c);
+      if (!defs.length) { h += '<div class="c mur"></div>'; continue; }
+      const on = sel && defs.includes(sel.wi);
+      h += `<div class="c df${on ? ' on' : ''}">${defs.map((wi) => `<div class="cl ${pr.mots[wi].mot.d}"><span>${pr.mots[wi].mot.clue}</span></div>`).join('')}</div>`;
+      continue;
+    }
+    const cls = ['c', 'lt'];
+    if (s.lock[0][p]) cls.push('ok');
+    if (motSel && motSel.cells.some(([a, b]) => a === r && b === c)) cls.push('hl');
+    if (sel && sel.cur[0] === r && sel.cur[1] === c) cls.push('cur');
+    let ic = '';
+    if (pr.gemmes.has(p)) ic = D.gemme();
+    if (pr.cle === p) ic = D.cle();
+    if (pr.coffre === p) ic = D.coffre();
+    h += `<div class="${cls.join(' ')}">${s.grid[0][p] || ''}${ic ? `<span class="ic">${ic}</span>` : ''}</div>`;
+  }
+  return h + '</div>';
+}
+const coeurs = () => `<div class="coeurs" aria-label="${s.pv} cœurs sur 5">${Array.from({ length: 5 }, (_, i) => `<span>${D.coeur(i < s.pv)}</span>`).join('')}</div>`;
+const OBJ = [['lanterne', D.lanterne], ['parchemin', D.parchemin], ['potion', D.potion]];
+const NOM = { lanterne: 'Lanterne', parchemin: 'Parchemin', potion: 'Potion' };
+const jetons = () => OBJ.map(([k, f]) => `<button class="obj${s.inv[k] ? '' : ' vide'}" aria-label="${NOM[k]} : ${s.inv[k]}"><span class="i">${f()}</span><b>${s.inv[k]}</b></button>`).join('');
+const pv = () => `<div class="pv" style="--hp:${rm.monster.hp}" role="meter" aria-label="${rm.monster.name} : ${s.mon[0]} PV sur ${rm.monster.hp}"><i style="width:${100 * s.mon[0] / rm.monster.hp}%"></i></div>`;
+const salles = () => `<div class="salles" aria-label="Salle 1 sur 3">${N.rooms.map((_, k) => `<i class="${k <= s.room ? 'on' : ''}"></i>`).join('')}<i class="boss"></i></div>`;
+const indice = () => motSel ? `<div class="indice"><span class="fl">${motSel.mot.d === 'H' ? '→' : '↓'}</span><span>${motSel.mot.clue}</span><span class="nb">${motSel.mot.answer.length} lettres</span></div>` : '';
+const effacer = '<svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9l5 6m0-6l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const clavier = () => `<div class="clavier">${['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN⌫'].map((rg) => `<div class="rang">${[...rg].map((k) => k === '⌫' ? `<button class="k large" aria-label="Effacer">${effacer}</button>` : `<button class="k">${k}</button>`).join('')}</div>`).join('')}</div>`;
+
+const couloir = `<svg class="decor" viewBox="0 0 360 168" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1410"/><stop offset="1" stop-color="#5a4a3a"/></linearGradient>
+ <linearGradient id="plaf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#120e0b"/><stop offset="1" stop-color="#2e261f"/></linearGradient>
+ <linearGradient id="murG" x1="0" x2="1"><stop offset="0" stop-color="#5e5042"/><stop offset="1" stop-color="#241d17"/></linearGradient>
+ <linearGradient id="murD" x1="1" x2="0"><stop offset="0" stop-color="#4a3f34"/><stop offset="1" stop-color="#211a15"/></linearGradient>
+ <radialGradient id="lueur" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+ <radialGradient id="fond" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#2a221b"/><stop offset="1" stop-color="#0a0806"/></radialGradient>
+</defs>
+<rect width="360" height="168" fill="url(#fond)"/>
+<path d="M0 0 H360 L250 46 H110 Z" fill="url(#plaf)"/>
+<path d="M0 168 H360 L250 118 H110 Z" fill="url(#sol)"/>
+<path d="M0 0 L110 46 V118 L0 168 Z" fill="url(#murG)"/>
+<path d="M360 0 L250 46 V118 L360 168 Z" fill="url(#murD)"/>
+<rect x="110" y="46" width="140" height="72" fill="#0c0a08"/>
+<g stroke="#1a1410" stroke-width="2" opacity=".8">
+ <path d="M0 40 L110 64 M0 80 L110 82 M0 122 L110 100 M360 40 L250 64 M360 80 L250 82 M360 122 L250 100"/>
+ <path d="M40 17 V150 M78 32 V134 M320 17 V150 M282 32 V134"/>
+ <path d="M60 168 L150 118 M300 168 L210 118 M180 168 V118"/>
+</g>
+<circle cx="52" cy="62" r="46" fill="url(#lueur)"/>
+<path d="M48 70 h8 l-2 16 h-4 z" fill="#4a3220" stroke="#1a1410" stroke-width="2"/>
+<path d="M52 50 C58 58 58 64 52 70 C46 64 46 58 52 50 Z" fill="#ffcf5a" stroke="#c0601a" stroke-width="1.5"/>
+<ellipse cx="180" cy="148" rx="70" ry="9" fill="#000" opacity=".45"/>
+</svg>`;
+
+// --- les trois directions ---
+const bete = D.ratDesOssuaires();
+let html = '';
+if (dir === 'A') {
+  const tete = `<div class="tete"><div class="niche">${bete}</div><div class="fiche"><div class="nom">${rm.monster.name}</div>${pv()}<div class="ligne">${coeurs()}<span class="pousse"></span>${salles()}<span class="score">${sc.total}</span></div></div></div>`;
+  const bas = `<div class="ligne" style="display:flex;justify-content:center;gap:10px;margin-top:8px"><div class="objets" style="display:flex;gap:10px">${jetons()}</div></div>`;
+  html = paysage
+    ? `<div class="gauche">${grille()}</div><div class="droite">${tete}<div class="objets" style="display:flex;gap:10px;margin-top:4px">${jetons()}</div><span class="pousse"></span>${indice()}${clavier()}</div>`
+    : `${tete}<div style="display:grid;place-items:center">${grille()}</div>${bas}<span class="pousse"></span>${indice()}${clavier()}`;
+}
+if (dir === 'B') {
+  const cmd = OBJ.map(([k, f], i) => `<button class="cmd${s.inv[k] ? '' : ' vide'}${i === 0 ? ' sel' : ''}"><span class="i">${f()}</span>${NOM[k]}<b>${s.inv[k]}</b></button>`).join('');
+  const combat = `<div class="combat"><div class="fen arene"><div class="haut">${coeurs()}<span class="score">${sc.total}</span></div><span class="degat">−1</span><div class="bete">${bete}</div><div class="nom">${rm.monster.name}</div>${pv()}</div><div class="fen sac"><h3>Sac</h3>${cmd}</div></div>`;
+  const etat = '';
+  html = paysage
+    ? `<div class="gauche"><div class="fen plateau">${grille()}</div></div><div class="droite">${combat}<span class="pousse"></span><div class="fen indice">${indice().replace(/^<div class="indice">|<\/div>$/g, '')}</div>${clavier()}</div>`
+    : `${combat}${etat}<div class="fen plateau">${grille()}</div><span class="pousse"></span><div class="fen indice">${indice().replace(/^<div class="indice">|<\/div>$/g, '')}</div>${clavier()}`;
+}
+if (dir === 'C') {
+  const vue = `<div class="vue">${couloir}<div class="bete">${bete}</div><div class="cible"><div class="nom">${rm.monster.name}</div>${pv()}</div><div class="hud">${coeurs()}<span class="score">${sc.total}</span></div><div class="ceinture">${jetons()}</div></div>`;
+  html = paysage
+    ? `<div class="gauche">${grille()}</div><div class="droite">${vue}<span class="pousse"></span>${indice()}${clavier()}</div>`
+    : `${vue}<div class="plateau">${grille()}</div><span class="pousse"></span>${indice()}${clavier()}`;
+}
+document.body.className = dir + (paysage ? ' paysage' : '');
+document.getElementById('racine').outerHTML = `<div class="app">${html}</div>`;
+
+// Ajuste le texte de chaque définition à sa case (plancher 7 px).
+await document.fonts.ready;
+let plusPetit = 99; const trop = [];
+const deborde = (cl) => {
+  const r = document.createRange(); r.selectNodeContents(cl.firstElementChild);
+  const t = r.getBoundingClientRect(), c = cl.getBoundingClientRect();
+  return t.left < c.left - 0.5 || t.right > c.right - 4 || t.top < c.top - 0.5 || t.bottom > c.bottom + 0.5;
+};
+for (const cl of document.querySelectorAll('.cl')) {
+  let f = 11.5;
+  cl.style.fontSize = f + 'px';
+  while (f > 6.5 && deborde(cl)) { f -= 0.5; cl.style.fontSize = f + 'px'; }
+  plusPetit = Math.min(plusPetit, f);
+  if (deborde(cl)) trop.push(cl.textContent);
+}
+document.body.dataset.police = String(plusPetit);
+document.body.dataset.trop = trop.join(' | ');
+document.body.dataset.debord = String(document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth);
+document.body.dataset.pret = '1';
+}
+</script>
+</body>
+</html>
