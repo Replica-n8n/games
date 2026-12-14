@@ -35,7 +35,7 @@ button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .vue{grid-area:vue;position:relative;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px var(--pierre);isolation:isolate}
 .decor,.decor>svg{position:absolute;inset:0}
 .bete{position:absolute;left:43%;bottom:6%;height:min(60%,calc(94% - 80px));aspect-ratio:200/210;transform:translateX(-50%);transform-origin:50% 100%;transition:filter .3s,opacity .3s}
-.bete.mort{filter:grayscale(1) brightness(.45);opacity:.75;transform:translateX(-50%) rotate(-8deg) scaleY(.92)}
+.bete.mort{filter:grayscale(.6) brightness(.8);transform:translateX(-50%) rotate(-8deg) scaleY(.92)}
 .bete.revele{transform:translateX(-50%) rotate(-6deg);filter:saturate(.7)}
 .bete.ombre svg{filter:brightness(0) drop-shadow(0 0 6px #e0892b66)}
 .bete.ombre::after{content:"";position:absolute;left:38%;right:38%;top:31%;height:6%;background:radial-gradient(circle at 20% 50%,#ff4a2a 0 18%,#0000 22%),radial-gradient(circle at 80% 50%,#ff4a2a 0 18%,#0000 22%);filter:drop-shadow(0 0 4px #ff3a20)}
@@ -114,7 +114,11 @@ button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .cl::after{position:absolute;right:0;bottom:0;font-size:10px;line-height:1;color:#b45a12}
 .cl.H::after{content:"▸"}.cl.V::after{content:"▾"}
 .cl.fait{opacity:.45}
-.mur{background:repeating-linear-gradient(45deg,#4a3f35 0 3px,#3a3129 3px 6px)}
+.mur{overflow:hidden;background:#2a231d}
+.mur svg{width:100%;height:100%}
+.flamme-mur{transform-box:fill-box;transform-origin:50% 100%;animation:flamme 1.3s ease-in-out infinite alternate}
+.lueur-mur{animation:torche 1.9s infinite alternate}
+@keyframes flamme{50%{transform:scaleY(.86) skewX(4deg)}100%{transform:scaleY(1.06) skewX(-3deg)}}
 .grille.fermee{filter:grayscale(.7) brightness(.6)}
 .grille.fermee::after{content:"";position:absolute;inset:0;border-radius:6px;background:repeating-linear-gradient(90deg,#0000 0 calc(var(--cs) - 6px),#1a1410cc calc(var(--cs) - 6px) calc(var(--cs) + 2px))}
 .grille.secoue{animation:secoue .35s}
@@ -134,6 +138,10 @@ button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .indice .fl{font-size:20px;color:var(--braise)}
 .indice .nb{margin-left:auto;opacity:.75;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
 .indice .vide{color:#a8977a;font-weight:500}
+.indice:has(.suite){padding:0;background:none;box-shadow:none}
+.suite{flex:1;align-self:stretch;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;font:800 18px Cinzel,serif;color:#1a0f06;background:linear-gradient(#f0a24a,#c5641c);box-shadow:inset 0 1px 0 #ffd9a0,0 3px 0 #5a2c0c;animation:appel-suite 1.6s infinite}
+.suite svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+@keyframes appel-suite{50%{box-shadow:inset 0 1px 0 #ffd9a0,0 3px 0 #5a2c0c,0 0 16px #ffb347aa}}
 .clavier{grid-area:clavier;display:grid;gap:5px;padding:6px 0 4px}
 .rang{display:flex;gap:4px;justify-content:center}
 .k{flex:1;max-width:42px;height:var(--kh);border-radius:7px;font-weight:650;font-size:17px;display:grid;place-items:center;background:#3a322b;color:#fff;box-shadow:0 2px 0 #14100d}

@@ -111,6 +111,7 @@ for (const ecran of ECRANS) {
     const s = await etat();
     if (!s.solved[k].every(Boolean)) faute(`salle ${k + 1} pas finie`);
     if (s.mon[k] > 0) faute(`salle ${k + 1} : monstre encore debout`);
+    if (!(await page.getAttribute('#bete', 'class'))?.includes('mort')) faute(`salle ${k + 1} : le monstre battu n'est pas dessiné battu`);
   }
 
   // Salle 1 : une erreur d'abord.
@@ -124,14 +125,17 @@ for (const ecran of ECRANS) {
   await page.tap('[data-objet="lanterne"]');
   if ((await etat()).aides !== 1) faute('la lanterne ne compte pas comme aide');
   await resoudreSalle(0);
+  // Le rat (8 PV) meurt avant la fin des 11 mots : les derniers ne doivent plus le frapper.
+  if ((await page.getAttribute('#bete', 'class'))?.includes('touche')) faute('le rat battu prend encore des coups');
   await page.waitForTimeout(300);
   await controler('salle 1 finie');
   await choisir(0, 0);
   await controler('salle 1');
   await photo('4-salle1-finie');
 
-  // Salle 2 : à moitié, puis on tente la salle 3.
-  await page.tap('#avancer');
+  // Salle 2 : à moitié, puis on tente la salle 3. On y va par le bouton qui remplace l'indice.
+  if (!(await page.isVisible('[data-suite]'))) faute('salle 1 finie : aucun bouton vers la salle 2');
+  await page.tap('[data-suite]');
   if ((await page.evaluate(() => /** @type {any} */ (window).__crypte.vue())) !== 1) faute('la flèche ne mène pas à la salle 2');
   await choisir(1, 0);
   await taper(1, 0);

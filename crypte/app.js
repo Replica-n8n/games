@@ -97,12 +97,12 @@ function rendre() {
     const mo = N.rooms[vue].monster;
     const mort = s.mon[vue] <= 0;
     const cle = `${vue}:${mort}`;
-    if (cle !== cleBete) { bete.innerHTML = D.monstre(mo.name); cleBete = cle; }
+    if (cle !== cleBete) { bete.innerHTML = D.monstre(mo.name, { blesse: mort }); cleBete = cle; }
     bete.className = 'bete' + (mort ? ' mort' : '');
     $('cible').innerHTML = `<div class="nom">${mo.name}${mort ? ' · vaincu' : ''}</div><div class="pv" role="meter" aria-valuemin="0" aria-valuemax="${mo.hp}" aria-valuenow="${Math.max(0, s.mon[vue])}" aria-label="Points de vie"><i style="width:${(100 * Math.max(0, s.mon[vue])) / mo.hp}%"></i></div>`;
   } else {
     const cle = `boss:${s.won}`;
-    if (cle !== cleBete) { bete.innerHTML = dessinGardien(); cleBete = cle; }
+    if (cle !== cleBete) { bete.innerHTML = dessinGardien({ blesse: s.won }); cleBete = cle; }
     bete.className = 'bete' + (s.won ? ' revele' : ' ombre');
     $('cible').innerHTML = `<div class="nom">${s.won ? nomPropre(N.boss.answer) : 'Le gardien'}</div>`;
   }
@@ -117,9 +117,10 @@ function rendre() {
 /** @param {string} mot */
 const nomPropre = (mot) => mot.charAt(0) + mot.slice(1).toLowerCase();
 
-function dessinGardien() {
+/** @param {{blesse?: boolean}} [o] */
+function dessinGardien(o) {
   const f = D.MONSTRES[/** @type {keyof typeof D.MONSTRES} */ (nomPropre(N.boss.answer))];
-  return f ? f() : D.minotaure();
+  return f ? f(o) : D.minotaure(o);
 }
 
 /** @param {number} k */
@@ -130,12 +131,13 @@ function grille(k) {
   const motSel = sel ? pr.mots[sel.wi] : null;
   const fermee = k < s.room;
   let h = `<div class="grille${fermee ? ' fermee' : ''}" role="grid" aria-label="Salle ${k + 1}">`;
+  let murs = 0; // chaque case murée d'une salle reçoit un décor différent
   for (let r = 0; r < 7; r++) {
     for (let c = 0; c < 7; c++) {
       const p = P(r, c);
       if (rm.rows[r][c] === '#') {
         const defs = motsDeDefinition(N, k, r, c);
-        if (!defs.length) { h += '<div class="c mur" aria-hidden="true"></div>'; continue; }
+        if (!defs.length) { h += `<div class="c mur" aria-hidden="true">${D.mur(k * 3 + murs++)}</div>`; continue; }
         const on = !!sel && defs.includes(sel.wi);
         h += `<button class="c df${on ? ' on' : ''}" data-r="${r}" data-c="${c}">${defs.map((wi) => {
           const m = pr.mots[wi].mot;
@@ -177,6 +179,10 @@ function indice() {
   if (s.won) return '<span class="vide">La crypte est libre</span>';
   if (s.lost) return '<span class="vide">Vous êtes tombé</span>';
   if (vue < NB() && vue < s.room) return '<span class="vide">Salle refermée derrière vous</span>';
+  if (vue < NB() && s.open > vue && s.solved[vue].every(Boolean)) {
+    const ou = vue + 1 >= NB() ? 'Affronter le gardien' : `Salle ${vue + 2}`;
+    return `<button class="suite" data-suite>${ou}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+  }
   if (s.sel && 'boss' in s.sel) return `<span class="fl">☠</span><span>Son nom</span><span class="nb">${N.boss.answer.length} lettres</span>`;
   if (s.sel && s.sel.k === vue) {
     const m = preparer(N)[s.sel.k].mots[s.sel.wi].mot;
@@ -211,12 +217,13 @@ function deborde(cl) {
 
 /** @param {Action} a */
 function agir(a) {
+  const pvAvant = [...s.mon];
   const r = jouer(N, CONFIG, s, a);
   s = r.etat;
   const dem = r.ev.find((e) => e.type === 'demandeFermeture');
   sauver();
   rendre();
-  effets(r.ev);
+  effets(r.ev, pvAvant);
   if (dem && dem.type === 'demandeFermeture') demanderFermeture(dem.k, dem.restants, dem.monstreDebout, a);
 }
 
@@ -249,18 +256,22 @@ function rejouer(el, cls) {
 /** @param {number|number[]} motif */
 const vibrer = (motif) => { try { navigator.vibrate && navigator.vibrate(motif); } catch { /* rien */ } };
 
-/** @param {Evenement[]} ev */
-function effets(ev) {
+/** @param {Evenement[]} ev @param {number[]} pv  vie des monstres AVANT le geste : un monstre battu ne prend plus de coups */
+function effets(ev, pv = [...s.mon]) {
   const dits = [];
   let ton = /** @type {''|'bien'|'mal'} */ ('');
   for (const e of ev) {
     switch (e.type) {
       case 'motJuste': {
-        if (e.k === vue) {
+        const touche = pv[e.k] > 0;
+        if (touche) pv[e.k]--;
+        if (e.k === vue && touche) {
           rejouer($('bete'), 'touche');
           const d = $('degat');
           d.textContent = '−1';
           rejouer(d, 'vu');
+        }
+        if (e.k === vue) {
           for (const [r, c] of preparer(N)[e.k].mots[e.wi].cells) {
             rejouer(document.querySelector(`#plateau [data-r="${r}"][data-c="${c}"]`), 'juste');
           }
@@ -444,6 +455,7 @@ $('jeu').addEventListener('click', (e) => {
   const t = /** @type {HTMLElement} */ (e.target);
   const ob = /** @type {HTMLElement|null} */ (t.closest('[data-objet]'));
   if (ob) { agir({ t: 'objet', nom: /** @type {any} */ (ob.dataset.objet) }); return; }
+  if (t.closest('[data-suite]')) { regarder(vue + 1); return; }
   const bo = /** @type {HTMLElement|null} */ (t.closest('[data-boss]'));
   if (bo) { agir({ t: 'toucherBoss', i: Number(bo.dataset.boss) }); return; }
   const cel = /** @type {HTMLElement|null} */ (t.closest('#plateau [data-r]'));
