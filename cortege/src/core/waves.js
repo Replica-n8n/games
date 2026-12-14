@@ -1,5 +1,5 @@
 // Vagues de monstres et bannières de recrutement.
-import { BOSS, CLASS_KEYS, ENEMIES, STEP, TOKENS, WAVES } from './balance.js';
+import { BOSS, CHEFS, CLASS_KEYS, ENEMIES, STEP, TOKENS, WAVES } from './balance.js';
 import { emit, EV } from './events.js';
 import { blocked, placeCortege } from './grid.js';
 import { WORLDS, worldOf, isWorldStart, loopOf } from './worlds.js';
@@ -87,7 +87,7 @@ export function spawn(S, type, boss = false, at = null) {
   e.cd = 0; e.fl = 0; e.crit = false; e.kb = 0; e.sz = boss ? BOSS.size : b.sz || 1; e.boss = boss; e.ph = S.rng() * 6; e.dead = false; e.age = 0;
   e.par = ''; e.parT = 1; e.chId = 0; e.gen = 0; e.lastD = 0; e.sonne = 0;
   e.fire = 0; e.fireWait = 0; e.fireDps = 0; e.burnAcc = 0; e.slowT = 0; e.scorch = 0;
-  e.shootT = 1 + S.rng(); e.leapT = 1 + S.rng() * 2; e.leap = 0; e.lx = 0; e.ly = 0;
+  e.shootT = 1 + S.rng(); e.feuT = CHEFS.pillard.premier; e.leapT = 1 + S.rng() * 2; e.leap = 0; e.lx = 0; e.ly = 0;
   S.en.push(e);
   return e;
 }
@@ -120,7 +120,7 @@ export function updateSpawns(S, dt) {
     S.toSpawn -= n;
   }
   emit(S, EV.pack, at.x, at.y, n);
-  if (!S.toSpawn && S.boss) { spawn(S, BOSS.type, true); emit(S, EV.bossArrive); }
+  if (!S.toSpawn && S.boss) { spawn(S, WORLDS[S.world].chef || BOSS.type, true); emit(S, EV.bossArrive); }
   S.spT = Math.max(WAVES.gapMin, WAVES.gapBase - S.wave * WAVES.gapPerWave);
 }
 

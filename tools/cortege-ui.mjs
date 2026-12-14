@@ -124,16 +124,23 @@ await p.waitForSelector("#go.show");
 await p.click("#bMenu");
 await p.click("#oSlow");
 
-// Mondes enchaînés : finir la vague 5 (puis 10) mène à la crypte (puis au marais).
+// Le voyage (1.8.0) : finir la vague 5 (puis 10) montre la carte, puis mène à la plaine (puis au marais).
 await p.evaluate(() => { /** @type {any} */ (window).__botOff = true; });
 await p.click("#bPlay");
-for (const [vague, monde, nom] of [[5, 1, "7-crypte"], [10, 2, "8-marais"]]) {
+for (const [vague, monde, nom] of [[5, 1, "7-plaine"], [10, 2, "8-marais"]]) {
   await p.evaluate((v) => { const S = __cortege.S; S.wave = v; S.toSpawn = 0; S.en.length = 0; }, vague);
+  await p.waitForSelector("#carte.show", { timeout: 3000 }).catch(() => {});
+  verifie(`la carte s'ouvre après le chef de la vague ${vague}`, await p.isVisible("#carte.show"));
+  verifie("la carte se décrit", /cortège quitte/.test((await p.getAttribute("#carte", "aria-label")) || ""));
+  await p.waitForTimeout(1200);
+  await photo(nom + "-carte");
+  // Toucher passe (si la carte, 3 s, n'a pas fini d'elle-même pendant la photo).
+  await p.click("#carte", { timeout: 1500 }).catch(() => {});
   await p.waitForSelector("#up.show", { timeout: 3000 });
   await p.click("#upL .upc >> nth=0", { timeout: 5000 });
   if (await p.isVisible("#upGo")) await p.click("#upGo"); // une recrue : l'écran attend « Reprendre »
   await p.waitForTimeout(300);
-  verifie(`la vague ${vague + 1} entre dans le monde ${monde}`, await p.evaluate((m) => __cortege.S.world === m && __cortege.S.walls !== null, monde));
+  verifie(`la vague ${vague + 1} entre dans le monde ${monde}`, await p.evaluate((m) => __cortege.S.world === m, monde));
   await p.evaluate(() => { /** @type {any} */ (window).__botOff = false; });
   await p.waitForTimeout(5000);
   await photo(nom);

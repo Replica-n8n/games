@@ -39,7 +39,7 @@ export const MAPS = {
 export const CLASS_COLORS = { knight: '#3b6fd8', archer: '#3fae5a', mage: '#8a4fd8', cleric: '#f5c542' };
 
 /** Couleur des éclats d'un monstre vaincu. */
-export const ENEMY_COLORS = { slime: '#e05a5a', bat: '#6c5a96', orc: '#8fa23f', wisp: '#9ef0ff', frog: '#4f8f34', mini: '#d9403a', flammeche: '#6fd6f0', tetard: '#4fb95e', boss: '#f5c542' };
+export const ENEMY_COLORS = { slime: '#e05a5a', bat: '#6c5a96', orc: '#8fa23f', wisp: '#9ef0ff', frog: '#4f8f34', mini: '#d9403a', flammeche: '#6fd6f0', tetard: '#4fb95e', torche: '#c0453a', rat: '#9a6236', pillard: '#c0453a', boss: '#f5c542' };
 
 // ---------- Direction « Borne 16 bits » ----------
 /** Contour sombre des sprites 16 bits. */

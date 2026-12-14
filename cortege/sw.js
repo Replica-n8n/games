@@ -3,7 +3,7 @@
    SHELL, sinon le téléphone garde l'ancienne version. Trois chiffres,
    majeur.mineur.correctif (docs/cortege-versions.md). Le menu l'affiche.
    tools/cortege-pwa.mjs vérifie que SHELL contient tout ce que le jeu charge. */
-var VERSION = "cortege-1.7.1";
+var VERSION = "cortege-1.8.0";
 /* Tous nos jeux partagent l'origine replica-n8n.github.io, donc le même
    CacheStorage : le cache porte le nom du jeu et de sa portée, et l'activation ne
    supprime QUE les siens. */
@@ -25,6 +25,9 @@ var SHELL = [
   "./src/core/balance.js",
   "./src/core/combat.js",
   "./src/core/chaines.js",
+  "./src/core/chefs.js",
+  "./src/render/carte.js",
+  "./src/ui/carte.js",
   "./src/core/events.js",
   "./src/core/formation.js",
   "./src/render/outside.js",

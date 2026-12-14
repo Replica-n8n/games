@@ -41,6 +41,12 @@ function verifier(S, seed, t) {
   }
   for (const s of S.shots) if (!fini(s.x) || !fini(s.y) || !fini(s.dm)) f(`tir ${s.k} : valeur non finie`);
   if (S.par !== '') f('S.par n’est pas remis à zéro entre deux pas');
+  // Le pillard (1.8.0) : ses torches et ses feux restent dans l'arène, jamais dans un mur.
+  const mur = (x, y) => x < 0 || y < 0 || x >= S.cols || y >= S.rows || (S.walls && S.walls[y * S.cols + x]);
+  for (const t of S.torches) if (mur(t.cx, t.cy)) f('une torche vise un mur ou le dehors');
+  for (const b of S.braises) if (mur(b.x, b.y) || !(b.t > 0)) f('une case brûle dans un mur, ou sans fin');
+  if (new Set(S.braises.map((b) => b.y * S.cols + b.x)).size !== S.braises.length) f('deux feux sur la même case');
+  if (S.phase === 'upgrade' && (S.torches.length || S.braises.length)) f('du feu reste entre deux vagues');
 }
 
 /** Une partie ; rend sa trace (score, vague, pas) pour la comparer au rejeu. */

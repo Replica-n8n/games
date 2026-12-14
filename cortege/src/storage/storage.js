@@ -13,6 +13,8 @@ const blank = () => ({
   /** Ce qui se MONTRE une fois au lieu de s’écrire : le geste de départ, l’échange
    * de deux héros (montré jusqu’à 3 fois, tant que le joueur ne l’a pas fait). */
   seen: { geste: false, echange: false, demos: 0 },
+  /** Le voyage (1.8.0) : rang du lieu le plus loin jamais atteint sur la route (CARTE). */
+  loin: 0,
 });
 
 /** Remet d'aplomb une fiche lue (ancienne, abîmée ou absente). */
@@ -22,6 +24,7 @@ export function normalize(raw) {
   const num = (v) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
   d.best = num(raw.best);
   d.bestWave = num(raw.bestWave);
+  d.loin = Math.min(6, num(raw.loin));
   if (raw.seen && typeof raw.seen === "object") {
     d.seen.geste = raw.seen.geste === true;
     d.seen.echange = raw.seen.echange === true;
@@ -47,6 +50,14 @@ export function setPref(k, v) { data.prefs[k] = v; save(); }
 
 /** Retient qu’une chose a été montrée (ou faite). */
 export function setSeen(k, v) { data.seen[k] = v; save(); }
+
+/** Retient le rang d'un lieu atteint, s'il est plus loin que tous les autres. */
+export function atteint(rang) {
+  if (!(rang > data.loin)) return false;
+  data.loin = Math.min(6, rang);
+  save();
+  return true;
+}
 
 /**
  * Enregistre une fin de partie. Renvoie le record précédent et s'il est battu.

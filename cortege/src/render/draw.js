@@ -4,7 +4,7 @@ import { lumieres } from './lumieres.js';
 import { peindreLumiere } from './lumiere.js';
 import { drawFx, drawSol, view, fxLumieres } from './fx.js';
 import { paintFloor } from './floor.js';
-import { FROG } from '../core/balance.js';
+import { CHEFS, FROG } from '../core/balance.js';
 import { CLASS_COLORS } from './pixels.js';
 
 /** @type {HTMLCanvasElement} */
@@ -57,6 +57,28 @@ function etoiles(cx, cy, now, ph) {
     ctx.fillStyle = '#ffe27a'; ctx.fillRect(Math.round(x * T - s / 2), Math.round(y * T - s / 2), s, s);
   }
 }
+/** Une case qui brûle (le pillard) : braises au sol et trois flammes ; elles faiblissent à la fin. */
+function braise(b, now) {
+  const x = b.x * T, y = b.y * T, f = Math.min(1, b.t / 1.2), r = view.reduced;
+  ctx.fillStyle = '#2a1408cc'; ctx.fillRect(x + T * 0.06, y + T * 0.06, T * 0.88, T * 0.88);
+  ctx.fillStyle = '#e8401f'; ctx.fillRect(x + T * 0.15, y + T * 0.6, T * 0.7, T * 0.22);
+  for (let k = 0; k < 3; k++) {
+    const fx = x + T * (0.22 + k * 0.28), h = T * f * (0.42 + (r ? 0.1 : 0.14 * Math.sin(now * 14 + k * 2.1 + b.x)) + (k === 1 ? 0.18 : 0));
+    ctx.fillStyle = '#ff9a3c'; ctx.fillRect(fx - T * 0.09, y + T * 0.78 - h, T * 0.18, h);
+    ctx.fillStyle = '#ffe58a'; ctx.fillRect(fx - T * 0.04, y + T * 0.78 - h * 0.6, T * 0.08, h * 0.6);
+  }
+}
+/** La torche du pillard en vol : un manche et sa flamme, qui tournent. */
+function torcheVol(x, y, a) {
+  ctx.save();
+  ctx.translate(x * T, y * T); ctx.rotate(a);
+  ctx.fillStyle = '#1b1424'; ctx.fillRect(-T * 0.08, -T * 0.05, T * 0.16, T * 0.5);
+  ctx.fillStyle = '#8a5a38'; ctx.fillRect(-T * 0.05, -T * 0.02, T * 0.1, T * 0.45);
+  ctx.fillStyle = '#e8401f'; ctx.fillRect(-T * 0.14, -T * 0.32, T * 0.28, T * 0.3);
+  ctx.fillStyle = '#ffb347'; ctx.fillRect(-T * 0.09, -T * 0.28, T * 0.18, T * 0.2);
+  ctx.fillStyle = '#ffe58a'; ctx.fillRect(-T * 0.04, -T * 0.22, T * 0.08, T * 0.1);
+  ctx.restore();
+}
 function bar(cx, cy, f, col) {
   const w = T * 0.7, h = Math.max(2, T * 0.09);
   ctx.fillStyle = '#000b';
@@ -107,6 +129,20 @@ export function drawFrame(S, lead, now) {
     const f = 1 - Math.max(0, b.t) / b.t0;
     ctx.fillStyle = 'rgba(0,0,0,' + (0.15 + f * 0.4) + ')';
     ctx.beginPath(); ctx.ellipse(b.x * T, b.y * T, T * b.r * (0.3 + f * 0.7), T * b.r * (0.15 + f * 0.35), 0, 0, 7); ctx.fill();
+  }
+
+  // Le pillard (1.8.0) : les cases qui brûlent, au sol ; la case visée par une torche en vol.
+  for (const br of S.braises) braise(br, now);
+  for (const t of S.torches) {
+    const f = Math.min(1, t.t / CHEFS.pillard.vol), cx = (t.cx + 0.5) * T, cy = (t.cy + 0.5) * T;
+    ctx.strokeStyle = '#ff7a2a'; ctx.lineWidth = Math.max(2, T / 10);
+    ctx.globalAlpha = 0.5 + 0.5 * f;
+    ctx.strokeRect(t.cx * T + T * 0.1, t.cy * T + T * 0.1, T * 0.8, T * 0.8);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#e8401f44'; ctx.beginPath(); ctx.ellipse(cx, cy + T * 0.2, T * 0.35 * f, T * 0.15 * f, 0, 0, 7); ctx.fill();
+    // La torche tourne en l'air, au-dessus de tout (après la nuit).
+    const x = t.x0 + (t.cx + 0.5 - t.x0) * f, y = t.y0 + (t.cy + 0.5 - t.y0) * f - Math.sin(f * Math.PI) * 1.6, a = view.reduced ? 0.6 : f * 9;
+    apres.push(() => torcheVol(x, y, a));
   }
 
   // Flèche de la prochaine direction, devant le meneur.
@@ -180,7 +216,7 @@ export function drawFrame(S, lead, now) {
   }
 
   for (const e of S.en) {
-    const sc = e.sz > 1 ? 1.7 : e.type === 'bat' || e.type === 'wisp' ? 0.7 : e.type === 'orc' ? 0.95 : 0.78;
+    const sc = e.sz > 1 ? 1.7 : e.type === 'bat' || e.type === 'wisp' ? 0.7 : e.type === 'orc' || e.type === 'torche' ? 0.95 : 0.78;
     shadow(e.x, e.y + (e.sz < 1 ? 0.1 : 0), e.sz > 1 ? 1.8 : e.sz < 1 ? 0.5 : 0.9);
     if (e.boss) {
       ctx.fillStyle = '#e8574a33';
@@ -207,7 +243,7 @@ export function drawFrame(S, lead, now) {
       ctx.globalAlpha = Math.min(0.5, e.scorch * 0.2); ctx.fillStyle = '#2a1408';
       ctx.beginPath(); ctx.arc(e.x * T, (e.y - 0.05) * T, T * 0.36 * sc, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     }
-    if ((e.type === 'orc' || e.boss) && e.hp < e.max) apres.push(() => bar(e.x, e.y + sc * 0.5, e.hp / e.max, '#e8574a'));
+    if ((e.type === 'orc' || e.type === 'torche' || e.boss) && e.hp < e.max) apres.push(() => bar(e.x, e.y + sc * 0.5, e.hp / e.max, '#e8574a'));
     // Sonné par l'onde d'un chevalier (1.7.0) : deux étoiles tournent au-dessus de sa tête.
     if (e.sonne > 0) apres.push(() => etoiles(e.x, e.y - 0.55 * sc - 0.15, now, e.ph));
   }

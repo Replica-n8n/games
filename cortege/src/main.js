@@ -3,7 +3,9 @@ import { TICK } from './core/balance.js';
 import { steer, applyChoice, resumeWave, createGame, swapHeroes, tick, topClass, touched, useSuper, canSuper, EV } from './core/game.js';
 import { CLASS_KEYS } from './core/balance.js';
 import { jauge, gemVole, refus, jaugeZero } from './ui/jauge.js';
-import { WORLDS } from './core/worlds.js';
+import { WORLDS, rangCarte, worldOf } from './core/worlds.js';
+import { montrerCarte } from './ui/carte.js';
+import { CLASS_COLORS } from './render/pixels.js';
 import { initRender, layout, drawFrame } from './render/draw.js';
 import { paintOutside } from './render/outside.js';
 import { clearFx, finPas, fxEvent, tickFx, view } from './render/fx.js';
@@ -13,7 +15,7 @@ import * as store from './storage/storage.js';
 import { $, show, hud, synergies, showUpgrades, showRecruit, surTuile } from './ui/screens.js';
 import { CLASS_TEXT } from './ui/texts.js';
 
-/** 'menu' | 'play' | 'pause' | 'up' | 'over' */
+/** 'menu' | 'play' | 'pause' | 'carte' | 'up' | 'over' */
 let mode = 'menu';
 /** @type {ReturnType<typeof createGame>|null} */
 let S = null;
@@ -85,7 +87,7 @@ function drain() {
   const E = S.ev;
   for (let i = 0; i < E.n; i++) {
     const e = E.list[i];
-    if (e.k === EV.world) relayout(); // nouveau sol
+    if (e.k === EV.world) { relayout(); store.atteint(rangCarte(S.world)); } // nouveau sol, et le lieu le plus loin
     if (e.k === EV.gem && mode !== 'menu') { const r = $('cv').getBoundingClientRect(), u = r.width / S.cols; gemVole(r.left + e.x * u, r.top + e.y * u); }
     fxEvent(e, S);
     soundEvent(e);
@@ -107,19 +109,36 @@ function buzz(e) {
   try { navigator.vibrate(ms); } catch { /* refusé : rien */ }
 }
 
+/**
+ * Après un chef, quand le lieu change sur la route (pas au retour au village) : la carte,
+ * 3 s sans un mot, puis les améliorations. Le moteur attend, comme pendant les améliorations.
+ */
+let passerCarte = null;
 function afterLogic() {
   if (S.phase === 'upgrade' && mode === 'play') {
-    mode = 'up';
-    const vu = store.get().seen, demo = !vu.echange && vu.demos < 3 && S.heroes.length >= 2;
-    if (demo) store.setSeen('demos', vu.demos + 1);
-    showUpgrades(S, pick, (i, j) => {
-      if (!store.get().seen.echange) store.setSeen('echange', true);
-      swapHeroes(S, i, j); drain(); synergies(S);
-    }, demo);
+    const de = rangCarte(S.world), vers = rangCarte(worldOf(S.wave + 1));
+    if (vers > de) {
+      mode = 'carte';
+      show(null);
+      const heros = S.heroes.map((h) => CLASS_COLORS[h.cls]);
+      passerCarte = montrerCarte({ de, vers, loin: store.get().loin, heros, reduit: view.reduced }, () => { passerCarte = null; if (mode === 'carte') ameliorations(); });
+      return;
+    }
+    ameliorations();
   } else if (S.phase === 'over' && mode === 'play') {
     mode = 'over';
     gameOver();
   }
+}
+
+function ameliorations() {
+  mode = 'up';
+  const vu = store.get().seen, demo = !vu.echange && vu.demos < 3 && S.heroes.length >= 2;
+  if (demo) store.setSeen('demos', vu.demos + 1);
+  showUpgrades(S, pick, (i, j) => {
+    if (!store.get().seen.echange) store.setSeen('echange', true);
+    swapHeroes(S, i, j); drain(); synergies(S);
+  }, demo);
 }
 
 function pick(i) {
@@ -285,7 +304,7 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 // d'historique « gardes » posées sur un TOUCHER, jamais dans popstate : Chrome
 // saute au retour une entrée posée sans geste. Hors partie, retour = quitter.
 {
-  const enPartie = () => mode === 'play' || mode === 'pause' || mode === 'up';
+  const enPartie = () => mode === 'play' || mode === 'pause' || mode === 'up' || mode === 'carte';
   const niveau = () => (history.state && history.state.garde) || 0;
   let dernier = niveau();
   const poser = () => { if (!enPartie()) return; while (niveau() < 2) history.pushState({ garde: niveau() + 1 }, ''); dernier = 2; };
@@ -341,4 +360,4 @@ records();
 requestAnimationFrame(frame);
 
 // Crochets de test (bancs Playwright).
-/** @type {any} */ (window).__cortege = { get S() { return S; }, get mode() { return mode; }, newGame, toMenu, EV, freeze(v) { frozen = !!v; } };
+/** @type {any} */ (window).__cortege = { get S() { return S; }, get mode() { return mode; }, newGame, toMenu, EV, freeze(v) { frozen = !!v; }, passerCarte() { if (passerCarte) passerCarte(); } };

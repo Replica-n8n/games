@@ -1,11 +1,12 @@
 // Le dehors : ce qui entoure le plateau (Julie : « sinon c'est monotone »). Peint UNE fois
 // par taille et par monde, comme le sol ; rien ne s'y joue, rien n'y bouge.
 import { mulberry32 } from '../core/rng.js';
-import { WORLDS } from '../core/worlds.js';
+import { WORLDS, CARTE, rangCarte } from '../core/worlds.js';
 import { DECOR16, paintDecor } from './decor16.js';
 
 /** Couleurs du dehors, un ton sous le plateau pour qu'il reste au premier plan. */
 const DEHORS = {
+  village: { sol: '#2c2432', sol2: '#352b3c', herbe: '#5a4a52', trait: '#100a14', choix: [['maisonBrulee', 3], ['arbreMort', 2], ['maison', 1], ['feu', 2], ['puits', 1], ['charrette', 1], ['cloture', 2], ['buisson', 1]], petits: [['feu', 2], ['cloture', 2], ['buisson', 2]] },
   plaine: { sol: '#173c48', sol2: '#1d4855', herbe: '#3f8c7e', trait: '#0b1d24', choix: [['arbre', 5], ['maison', 2], ['buisson', 3], ['fleurs', 2], ['cloture', 1]], petits: [['buisson', 3], ['fleurs', 3], ['cloture', 1]] },
   crypte: { sol: '#22264a', sol2: '#2a2f58', herbe: '#3a4170', trait: '#0c0d1e', choix: [['tombe', 5], ['croix', 3], ['arbreMort', 2], ['bougies', 2], ['grille', 1]], petits: [['tombe', 2], ['croix', 3], ['bougies', 3], ['grille', 1]] },
   marais: { sol: '#173328', sol2: '#1d3d31', herbe: '#4f8f5a', trait: '#08140f', choix: [['roseaux', 5], ['saule', 3], ['cabane', 2], ['nenuphars', 3], ['lucioles', 2]], petits: [['roseaux', 3], ['nenuphars', 3], ['lucioles', 2]] },
@@ -35,8 +36,11 @@ export function paintOutside(c, v) {
   g.fillRect(0, 0, w, h);
   for (let i = 0, n = Math.round(w * h / 260); i < n; i++) px(Math.floor(r() * w / u) * u, Math.floor(r() * h / u) * u, 1 + (r() < 0.3 ? 1 : 0), 1, r() < 0.7 ? P.sol2 : P.herbe);
 
+  // L'horizon (1.8.0) : la forteresse des orcs, au bout de la route, de plus en plus grande.
+  const fort = horizon(g, v, box, zone, col, w, h);
+  const horsFort = (x, y, ww, hh) => !fort || x + ww < fort.x - 2 || x > fort.x + fort.w + 2 || y + hh < fort.y - 2 || y > fort.y + fort.h + 2;
   // Les choses, posées sur une grille lâche, jamais sur la borne ; dessinées du haut vers le bas.
-  const libre = (x, y, ww, hh) => x + ww < box.x - 4 || x > box.x + box.w + 4 || y + hh < box.y - 4 || y > box.y + box.h + 4;
+  const libre = (x, y, ww, hh) => horsFort(x, y, ww, hh) && (x + ww < box.x - 4 || x > box.x + box.w + 4 || y + hh < box.y - 4 || y > box.y + box.h + 4);
   const total = P.choix.reduce((s, [, p]) => s + p, 0);
   const tire = () => { let t = r() * total; for (const [k, p] of P.choix) { t -= p; if (t <= 0) return k; } return P.choix[0][0]; };
   const items = [];
@@ -85,6 +89,44 @@ export function paintOutside(c, v) {
   for (const it of items) dessiner(g, it.u ? pxA(it.u) : px, it.k, it.X, it.Y, it.u || u, P, it.s);
 }
 
+/**
+ * La forteresse à l'horizon : là où il y a le plus de place hors de la borne (la bande du
+ * haut d'un téléphone, le côté d'un écran large), une silhouette en pixels dont la taille
+ * dit le chemin fait (rang du lieu sur la CARTE). Au pied de la montagne, le volcan derrière.
+ * Peinte une fois avec le dehors. Renvoie la place prise, pour que rien ne s'y pose.
+ */
+function horizon(g, v, box, zone, col, w, h) {
+  const rang = Math.max(0, rangCarte(v.world)), p = rang / (CARTE.length - 1);
+  const places = [
+    { x: Math.max(zone.x, box.x + box.w * 0.5), y: zone.y + 1, w: Math.min(zone.x + zone.w, box.x + box.w) - Math.max(zone.x, box.x + box.w * 0.5) - 4, h: box.y - zone.y - 3 },
+    { x: col.x + col.w + 8, y: 12, w: w - col.x - col.w - 20, h: Math.min(140, h * 0.25) },
+  ].filter((r) => r.w > 30 && r.h >= 12);
+  if (!places.length) return null;
+  const R = places.reduce((a, b) => (b.h * Math.min(b.w, b.h * 2) > a.h * Math.min(a.w, a.h * 2) ? b : a));
+  // La silhouette tient dans 40 × 24 pixels de dessin ; plus le voyage avance, plus elle grandit.
+  const s = Math.max(1, Math.min(R.h / 24, R.w / 40)), k = 0.45 + 0.55 * p;
+  const fw = 40 * s * k, fh = 24 * s * k, X = Math.round(R.x + R.w - fw - 2), Y = Math.round(R.y + R.h - fh);
+  const u = s * k, px = (a, b, ww, hh, c) => { g.fillStyle = c; g.fillRect(Math.round(X + a * u), Math.round(Y + b * u), Math.ceil(ww * u), Math.ceil(hh * u)); };
+  const ombre = '#0d0812', bord = '#3a2a40', feu = '#e8401f';
+  // Le volcan, dès la montagne : un cône derrière, une lueur au sommet.
+  if (rang >= 5) for (let j = 0; j < 14; j++) px(20 - j * 1.2 - 2, 10 + j, 4 + j * 2.4, 1, j < 2 ? feu : ombre);
+  // La fumée qui monte de la forteresse (trois volutes figées).
+  for (const [a, b, r] of [[9, 2, 2], [11, 0, 3], [14, -2, 2]]) px(a, b, r, r, '#4a4052');
+  // Le rocher, les remparts et trois tours crénelées.
+  px(0, 20, 40, 4, ombre);
+  px(4, 12, 32, 9, ombre);
+  for (const [tx, th, tw] of [[6, 6, 6], [17, 2, 7], [29, 7, 6]]) {
+    px(tx, th, tw, 20 - th, ombre);
+    for (let c = 0; c < tw; c += 2) px(tx + c, th - 1, 1, 1, ombre);
+    px(tx, th, 1, 20 - th, bord);
+    px(tx + Math.floor(tw / 2), th + 3, 1, 2, feu);
+  }
+  px(4, 12, 32, 1, bord);
+  for (let c = 4; c < 36; c += 2) px(c, 11, 1, 1, ombre);
+  px(19, 16, 3, 4, '#1b1424');
+  return { x: X, y: Y - 3 * u, w: fw, h: fh + 3 * u };
+}
+
 /** Largeur et hauteur de chaque chose, en pixels de dessin (u), contour compris. */
 const TAILLE = Object.fromEntries(Object.entries(DECOR16).map(([k, m]) => [k, [m[0].length + 2, m.length + 2]]));
 TAILLE.lucioles = [9, 6];
@@ -102,6 +144,11 @@ function dessiner(g, px, k, x, y, u, P, s) {
   } else {
     g.fillStyle = '#00000055';
     g.beginPath(); g.ellipse(x, y, (w / 2) * u, 1.6 * u, 0, 0, 7); g.fill();
+  }
+  if (k === 'feu' || k === 'maisonBrulee') {
+    const cx = x + (k === 'feu' ? 0 : -2 * u), cy = y - (k === 'feu' ? 3 : 5) * u, L = g.createRadialGradient(cx, cy, 1, cx, cy, 14 * u);
+    L.addColorStop(0, '#ff9a3c55'); L.addColorStop(1, '#ff9a3c00');
+    g.fillStyle = L; g.fillRect(cx - 14 * u, cy - 14 * u, 28 * u, 28 * u);
   }
   if (k === 'bougies') for (const bx of [1.5, 5.5, 8.5]) {
     const cx = x + (bx - w / 2) * u, cy = y - 6 * u, L = g.createRadialGradient(cx, cy, 1, cx, cy, 8 * u);

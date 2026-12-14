@@ -9,6 +9,8 @@ import { PAL16 } from './pixels16.js';
  */
 const touffe = ['.1..1.', '.21.12', '2.22.2'];
 const DETAILS = {
+  // Le village brûlé (1.8.0) : paille éparse, cendres, braises, cailloux.
+  village: [[['.Y..Y', 'U.YU.', '.U..U'], 0.22], [['3.3.', '.33.', '3..3'], 0.16], [['.F.', 'FeF', '.e.'], 0.06], [['.J.', 'JIK', '.K.'], 0.08], [touffe, 0.1]],
   plaine: [[touffe, 0.38], [['1.1', '212', '.2.'], 0.2], [['.E.', 'EYE', '.E.', '.2.'], 0.05], [['.W.', 'WYW', '.W.', '.2.'], 0.04], [['.II.', 'IJJK', '.KK.'], 0.04]],
   crypte: [[['3...', '.3..', '.33.', '...3'], 0.18], [['.gh', 'ghh', '.h.'], 0.08], [['.J.J', 'J.J.'], 0.1], [['W..W', '.WW.', 'W..W'], 0.03], [['.ww.', 'wkkw', '.ww.', '.v.v'], 0.015]],
   marais: [[['.1..1', '.2.12', '.2.2.', '2..2.'], 0.28], [['.cdd.', 'dbbbd', '.ddd.'], 0.07], [['.EE.', 'EoEe', '.ww.'], 0.035], [touffe, 0.12]],
@@ -20,6 +22,7 @@ const DETAILS = {
  * ses deux couleurs, les petites taches (fleurs, os, lucioles), et la lueur.
  */
 const SOLS = {
+  village: { a: '#463a4a', b: '#403446', joint: '#2a2032', arete: '#57485a', d1: '#2a2032', d2: '#8a7a6a', taches: ['#ff9a3c', '#e8401f'], lueur: '#ff9a3c24', detail: 'cendre' },
   plaine: { a: '#215466', b: '#1d4a5a', joint: '#17394a', arete: '#2b6a78', d1: '#3f8c7e', d2: '#6cc7a0', taches: ['#ff8fb8', '#ffe27a'], lueur: '#9ef0ff30', detail: 'touffe' },
   crypte: { a: '#30365a', b: '#2a2f50', joint: '#1c1f38', arete: '#414a78', d1: '#1c1f38', d2: '#5a6496', taches: ['#d9d2bf', '#8a93c8'], lueur: '#b583ff26', detail: 'fissure' },
   marais: { a: '#24473a', b: '#1f3f33', joint: '#163026', arete: '#2f5c48', d1: '#4f8f5a', d2: '#b5e06a', taches: ['#e8f59a', '#9ef0ff'], lueur: '#b5e06a22', detail: 'roseau' },
@@ -70,6 +73,8 @@ export function paintFloor(c, v) {
   if (W.walls) for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     if (!at(W.walls, x, y)) continue;
     if (W.id === 'marais') { stump(g, x * T, y * T, T); continue; }
+    // Le village : chaque paire de cases côte à côte est un pan de mur en ruine.
+    if (W.id === 'village') { if (!at(W.walls, x - 1, y)) ruine(g, x * T, y * T, T, n++); continue; }
     const paire = at(W.walls, x, y + 1) && !at(W.walls, x, y - 1), dessous = at(W.walls, x, y - 1) && !at(W.walls, x, y - 2);
     if (dessous) continue; // dessiné avec sa paire
     if (!paire) { pillar(g, x * T, y * T, T); continue; }
@@ -83,6 +88,31 @@ export function paintFloor(c, v) {
   L.addColorStop(0, P.lueur); L.addColorStop(1, P.lueur.slice(0, 7) + '00');
   g.fillStyle = L;
   g.fillRect(0, 0, cols * T, rows * T);
+}
+
+/**
+ * Un pan de mur en ruine sur deux cases (le village, 1.8.0) : pierres sombres cernées de
+ * noir, haut cassé en dents, une poutre calcinée, des braises au pied. Debout et plein, comme
+ * la souche : on doit voir qu'on ne passe pas.
+ */
+function ruine(g, x, y, T, k) {
+  const u = T / 16, px = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(x + a * u, y + b * u, w * u, h * u); };
+  g.fillStyle = '#0c0918aa';
+  g.fillRect(x + 3 * u, y + 6 * u, 31 * u, 11 * u);
+  // Le haut cassé : chaque colonne de pierres a sa hauteur.
+  const haut = k % 2 ? [3, 2, 2, 4, 6, 5, 3, 3] : [5, 3, 2, 2, 3, 5, 6, 4];
+  for (let i = 0; i < 8; i++) {
+    const h0 = haut[i];
+    px(i * 4, h0, 4, 15 - h0, '#120a24');
+    px(i * 4 + 1, h0 + 1, i === 7 ? 2 : 3, 13 - h0, i % 2 ? '#9a90a8' : '#8a8098');
+    px(i * 4 + 1, h0 + 1, i === 7 ? 2 : 3, 2, '#c8bed6');
+    px(i * 4 + 1, 9, i === 7 ? 2 : 3, 1, '#4a4058'); // un joint de pierres
+  }
+  px(1, 12, 30, 2, '#5a5068');
+  // La poutre calcinée posée en travers, et ses braises.
+  for (let i = 0; i < 9; i++) px(6 + i * 2 + (k % 2) * 6, 3 + Math.floor(i * 0.7), 3, 2, '#1b1424');
+  for (let i = 0; i < 8; i++) px(7 + i * 2 + (k % 2) * 6, 3 + Math.floor(i * 0.7), 2, 1, '#4a2f1e');
+  px(4, 14, 2, 1, '#e8401f'); px(5, 13, 1, 1, '#ff9a3c'); px(24, 14, 3, 1, '#e8401f'); px(25, 13, 1, 1, '#ffb347');
 }
 
 /** Un pilier de pierre vu de haut, avec son ombre portée. */

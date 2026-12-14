@@ -82,6 +82,10 @@ export const ENEMIES = {
   wisp: { hp: 4, sp: 1.2, dmg: 2, pts: 20 },
   /** Le marais : elle avance lentement puis bondit sur le cortège. */
   frog: { hp: 7, sp: 0.7, dmg: 3, pts: 25 },
+  /** Le village (1.8.0) : l'orc à torche, plus rapide et plus fragile que l'orc. */
+  torche: { hp: 8, sp: 1.25, dmg: 3, pts: 18 },
+  /** Les chefs n'apparaissent que comme chefs : PV, vitesse et coups viennent de BOSS. */
+  pillard: { hp: 14, sp: 0.7, dmg: 6, pts: 300 },
   /** Le fretin (1.6.0), un par monde (WORLDS[].fretin) : il arrive en essaims et meurt
    * d'un coup, toujours (ses PV ne suivent pas hpScale). Petit (sz) : il se serre. Avant,
    * la difficulté montait par des PV au carré : à la vague 21 le cortège mettait 18 s à
@@ -89,6 +93,17 @@ export const ENEMIES = {
   mini: { hp: 1, sp: 1.5, dmg: 1, pts: 3, sz: 0.6, fretin: true },
   flammeche: { hp: 1, sp: 1.7, dmg: 1, pts: 3, sz: 0.6, fretin: true },
   tetard: { hp: 1, sp: 1.3, dmg: 1, pts: 3, sz: 0.6, fretin: true },
+  rat: { hp: 1, sp: 1.6, dmg: 1, pts: 3, sz: 0.6, fretin: true },
+};
+
+/**
+ * Les chefs (1.8.0) : un par lieu (WORLDS[].chef), chacun avec UN geste à lui. Leurs PV,
+ * vitesse et coups restent ceux de BOSS. Le pillard du village lance une torche toutes les
+ * feuEvery s sur une case devant le meneur (vol de vol s, la case marquée) ; elle brûle
+ * dure s, et un héros dessus perd degats (× dmgScale) toutes les tic s.
+ */
+export const CHEFS = {
+  pillard: { feuEvery: 3.2, premier: 2, vol: 0.7, avance: 3, dure: 4, tic: 0.5, degats: 2 },
 };
 
 export const WISP = { keepMin: 3, keepMax: 4.2, shootEvery: 2.2, orbSpeed: 4, orbLife: 3, orbHit: 0.45 };
@@ -247,7 +262,7 @@ export const TIER3 = {
  */
 export const SUPER = {
   gauge: 8, gemsPerWave: 10, bossGems: 3, maxGems: 14, pickup: 0.75, gemLife: 12,
-  dropWeight: { slime: 1, bat: 1, wisp: 1.3, frog: 1.3, orc: 2 },
+  dropWeight: { slime: 1, bat: 1, wisp: 1.3, frog: 1.3, torche: 1.2, orc: 2 },
   // Chevalier : Rempart (plus aucun coup reçu), Charge (la file fonce et écrase), Forteresse (onde + rempart).
   shield: 3, charge: 2, chargeSpeed: 2.5, chargeReach: 0.8, chargeBoss: 0.15,
   fortShield: 4, fortPush: 3, fortDmg: 2, fortBoss: 0.05,

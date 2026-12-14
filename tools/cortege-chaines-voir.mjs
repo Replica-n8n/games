@@ -150,7 +150,7 @@ async function vague(nom, w, sec) {
   return [f, r];
 }
 const V = [];
-for (const [nom, w] of [["plaine", 16], ["crypte", 21], ["marais", 26]]) V.push([nom, w, ...(await vague(nom, w, 20))]);
+for (const [nom, w] of [["crypte", 16], ["village", 21], ["plaine", 26]]) V.push([nom, w, ...(await vague(nom, w, 20))]);
 for (const [nom, , , r] of V) {
   if (r.phase !== "play") erreurs.push(`${nom} : la partie s'est arrêtée (${r.phase})`);
   if (!r.chaines) erreurs.push(`${nom} : aucune chaîne en 20 s avec un cortège de cuivre`);

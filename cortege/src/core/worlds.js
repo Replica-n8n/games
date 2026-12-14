@@ -1,6 +1,8 @@
-// Les mondes : une partie les traverse dans l'ordre, BOSS.every vagues chacun
-// (la dernière avec le chef), puis la boucle reprend, plus dure (la courbe de
-// difficulté suit le numéro de vague, pas le monde).
+// Les lieux du voyage (1.8.0, spec 2026-12-13-cortege-voyage) : une partie remonte la
+// piste des orcs, du village brûlé vers leur forteresse, BOSS.every vagues par lieu (la
+// dernière avec le chef du lieu), puis la boucle reprend, plus dure (la courbe de
+// difficulté suit le numéro de vague, pas le lieu). WORLDS ne contient que les lieux
+// construits ; CARTE donne la route entière, pour la carte et l'horizon.
 // Une grille de monde : une case par élément, ligne par ligne.
 import { BOSS, GRID } from './balance.js';
 
@@ -37,12 +39,24 @@ const MUD = [[3, 3], [4, 3], [3, 4], [4, 4], [8, 3], [9, 3], [8, 4], [9, 4],
   [1, 10], [2, 10], [1, 11], [2, 11], [10, 10], [11, 10], [10, 11], [11, 11],
   [5, 14], [6, 14], [7, 14], [6, 15]];
 
+/** Ruines du village : quatre pans de mur de 2 cases, loin du centre et du chemin de
+ *  réentrée. Peu nombreuses : c'est le premier lieu, et un choc coûte le meneur. */
+const RUINES = [[2, 4], [9, 4], [2, 14], [9, 14]].flatMap(([x, y]) => [[x, y], [x + 1, y]]);
+
 export const WORLDS = [
-  /** extra : monstres propres au monde, [type, part des apparitions] ; fretin : ses essaims. */
-  { id: 'plaine', name: 'La plaine', walls: null, mud: null, extra: [], fretin: 'mini' },
-  { id: 'crypte', name: 'La crypte', walls: grid(PILLARS), mud: null, extra: [['wisp', 0.28]], fretin: 'flammeche' },
-  { id: 'marais', name: 'Le marais', walls: grid(STUMPS), mud: grid(MUD), extra: [['frog', 0.25], ['wisp', 0.1]], fretin: 'tetard' },
+  /** extra : monstres propres au lieu, [type, part des apparitions] ; fretin : ses essaims ;
+   *  chef : le type du chef de sa dernière vague. */
+  { id: 'village', name: 'Le village', walls: grid(RUINES), mud: null, extra: [['torche', 0.22]], fretin: 'rat', chef: 'pillard' },
+  { id: 'plaine', name: 'La plaine', walls: null, mud: null, extra: [], fretin: 'mini', chef: 'orc' },
+  { id: 'marais', name: 'Le marais', walls: grid(STUMPS), mud: grid(MUD), extra: [['frog', 0.25], ['wisp', 0.1]], fretin: 'tetard', chef: 'orc' },
+  { id: 'crypte', name: 'La crypte', walls: grid(PILLARS), mud: null, extra: [['wisp', 0.28]], fretin: 'flammeche', chef: 'orc' },
 ];
+
+/** La route entière, du village à la forteresse : la carte et l'horizon la suivent. */
+export const CARTE = ['village', 'plaine', 'foret', 'marais', 'crypte', 'montagne', 'forteresse'];
+
+/** Rang d'un lieu construit sur la route (0 = le village, 6 = la forteresse). */
+export const rangCarte = (w) => CARTE.indexOf((WORLDS[w] || WORLDS[0]).id);
 
 /** Numéro du monde (0, 1, 2…) où se joue la vague. */
 export const worldOf = (wave) => Math.floor((wave - 1) / BOSS.every) % WORLDS.length;

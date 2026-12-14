@@ -4,12 +4,14 @@ import { WORLDS } from '../core/worlds.js';
 
 /** La nuit de chaque monde, posée en multiplication sur le plateau. Réglées par la
  *  mesure de contraste de tools/cortege-lumiere-voir.mjs, jamais à l'œil. */
-export const TEINTES = { plaine: '#3c4478', crypte: '#363a6c', marais: '#34505c' };
+export const TEINTES = { village: '#4a4070', plaine: '#3c4478', crypte: '#363a6c', marais: '#34505c' };
 
 /** Rayons en cases. La lumière d'un héros grandit avec son palier : elle dit sa force. */
 export const LUMIERE = {
   heros: { 1: 3.2, 2: 3.8, 3: 4.6 }, chaud: '#fff1d6',
   feu: 2.2, feuCol: '#ffb070',
+  /** le village (1.8.0) : une torche, une case qui brûle */
+  torche: 1.6, braise: 1.8,
   tirs: 0.9, tirCol: '#ffffff',
   gemme: 1, gemmeCol: '#9ef0ff',
   recrue: 1.4, recrueCol: '#ffd84a',
@@ -47,6 +49,14 @@ export function lumieres(S, tt, now, reduit, extra = null) {
     const v = reduit ? 0 : 0.1 * Math.sin(now * 13 + e.x * 3.1 + e.y * 1.7);
     add(e.x, e.y, LUMIERE.feu * (1 + v), LUMIERE.feuCol, 0.9);
   }
+  // Le village (1.8.0) : la torche des orcs et du pillard, ses torches en vol, les cases qui brûlent.
+  for (const e of S.en) {
+    if (!(e.hp > 0) || (e.type !== 'torche' && e.type !== 'pillard')) continue;
+    const v = reduit ? 0 : 0.08 * Math.sin(now * 11 + e.ph), k = e.boss ? 1.7 : 0.95;
+    add(e.x + 0.22 * k, e.y - 0.4 * k, LUMIERE.torche * k * (1 + v), LUMIERE.feuCol, 0.85);
+  }
+  for (const t of S.torches || []) add(t.x0 + (t.cx + 0.5 - t.x0) * Math.min(1, t.t / 0.7), t.y0 + (t.cy + 0.5 - t.y0) * Math.min(1, t.t / 0.7), LUMIERE.torche, LUMIERE.feuCol, 0.9);
+  for (const b of S.braises || []) add(b.x + 0.5, b.y + 0.5, LUMIERE.braise * Math.min(1, b.t / 1.2 + 0.3), LUMIERE.feuCol, 0.9);
   // Réactions en chaîne (1.7.0) : les lueurs du clerc, puis ce que fx.js allume (explosions, ondes, traits).
   for (const l of S.lueurs || []) add(l.x, l.y, LUMIERE.lueurChaine, LUMIERE.lueurChaineCol, 0.9);
   if (extra) for (const l of extra) add(l.x, l.y, l.r, l.col, l.a);

@@ -11,7 +11,7 @@ import { spawn, pickType, waveCount, isBossWave, stepMs, startWave, dmgScale } f
 import { drawChoices, UPGRADE_IDS } from '../cortege/src/core/upgrades.js';
 import { mulberry32 } from '../cortege/src/core/rng.js';
 import { BOSS, CLASSES, COYOTE, SYNERGY, STEP, POWERS, TICK, TIERS, TIER3, WAVES } from '../cortege/src/core/balance.js';
-import { WORLDS, worldOf, loopOf, entryPath } from '../cortege/src/core/worlds.js';
+import { WORLDS, CARTE, rangCarte, worldOf, loopOf, entryPath } from '../cortege/src/core/worlds.js';
 import { updateOrbs } from '../cortege/src/core/combat.js';
 import { FROG, WISP } from '../cortege/src/core/balance.js';
 import { normalize, SCHEMA } from '../cortege/src/storage/storage.js';
@@ -524,10 +524,30 @@ test('sauvegarde : arrondit le record, garde les préférences', () => {
   assert.deepEqual(d.prefs, { sound: false, slow: true });
 });
 
+test('sauvegarde : le lieu le plus loin (1.8.0), entre 0 et 6, 0 sur une ancienne fiche', () => {
+  assert.equal(normalize({ best: 3 }).loin, 0);
+  assert.equal(normalize({ loin: 4 }).loin, 4);
+  assert.equal(normalize({ loin: 99 }).loin, 6);
+  assert.equal(normalize({ loin: -2 }).loin, 0);
+});
+
 // ---------- Mondes ----------
 test('mondes : 5 vagues chacun, dans l’ordre, puis la boucle reprend', () => {
-  assert.deepEqual([1, 5, 6, 10, 11, 15, 16, 31].map(worldOf), [0, 0, 1, 1, 2, 2, 0, 0]);
-  assert.deepEqual([1, 15, 16, 30, 31].map(loopOf), [0, 0, 1, 1, 2]);
+  assert.deepEqual([1, 5, 6, 10, 11, 15, 16, 20, 21, 41].map(worldOf), [0, 0, 1, 1, 2, 2, 3, 3, 0, 0]);
+  assert.deepEqual([1, 20, 21, 40, 41].map(loopOf), [0, 0, 1, 1, 2]);
+});
+
+const lieu = (id) => WORLDS.findIndex((W) => W.id === id);
+
+test('voyage : la route part du village, le marais avant la crypte, chaque lieu sur la carte', () => {
+  assert.deepEqual(WORLDS.map((W) => W.id), ['village', 'plaine', 'marais', 'crypte']);
+  assert.equal(CARTE[0], 'village');
+  assert.equal(CARTE.at(-1), 'forteresse');
+  // Les lieux construits suivent l'ordre de la carte.
+  const r = WORLDS.map((_, w) => rangCarte(w));
+  assert.ok(r.every((v, i) => v >= 0 && (i === 0 || v > r[i - 1])), r.join());
+  for (const W of WORLDS) assert.ok(ENEMIES[W.chef], `${W.id} : chef ${W.chef}`);
+  assert.equal(WORLDS[0].chef, 'pillard');
 });
 
 test('mondes : le chemin d’entrée est continu et libre partout', () => {
@@ -547,18 +567,18 @@ test('changement de monde : décor, cortège reposé hors des murs, bannières e
   const S = createGame({ seed: 3 });
   for (const c of ['mage', 'cleric', 'knight', 'archer', 'mage', 'knight']) addTail(S, c);
   S.tok.push({ x: 3, y: 4, cls: 'mage', t: 0 });
-  versVague(S, 6);
-  assert.equal(S.world, 1);
-  assert.equal(S.walls, WORLDS[1].walls);
+  versVague(S, 11);
+  assert.equal(S.world, lieu('marais'));
+  assert.equal(S.walls, WORLDS[lieu('marais')].walls);
   assert.equal(S.tok.length, 0);
   for (const h of S.heroes) assert.equal(S.walls[h.y * S.cols + h.x], 0);
   assert.deepEqual([S.heroes[0].x, S.heroes[0].y], [6, 9]);
   assert.deepEqual(S.dir, { x: 0, y: -1 });
   const ev = events(S, EV.world);
-  assert.equal(ev.at(-1).cls, 'crypte');
-  versVague(S, 16);
+  assert.equal(ev.at(-1).cls, 'marais');
+  versVague(S, 21);
   assert.equal(S.world, 0);
-  assert.equal(S.walls, null);
+  assert.equal(S.walls, WORLDS[0].walls);
   assert.equal(S.loop, 1);
 });
 
@@ -577,7 +597,7 @@ test('marais : la boue fait attendre le pas suivant', () => {
 
 test('feu follet : garde ses distances, tire, et un pilier arrête son orbe', () => {
   const S = calme([[6, 10]]);
-  S.walls = WORLDS[1].walls;
+  S.walls = WORLDS[lieu('crypte')].walls;
   const w = spawn(S, 'wisp');
   w.x = 6.5; w.y = 8.5; w.shootT = 0;
   const d0 = Math.hypot(w.x - 6.5, w.y - 10.5);
@@ -610,9 +630,10 @@ test('grenouille : elle bondit, bien plus vite qu’elle ne marche', () => {
 
 test('crypte : jamais de bannière dans un pilier, les monstres au sol en sortent', () => {
   const S = createGame({ seed: 6 });
-  versVague(S, 6);
+  versVague(S, 16);
+  assert.equal(S.world, lieu('crypte'));
   const walls = S.walls, bot = createBot();
-  for (let i = 0; i < 60 * 90 && S.phase !== 'over' && S.world === 1; i++) {
+  for (let i = 0; i < 60 * 90 && S.phase !== 'over' && S.world === lieu('crypte'); i++) {
     if (S.phase === 'upgrade') chooseUpgrade(S, 0);
     bot.play(S);
     tick(S, TICK);
@@ -623,13 +644,13 @@ test('crypte : jamais de bannière dans un pilier, les monstres au sol en sorten
 });
 
 test('mondes : chacun fait apparaître son monstre', () => {
-  for (const [w, type] of [[1, 'wisp'], [2, 'frog']]) {
+  for (const [w, type] of [[lieu('crypte'), 'wisp'], [lieu('marais'), 'frog'], [lieu('village'), 'torche']]) {
     const S = createGame({ seed: 11 });
     S.world = w;
     let n = 0;
     for (let i = 0; i < 400; i++) if (pickType(S) === type) n++;
     assert.ok(n > 40, `${type} : ${n} sur 400`);
-    S.world = 0;
+    S.world = lieu('plaine');
     for (let i = 0; i < 400; i++) assert.notEqual(pickType(S), type);
   }
 });
@@ -1356,4 +1377,71 @@ test('chaînes : un monstre touché par un mage puis écrasé par l’encercleme
   assert.ok(!S.en.includes(e), 'écrasé');
   assert.ok(S.en.includes(v), 'pas d’explosion');
   assert.equal(events(S, EV.chaine).length, 0);
+});
+
+// ---------- Le voyage (1.8.0) : le chef pillard du village ----------
+import { updateChefs } from '../cortege/src/core/chefs.js';
+import { CHEFS } from '../cortege/src/core/balance.js';
+
+test('village : son chef est le pillard', () => {
+  const S = createGame({ seed: 4 });
+  versVague(S, 5);
+  assert.equal(S.world, 0);
+  S.toSpawn = 1; S.spT = 0; S.en.length = 0;
+  updateSpawns(S, 0.01);
+  const chef = S.en.find((e) => e.boss);
+  assert.ok(chef, 'le chef arrive');
+  assert.equal(chef.type, 'pillard');
+});
+
+test('pillard : sa torche vole devant le meneur, la case brûle et blesse qui y passe', () => {
+  const S = calme([[6, 10], [6, 11]]);
+  S.dir = { x: 0, y: -1 };
+  const e = spawn(S, 'pillard', true);
+  e.x = 10.5; e.y = 3.5; e.feuT = 0;
+  updateChefs(S, 0.01);
+  assert.equal(S.torches.length, 1, 'la torche part');
+  assert.deepEqual([S.torches[0].cx, S.torches[0].cy], [6, 10 - CHEFS.pillard.avance]);
+  assert.equal(events(S, EV.torche).length, 1);
+  updateChefs(S, CHEFS.pillard.vol);
+  assert.equal(S.torches.length, 0);
+  assert.equal(S.braises.length, 1, 'la case brûle');
+  // Le meneur entre dans la case qui brûle : il perd des PV.
+  const h = S.heroes[0], hp = h.hp;
+  h.x = 6; h.y = 10 - CHEFS.pillard.avance;
+  S.braises[0].tic = 0;
+  updateChefs(S, 0.01);
+  assert.ok(h.hp < hp, 'brûlé');
+  // Le Rempart protège.
+  const hp2 = h.hp; S.shield = 1; S.braises[0].tic = 0;
+  updateChefs(S, 0.01);
+  assert.equal(h.hp, hp2);
+  // Elle s'éteint d'elle-même.
+  S.shield = 0;
+  updateChefs(S, CHEFS.pillard.dure);
+  assert.equal(S.braises.length, 0);
+});
+
+test('pillard : jamais de torche dans un mur, rien quand il est sonné', () => {
+  const S = calme([[2, 6]]);
+  S.walls = WORLDS[0].walls; // une ruine en (2,4)-(3,4)
+  S.dir = { x: 0, y: -1 };
+  const e = spawn(S, 'pillard', true);
+  e.feuT = 0;
+  updateChefs(S, 0.01);
+  const t = S.torches[0];
+  assert.equal(S.walls[t.cy * S.cols + t.cx], 0);
+  S.torches.length = 0; e.feuT = 0; e.sonne = 1;
+  updateChefs(S, 0.01);
+  assert.equal(S.torches.length, 0);
+});
+
+test('pillard : la fin de vague éteint tout', () => {
+  const S = calme([[6, 10]]);
+  S.braises.push({ x: 1, y: 1, t: 3, tic: 0 });
+  S.torches.push({ x0: 1, y0: 1, cx: 2, cy: 2, t: 0 });
+  S.toSpawn = 0; S.en.length = 0;
+  tick(S, TICK);
+  assert.equal(S.phase, 'upgrade');
+  assert.equal(S.braises.length + S.torches.length, 0);
 });

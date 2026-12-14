@@ -35,7 +35,8 @@ export const SPR = {};
 /** @type {Record<string, HTMLCanvasElement>} */
 export const SPW = {};
 // Un personnage dessiné en 16×16 (pixels16.js) remplace son ancien 8×8 agrandi.
-for (const k in MAPS) { const m = MAPS16[k] ? k : MAPS[k]; SPR[k] = make(m, false); SPW[k] = make(m, true); }
+// Les monstres nés en 16 bits (le village, 1.8.0) n'ont pas d'ancien 8×8.
+for (const k of new Set([...Object.keys(MAPS), ...Object.keys(MAPS16)])) { const m = MAPS16[k] ? k : MAPS[k]; SPR[k] = make(m, false); SPW[k] = make(m, true); }
 
 /**
  * Les héros en marche : VUE[clé][vue][pas] (et VUEW, blancs), vue = face, dos, cote
@@ -75,7 +76,7 @@ export const REFLET = {};
 export const CONTOUR = {};
 /** Les lettres qui brillent dans la nuit (pixels16.js) : les yeux ; pour la chauve-souris,
  *  violette sur la nuit bleue, aussi le bord clair des ailes (sinon elle s'y perdait). */
-export const YEUX = { slime: 'o', bat: 'EP', wisp: 'c', frog: 'W', orc: 'e', mini: 'o', flammeche: 'c', tetard: 'W' };
+export const YEUX = { slime: 'o', bat: 'EP', wisp: 'c', frog: 'W', orc: 'e', mini: 'o', flammeche: 'c', tetard: 'W', torche: 'eFY', rat: 'oE', pillard: 'eFY' };
 for (const [k, oeil] of Object.entries(YEUX)) {
   const m = MAPS16[k], t = trace16(m), lettre = (x, y) => (m[y - 1] && m[y - 1][x - 1]) || '.';
   REFLET[k] = make(t.map((r, y) => r.map((_, x) => (oeil.includes(lettre(x, y)) && lettre(x, y) !== '.' ? PAL16[lettre(x, y)] : null))), false);
@@ -88,8 +89,8 @@ for (const [k, oeil] of Object.entries(YEUX)) {
  * après la nuit : au plafond de 110 monstres, une image coûtait 13 ms.
  * Le fretin reste petit et SOMBRE : les orcs et les chefs se lisent avant lui.
  */
-export const RAPPEL = { bat: 0.6, mini: 0.35, flammeche: 0.35, tetard: 0.35, autre: 0.5 };
-export const LISERE = { bat: 1, mini: 0.45, flammeche: 0.45, tetard: 0.45, autre: 0.7 };
+export const RAPPEL = { bat: 0.6, mini: 0.35, flammeche: 0.35, tetard: 0.35, rat: 0.35, autre: 0.5 };
+export const LISERE = { bat: 1, mini: 0.45, flammeche: 0.45, tetard: 0.45, rat: 0.45, autre: 0.7 };
 /** @type {Record<string, HTMLCanvasElement>} */
 export const NUIT = {};
 for (const k of Object.keys(YEUX)) {

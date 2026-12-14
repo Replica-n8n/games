@@ -7,7 +7,7 @@ import { servir } from "./serveur.mjs";
 /* Cortège 1.6.0, « des hordes à faucher » : le vrai jeu, le robot qui esquive aux commandes,
    le temps avancé à la main (rien ne dépend de la vitesse de la machine).
      node tools/cortege-hordes-voir.mjs → docs/cortege/hordes/planche.png
-   Rangée 1 : une vague de chaque monde (plaine 16, crypte 21, marais 26) après 25 s de jeu.
+   Rangée 1 : une vague de chaque monde (crypte 16, village 21, plaine 26) après 25 s de jeu.
    Rangée 2 : le compteur de fauche à ses quatre paliers (3, 10, 25, 50).
    Puis le coût d'une image au plafond de monstres (avec la carte graphique). */
 const ICI = path.dirname(fileURLToPath(import.meta.url));
@@ -89,7 +89,7 @@ async function compteur(n) {
 }
 
 // Des vagues qui OUVRENT un monde : startWave y pose le décor.
-const mondes = [["plaine", 16], ["crypte", 21], ["marais", 26]];
+const mondes = [["crypte", 16], ["village", 21], ["plaine", 26]];
 const V = [];
 for (const [nom, w] of mondes) V.push([nom, w, ...(await vague(nom, w, 25))]);
 const C = [];
@@ -150,7 +150,7 @@ figure{margin:0}img{width:100%;display:block;border-radius:8px;box-shadow:0 2px 
 <h1>Cortège 1.6.0 : des hordes à faucher</h1>
 <p>Le vrai jeu, le robot qui esquive aux commandes, 25 s après le début de la vague. Le fretin (petit, sombre) arrive en essaims et meurt d'un coup ; les orcs et les chefs restent grands et clairs.</p>
 <h2>Une vague dans chaque monde</h2><div class="g">${V.map(([nom, w, f, r]) => `<figure><img src="${img(f)}"><figcaption>${nom}, vague ${w} : ${r.en} monstres à l'écran (pointe ${r.pic}, dont ${r.fretin} fretins)</figcaption></figure>`).join("")}</div>
-<h2>De près : trois fretins à gauche, les monstres ordinaires à droite</h2><div class="g">${P.map((f, i) => `<figure><img src="${img(f)}"><figcaption>${["plaine", "crypte", "marais"][i]}</figcaption></figure>`).join("")}</div>
+<h2>De près : trois fretins à gauche, les monstres ordinaires à droite</h2><div class="g">${P.map((f, i) => `<figure><img src="${img(f)}"><figcaption>${["crypte", "village", "plaine"][i]}</figcaption></figure>`).join("")}</div>
 <h2>Le compteur de fauche, à ses quatre paliers</h2><div class="c">${C.map(([n, f]) => `<figure><img src="${img(f)}"><figcaption>${n} morts coup sur coup</figcaption></figure>`).join("")}</div>
 <p>Coût du dessin d'une image : ${cout.trente.toFixed(2)} ms à 30 monstres, ${cout.plafond.toFixed(2)} ms au plafond.</p>`);
 await pg.screenshot({ path: path.join(OUT, "planche.png"), fullPage: true });

@@ -8,6 +8,7 @@ import { countClasses } from './synergies.js';
 import { startWave, updateSpawns, updateTokens } from './waves.js';
 import { heroesAttack, reap, updateEnemies, updateOrbs, updateShots } from './combat.js';
 import { updateChaines } from './chaines.js';
+import { finChefs, updateChefs } from './chefs.js';
 import { applyUpgrade, drawChoices } from './upgrades.js';
 import { updateSupers, sweepGems, useSuper, canSuper } from './supers.js';
 import { autoFuse, encircle, flameTrail, fuse, fusableAt, neighborBuffs, neighborRegen, swapHeroes, updateRevive } from './formation.js';
@@ -44,6 +45,8 @@ export function createGame({ seed, slow = false }) {
     storm: 0, stormT: 0, hits: [], blasts: [],
     /** Réactions en chaîne (1.7.0, chaines.js) : classe qui frappe, chaîne et rang en cours ; lueurs du clerc. */
     par: '', parT: 1, chId: 0, gen: 0, chaineN: 0, lueurs: [], lueurPool: [], echos: [], echoPool: [],
+    /** Gestes des chefs (1.8.0, chefs.js) : torches du pillard en vol, cases qui brûlent. */
+    torches: [], braises: [],
     ev: createEvents(),
   };
   const cx = S.cols >> 1, cy = S.rows - 5;
@@ -80,6 +83,7 @@ export function tick(S, dt) {
   updateSpawns(S, dt);
   updateTokens(S, dt);
   updateEnemies(S, dt);
+  updateChefs(S, dt);
   heroesAttack(S, dt);
   updateSupers(S, dt);
   neighborRegen(S, dt);
@@ -100,6 +104,7 @@ export function tick(S, dt) {
     S.lueurs.length = 0;
     for (const o of S.echos) S.echoPool.push(o);
     S.echos.length = 0;
+    finChefs(S);
     S.score += S.wave * WAVES.clearBonusPerWave;
     S.choices = drawChoices(S);
     S.phase = 'upgrade';

@@ -20,14 +20,17 @@ for (const [w, h, nom] of [[1280, 800, "pc"], [412, 915, "tel"], [412, 817, "pix
   await p.waitForSelector("#menu.show");
   await p.evaluate(() => document.fonts.ready);
   await p.click("#bPlay");
-  for (const [v, monde] of [[0, "plaine"], [5, "crypte"], [10, "marais"]]) {
+  for (const [v, monde] of [[0, "village"], [5, "plaine"], [10, "marais"], [15, "crypte"]]) {
     if (v) {
       await p.evaluate((v) => { const S = __cortege.S; S.wave = v; S.toSpawn = 0; S.en.length = 0; }, v);
+      await p.waitForSelector("#carte.show");
+      await p.evaluate(() => __cortege.passerCarte());
       await p.waitForSelector("#up.show");
       await p.click("#upL .upc >> nth=0");
       if (await p.isVisible("#upGo")) await p.click("#upGo");
     }
-    await p.waitForTimeout(2600);
+    // Le cortège file droit sans pilote : figé assez tôt pour ne pas finir dans un mur.
+    await p.waitForTimeout(1500);
     await p.evaluate(() => __cortege.freeze(true));
     await p.screenshot({ path: path.join(OUT, `${nom}-${monde}.png`) });
     await p.evaluate(() => __cortege.freeze(false));

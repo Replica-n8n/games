@@ -23,7 +23,10 @@ const CPU4 = process.argv.includes("--cpu4");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cortege-avant-"));
 execSync(`git archive ${AVANT} cortege | tar -x -C "${tmp.replace(/\\/g, "/")}"`, { cwd: RACINE, shell: "bash" });
 
-const MONDES = [["plaine", 0], ["crypte", 5], ["marais", 10]];
+/* [lieu, sa vague aujourd'hui, sa vague dans la version d'avant] : la route a changé en 1.8.0
+   (village, plaine, marais, crypte ; avant plaine, crypte, marais). Le village se compare à
+   l'ancienne plaine, qui n'avait que le jour. */
+const MONDES = [["village", 0, 0], ["plaine", 5, 0], ["marais", 10, 10], ["crypte", 15, 5]];
 const erreurs = [], echecs = [];
 
 async function scene(p, vague, pouvoir) {
@@ -36,7 +39,7 @@ async function scene(p, vague, pouvoir) {
     const pos = [[6, 8], [6, 9], [6, 10], [7, 10], [8, 10], [8, 11], [8, 12], [7, 12]];
     S.heroes = file.map(([k, t], i) => makeHero(S, k, pos[i][0], pos[i][1], t));
     S.dir = { x: 0, y: -1 };
-    const types = ["slime", "slime", "bat", "slime", "orc", "bat", S.world === 1 ? "wisp" : S.world === 2 ? "frog" : "slime"];
+    const types = ["slime", "slime", "bat", "slime", "orc", "bat", S.walls && S.mud ? "frog" : S.walls && S.world === 3 ? "wisp" : S.world === 0 && S.walls ? "torche" : "slime"];
     const groupes = [[2.5, 3, 7], [10, 4, 6], [3, 14, 6], [10.5, 15, 7], [6.5, 2, 5], [1.5, 9, 4]];
     let n = 0;
     for (const [gx, gy, k] of groupes) for (let i = 0; i < k; i++, n++) {
@@ -113,7 +116,8 @@ async function version(nom, racine) {
   const srv = await servir(0, racine);
   const nav = await chromium.launch({ args: ["--enable-gpu", "--ignore-gpu-blocklist"] });
   const res = { images: [], feu: [], contrastes: [], vitesse: null };
-  for (const pouvoir of [false, true]) for (const [monde, vague] of MONDES) {
+  for (const pouvoir of [false, true]) for (const [monde, vNouv, vAvant] of MONDES) {
+    const vague = nom === "avant" ? vAvant : vNouv;
     const ctx = await nav.newContext({ viewport: { width: 412, height: 817 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true });
     const p = await ctx.newPage();
     p.on("pageerror", (e) => erreurs.push(nom + " " + monde + " : " + e.message));
@@ -163,7 +167,7 @@ if (vb.ips < va.ips - 3) echecs.push(`images/s en baisse : ${va.ips.toFixed(0)} 
 const img = (f) => "data:image/png;base64," + fs.readFileSync(f).toString("base64");
 const nav2 = await chromium.launch();
 const pg = await nav2.newPage({ viewport: { width: 1500, height: 900 } });
-const NOMS = { plaine: "La plaine", crypte: "La crypte", marais: "Le marais" };
+const NOMS = { village: "Le village", plaine: "La plaine", crypte: "La crypte", marais: "Le marais" };
 const page = async (cle, titre, sous, fichier) => {
   await pg.setContent(`<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:24px;background:#f4f1ea;font:15px system-ui;color:#1d1b18}
 h1{font-size:22px;margin:0 0 4px}p{margin:0 0 18px;color:#4a463f;max-width:1050px}.g{display:grid;grid-template-columns:repeat(2,330px);gap:18px}
