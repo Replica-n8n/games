@@ -14,9 +14,9 @@ const tmp = path.join(racine, 'docs/crypte-maquette');  // captures une à une (
 fs.mkdirSync(tmp, { recursive: true });
 
 const CSS = `
-.sort{position:absolute;left:8px;bottom:30px;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:14px;font:700 13px Inter;color:#fff;z-index:3}
-.sort svg{width:20px;height:20px}
-.sort.brume{background:#5a6478e6;box-shadow:0 0 0 1.5px #c8d0e0,0 0 12px #c8d0e0aa}
+.sort{position:absolute;left:8px;bottom:8px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;font-size:0;color:#fff;z-index:3}
+.sort svg{width:24px;height:24px}
+.sort.glu{background:#3e7a1ee6;box-shadow:0 0 0 1.5px #c8f878,0 0 12px #9be04aaa}
 .sort.confus{background:#6a3a8ae6;box-shadow:0 0 0 1.5px #d8a8f8,0 0 12px #b070f0aa}
 .vue.voile-brume::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 20% 80%,#d8e0f040,#0000 60%),radial-gradient(ellipse at 80% 70%,#d8e0f033,#0000 55%)}
 .df.brume{position:relative}
@@ -37,6 +37,7 @@ const CSS = `
 .etiquette{font:600 13px Inter;color:#cdbf9f;text-align:center;margin-top:-6px}
 `;
 
+const GOUTTE = '<svg viewBox="0 0 24 24"><path d="M12 3 C16 9 19 12 19 15.5 A7 7 0 0 1 5 15.5 C5 12 8 9 12 3 Z" fill="#c8f878" stroke="#1c1410" stroke-width="1.5"/><ellipse cx="9.5" cy="14" rx="1.6" ry="2.6" fill="#fff" opacity=".6"/></svg>';
 const NUAGE = '<svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.6 4.2 4.2 0 0 0 7 18z" fill="#eef2f8"/><path d="M4 21h9M8 15h12" stroke="#eef2f8" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>';
 const SPIRALE = '<svg viewBox="0 0 24 24"><path d="M12 12a1.5 1.5 0 1 1 1.5-1.5A3.5 3.5 0 1 1 9 14a5.5 5.5 0 1 1 9-4.5A7.5 7.5 0 1 1 5 17" fill="none" stroke="#f0d8ff" stroke-width="2" stroke-linecap="round"/></svg>';
 /** Un sceau de cire : intact (rune), brisé (fendu, gris) ou à briser (lueur). */
@@ -88,46 +89,66 @@ const poser = (/** @type {string} */ nom, /** @type {number} */ pv, /** @type {s
 const bulle = (/** @type {string} */ t, ton = 'mal') => page.evaluate(([t, ton]) => {
   const b = /** @type {HTMLElement} */ (document.getElementById('bulle'));
   b.textContent = t; b.className = 'bulle vu ' + ton;
+  document.getElementById('cible')?.classList.add('cache');
 }, [t, ton]);
-const photo = (/** @type {string} */ n) => page.screenshot({ path: path.join(tmp, n + '.png') });
+const photo = async (/** @type {string} */ n) => (await page.waitForTimeout(400), page.screenshot({ path: path.join(tmp, n + '.png') }));
 
-// --- 1. Brouillard : trois définitions pas encore trouvées sous la brume
-await poser('Chauve-souris', 70);
-const choix = await page.evaluate(() => {
-  const libres = [...document.querySelectorAll('#plateau .df')].filter((d) => d.querySelector('.cl:not(.fait)'));
-  // on prend trois cases de définition voisines de lettres déjà posées, réparties dans la grille
-  return [1, 3, 5].map((i) => libres[Math.min(i, libres.length - 1)]?.getAttribute('data-r') + ',' + libres[Math.min(i, libres.length - 1)]?.getAttribute('data-c'));
-});
-// on choisit un mot caché : l'indice ne dit plus que sa longueur
-const [r0, c0] = choix[0].split(',');
-await page.tap(`#plateau .df[data-r="${r0}"][data-c="${c0}"]`);
-await page.evaluate(([choix, NUAGE]) => {
-  for (const rc of /** @type {string[]} */ (choix)) {
-    const [r, c] = rc.split(',');
-    document.querySelector(`#plateau .df[data-r="${r}"][data-c="${c}"]`)?.classList.add('brume');
-  }
-  const v = /** @type {HTMLElement} */ (document.getElementById('vue'));
-  v.classList.add('voile-brume');
-  v.insertAdjacentHTML('beforeend', `<div class="sort brume" id="sortMq">${NUAGE}Brouillard</div>`);
-}, [choix, NUAGE]);
-await page.evaluate(() => {
-  const ind = /** @type {HTMLElement} */ (document.getElementById('indice'));
-  const nb = ind.querySelector('.nb')?.textContent || '';
-  ind.innerHTML = `<span class="fl">→</span><span class="vide">Dans le brouillard</span><span class="nb">${nb}</span>`;
-});
-await bulle('La Chauve-souris souffle un brouillard');
-await photo('1-brouillard');
+// --- 1. Éclaboussure : la gelée couvre la grille de taches (le Brouillard laissait lire les définitions)
+await poser('Gelée', 70);
+/** Des éclaboussures de gelée posées SUR la grille (définitions et lettres), à la façon de l'encre. */
+const eclabousser = (/** @type {number[][]} */ taches) => page.evaluate((taches) => {
+  const pl = /** @type {HTMLElement} */ (document.getElementById('plateau'));
+  pl.style.position = 'relative';
+  document.getElementById('gluMq')?.remove();
+  const w = pl.clientWidth, h = pl.clientHeight;
+  let g = 11;
+  const alea = () => ((g = (g * 16807) % 2147483647) / 2147483647);
+  const tache = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ R, /** @type {number} */ op, /** @type {number} */ k) => {
+    const n = 22, pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const r = R * (i % 5 === 2 ? 1.25 + alea() * 0.3 : 0.78 + alea() * 0.22);
+      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+    let d = `M${(pts[0][0] + pts[n - 1][0]) / 2} ${(pts[0][1] + pts[n - 1][1]) / 2}`;
+    for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; d += ` Q${p[0]} ${p[1]} ${(p[0] + q[0]) / 2} ${(p[1] + q[1]) / 2}`; }
+    let gouttes = '';
+    for (let i = 0; i < 6; i++) {
+      const a = alea() * Math.PI * 2, r = R * (1.35 + alea() * 0.5), s = 3 + alea() * R * 0.12;
+      gouttes += `<circle cx="${cx + Math.cos(a) * r}" cy="${cy + Math.sin(a) * r}" r="${s}"/>`;
+    }
+    const coulures = [-0.35, 0.2].map((f) => `<rect x="${cx + f * R - 5}" y="${cy + R * 0.5}" width="10" height="${R * (0.6 + alea() * 0.5)}" rx="5"/>`).join('');
+    return `<g opacity="${op}"><g fill="#1c1410" stroke="#1c1410" stroke-width="5" stroke-linejoin="round"><path d="${d}"/>${gouttes}${coulures}</g>
+<g fill="url(#glu${k})"><path d="${d}"/>${gouttes}${coulures}</g>
+<ellipse cx="${cx - R * 0.3}" cy="${cy - R * 0.35}" rx="${R * 0.28}" ry="${R * 0.14}" transform="rotate(-25 ${cx - R * 0.3} ${cy - R * 0.35})" fill="#fff" opacity=".5"/>
+<circle cx="${cx + R * 0.25}" cy="${cy + R * 0.1}" r="${R * 0.09}" fill="none" stroke="#e8ffd0" stroke-width="2" opacity=".6"/></g>`;
+  };
+  const defs = taches.map((_, k) => `<radialGradient id="glu${k}" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#c8f878"/><stop offset=".55" stop-color="#6cc030"/><stop offset="1" stop-color="#2e7018"/></radialGradient>`).join('');
+  pl.insertAdjacentHTML('beforeend', `<svg id="gluMq" viewBox="0 0 ${w} ${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2"><defs>${defs}</defs>${
+    taches.map(([fx, fy, fr, op], k) => tache(fx * w, fy * h, fr * w, op, k)).join('')}</svg>`);
+}, taches);
+await eclabousser([[0.3, 0.22, 0.17, 1], [0.74, 0.42, 0.2, 1], [0.24, 0.7, 0.15, 1], [0.66, 0.84, 0.13, 1]]);
+await page.evaluate((GOUTTE) => {
+  document.getElementById('vue')?.insertAdjacentHTML('beforeend', `<div class="sort glu" id="sortMq">${GOUTTE}Éclaboussure</div>`);
+}, GOUTTE);
+await bulle('La Gelée vous éclabousse');
+await photo('1-eclaboussure');
+
+// après deux mots gravés : deux taches ont coulé, une s'efface
+await poser('Gelée', 40);
+await eclabousser([[0.3, 0.22, 0.17, 0.25], [0.74, 0.42, 0.2, 1], [0.66, 0.84, 0.13, 1]]);
+await bulle('Mot gravé : une tache s’efface', 'bien');
+await photo('1b-eclaboussure-suite');
 
 // --- 2. Confusion : le clavier se mélange jusqu'au prochain mot gravé
 await page.evaluate(() => {
-  document.querySelectorAll('.df.brume').forEach((d) => d.classList.remove('brume'));
-  document.getElementById('vue')?.classList.remove('voile-brume');
+  document.getElementById('gluMq')?.remove();
   document.getElementById('sortMq')?.remove();
   const ind = /** @type {HTMLElement} */ (document.getElementById('indice'));
   const fl = ind.querySelector('.vide');
   if (fl) { fl.className = ''; fl.textContent = 'On les bat'; }
 });
-await poser('Gelée', 55);
+await poser('Chauve-souris', 55);
 await page.evaluate((SPIRALE) => {
   const v = /** @type {HTMLElement} */ (document.getElementById('vue'));
   v.insertAdjacentHTML('beforeend', `<div class="sort confus" id="sortMq">${SPIRALE}Confusion</div>`);
@@ -141,7 +162,7 @@ await page.evaluate((SPIRALE) => {
   for (let i = lettres.length - 1; i > 0; i--) { const j = Math.floor(alea() * (i + 1)); [lettres[i], lettres[j]] = [lettres[j], lettres[i]]; }
   touches.forEach((b, i) => { /** @type {HTMLElement} */ (b).textContent = /** @type {string} */ (lettres[i]); });
 }, SPIRALE);
-await bulle('La Gelée vous embrouille');
+await bulle('La Chauve-souris vous donne le tournis');
 await photo('2-confusion');
 
 // --- 3 et 4. Le gardien : démasqué, puis ses trois sceaux
@@ -178,15 +199,16 @@ await photo('4-dernier-sceau');
 
 // --- planche
 const ECRANS = [
-  ['1-brouillard', 'Brouillard', 'La chauve-souris frappe : 3 définitions dans la brume, jusqu’au prochain mot gravé'],
-  ['2-confusion', 'Confusion', 'La gelée frappe : le clavier se mélange, jusqu’au prochain mot gravé'],
+  ['1-eclaboussure', 'Éclaboussure', 'La gelée frappe : quatre taches couvrent la grille, définitions et lettres'],
+  ['1b-eclaboussure-suite', 'Elle s’efface', 'Chaque mot gravé efface une tache, qui coule puis disparaît'],
+  ['2-confusion', 'Confusion', 'La chauve-souris frappe : le clavier se mélange jusqu’au prochain mot gravé'],
   ['3-demasque', 'Gardien démasqué', 'Son nom trouvé : il apparaît, moitié de vie. Trois sceaux à briser'],
   ['4-dernier-sceau', 'Dernier sceau', 'Deux sceaux brisés. Le dernier mot a une lettre imposée (en or)'],
 ];
 const img = (/** @type {string} */ n) => 'data:image/png;base64,' + fs.readFileSync(path.join(tmp, n + '.png')).toString('base64');
 const html = `<body style="margin:0;padding:20px;background:#0c0806;font-family:Inter,sans-serif;color:#e8dcc4;display:flex;gap:18px">
 ${ECRANS.map(([n, t, d]) => `<figure style="margin:0;width:360px"><h2 style="font:700 20px Cinzel,serif;color:#f0a24a;margin:0 0 4px">${t}</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.35;min-height:38px">${d}</p><img src="${img(n)}" style="width:360px;border-radius:14px;box-shadow:0 0 0 1px #3a3028"></figure>`).join('')}</body>`;
-const p2 = await nav.newPage({ viewport: { width: 1540, height: 900 } });
+const p2 = await nav.newPage({ viewport: { width: 1920, height: 900 } });
 await p2.setContent(html);
 await p2.screenshot({ path: path.join(racine, 'docs/crypte-maquette-sorts.png'), fullPage: true });
 await nav.close();

@@ -354,8 +354,9 @@ function dire(texte, ton = '') {
   const b = $('bulle');
   b.textContent = texte;
   b.className = 'bulle vu ' + ton;
+  $('cible').classList.add('cache');
   clearTimeout(minuteBulle);
-  minuteBulle = window.setTimeout(() => { b.className = 'bulle ' + ton; }, 2600);
+  minuteBulle = window.setTimeout(() => { b.className = 'bulle ' + ton; $('cible').classList.remove('cache'); }, 2600);
 }
 
 /** @param {HTMLElement|null} el @param {string} cls */
@@ -531,14 +532,15 @@ ${bascule('douce', 'Pénalité douce', 'Le premier essai raté d’un mot ne co�
     i.addEventListener('change', () => ecrire(REGLAGES, { ...reglages(), [/** @type {string} */ (i.dataset.reglage)]: i.checked }));
   }
   // La vibration se fait au toucher (Chrome l'exige), et dit si le téléphone l'a refusée :
-  // sans ça, « ça ne vibre pas » ne se distingue pas d'un mode Ne pas déranger.
+  // sans ça, « ça ne vibre pas » ne se distingue pas d'un réglage du téléphone. ⚠️ « true » ne
+  // prouve rien (Chrome dit oui même sans moteur) : sur le Pixel de Julie, oui et rien senti.
   $('bVib')?.addEventListener('click', () => {
     const dit = $('vibDit');
     if (!navigator.vibrate) { dit.textContent = 'Ce téléphone ne sait pas vibrer depuis une page (iPhone).'; return; }
     let ok = false;
     try { ok = navigator.vibrate([200, 100, 200]); } catch { ok = false; }
     dit.textContent = ok
-      ? 'Rien senti ? Le mode Ne pas déranger ou Coucher d’Android coupe les vibrations : Réglages du téléphone, Son et vibreur.'
+      ? 'Rien senti ? Sur Android, la vibration d’une page suit le retour haptique : Réglages du téléphone, Son et vibreur, Vibreur et retour haptique, activer le retour au toucher et la vibration des médias.'
       : 'Le téléphone a refusé la vibration.';
   });
 }

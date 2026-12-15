@@ -69,7 +69,7 @@ button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .app{height:100svh;width:100%;max-width:520px;margin:0 auto;display:grid;grid-template:"vue" minmax(110px,1fr) "plateau" auto "indice" auto "clavier" auto/100%;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 .vue{grid-area:vue;position:relative;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px var(--pierre);isolation:isolate}
 .decor,.decor>svg{position:absolute;inset:0}
-.bete{position:absolute;left:43%;bottom:22px;height:min(60%,calc(100% - 100px));aspect-ratio:200/210;transform:translateX(-50%);transform-origin:50% 100%;transition:filter .3s,opacity .3s}
+.bete{position:absolute;left:43%;bottom:6%;height:min(60%,calc(94% - 80px));aspect-ratio:200/210;transform:translateX(-50%);transform-origin:50% 100%;transition:filter .3s,opacity .3s}
 .bete.mort{filter:grayscale(.6) brightness(.8);transform:translateX(-50%) rotate(-8deg) scaleY(.92)}
 .bete.revele{transform:translateX(-50%) rotate(-6deg);filter:saturate(.7)}
 .bete.ombre svg{filter:brightness(0) drop-shadow(0 0 6px #e0892b66)}
@@ -81,11 +81,10 @@ button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .degat{position:absolute;left:calc(43% + 36px);top:34%;font:800 24px Inter;color:#fff;text-shadow:0 2px 0 var(--sang),0 0 6px #000;opacity:0;pointer-events:none}
 .degat.vu{animation:degat .8s ease-out}
 @keyframes degat{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-26px)}}
-/* Sous le monstre, sur une ligne, à gauche de la ceinture (3 objets de 44 px) : en haut, la bulle
-   des messages la cachait. */
-.cible{position:absolute;left:8px;right:162px;bottom:6px;margin:0 auto;max-width:210px;display:flex;align-items:center;gap:8px;pointer-events:none}
-.cible .nom{flex:none;max-width:60%;font:700 13px/16px Cinzel,serif;text-shadow:0 1px 2px #000,0 0 6px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pv{flex:1;height:8px;border-radius:4px;overflow:hidden;background:#0009;box-shadow:0 0 0 1.5px #000}
+.cible{position:absolute;left:50%;top:44px;transform:translateX(-50%);width:calc(100% - 124px);max-width:240px;text-align:center;pointer-events:none;transition:opacity .25s}
+.cible.cache{opacity:0}
+.cible .nom{font:700 14px Cinzel,serif;text-shadow:0 1px 2px #000,0 0 6px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv{height:8px;margin-top:3px;border-radius:4px;overflow:hidden;background:#0009;box-shadow:0 0 0 1.5px #000}
 .pv i{display:block;height:100%;background:linear-gradient(#ff7a5c,var(--sang));transition:width .4s}
 .hud{position:absolute;inset:4px 4px auto 8px;display:flex;align-items:center;gap:6px}
 .coeurs{display:flex;gap:1px}
