@@ -52,14 +52,18 @@ for (const ecran of ECRANS) {
       const bas = clav && clav.offsetParent ? clav.getBoundingClientRect().bottom : 0;
       const plateau = document.getElementById('plateau');
       const pl = plateau && plateau.offsetParent ? plateau.getBoundingClientRect() : null;
-      const bete = document.getElementById('bete'), cible = document.querySelector('#cible .pv') || document.querySelector('#cible .nom');
-      const chevauche = bete && cible && bete.offsetParent && !bete.classList.contains('ombre') ? cible.getBoundingClientRect().bottom - bete.getBoundingClientRect().top : 0;
-      return { h: d.scrollHeight, w: d.scrollWidth, petits, bas, pl: pl && { b: pl.bottom, r: pl.right }, chevauche };
+      const bete = document.getElementById('bete'), cible = document.querySelector('#cible .nom') || document.querySelector('#cible .pv');
+      const ceint = document.getElementById('ceinture');
+      const contreObjets = cible && ceint && ceint.offsetParent ? cible.getBoundingClientRect().right - ceint.getBoundingClientRect().left : 0;
+      const chevauche = bete && cible && bete.offsetParent && !bete.classList.contains('ombre') // les pieds (sans l'ombre au sol, à 93 % du dessin), hors animation de chute
+        ? /** @type {HTMLElement} */ (bete.offsetParent).getBoundingClientRect().top + bete.offsetTop + bete.offsetHeight * 0.93 - cible.getBoundingClientRect().top : 0;
+      return { h: d.scrollHeight, w: d.scrollWidth, petits, bas, pl: pl && { b: pl.bottom, r: pl.right }, chevauche, contreObjets };
     });
     if (r.h > ecran.vp.height + 1 || r.w > ecran.vp.width + 1) faute(`${quand} : déborde (${r.w}×${r.h})`);
     if (r.bas > ecran.vp.height + 1) faute(`${quand} : le clavier sort de l'écran (${r.bas})`);
     if (r.pl && (r.pl.b > ecran.vp.height + 1 || r.pl.r > ecran.vp.width + 1)) faute(`${quand} : la grille sort de l'écran`);
-    if (r.chevauche > 2) faute(`${quand} : le monstre passe sous son nom (${Math.round(r.chevauche)} px)`);
+    if (r.contreObjets > 0) faute(`${quand} : le nom du monstre touche les objets (${Math.round(r.contreObjets)} px)`);
+    if (r.chevauche > 2) faute(`${quand} : le monstre descend sur son nom (${Math.round(r.chevauche)} px)`);
     if (r.petits.length) faute(`${quand} : boutons sous 44 px : ${r.petits.join(', ')}`);
   }
 

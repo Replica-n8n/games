@@ -354,9 +354,8 @@ function dire(texte, ton = '') {
   const b = $('bulle');
   b.textContent = texte;
   b.className = 'bulle vu ' + ton;
-  $('cible').classList.add('cache');
   clearTimeout(minuteBulle);
-  minuteBulle = window.setTimeout(() => { b.className = 'bulle ' + ton; $('cible').classList.remove('cache'); }, 2600);
+  minuteBulle = window.setTimeout(() => { b.className = 'bulle ' + ton; }, 2600);
 }
 
 /** @param {HTMLElement|null} el @param {string} cls */
@@ -391,7 +390,7 @@ function effets(ev, pv = [...s.mon]) {
             rejouer(document.querySelector(`#plateau [data-r="${r}"][data-c="${c}"]`), 'juste');
           }
         }
-        vibrer(15);
+        vibrer(40);
         break;
       }
       case 'monstreVaincu': dits.push(`${e.name} est vaincu`); ton = 'bien'; break;
@@ -526,10 +525,22 @@ function ouvrirReglages(apres) {
     `<label class="bascule"><span><b>${titre}</b><small>${aide}</small></span><input type="checkbox" data-reglage="${cle}"${on ? ' checked' : ''}></label>`;
   ouvrir(`<h2>Réglages</h2>
 ${bascule('vibrer', 'Vibrations', 'Le téléphone vibre aux mots justes et aux coups', r.vibrer)}
+<p class="essai-vib"><button type="button" class="second" id="bVib">Essayer la vibration</button><small id="vibDit" role="status"></small></p>
 ${bascule('douce', 'Pénalité douce', 'Le premier essai raté d’un mot ne coûte pas de cœur', r.douce)}`, [['Fermer', apres || null]], apres);
   for (const i of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-reglage]'))) {
     i.addEventListener('change', () => ecrire(REGLAGES, { ...reglages(), [/** @type {string} */ (i.dataset.reglage)]: i.checked }));
   }
+  // La vibration se fait au toucher (Chrome l'exige), et dit si le téléphone l'a refusée :
+  // sans ça, « ça ne vibre pas » ne se distingue pas d'un mode Ne pas déranger.
+  $('bVib')?.addEventListener('click', () => {
+    const dit = $('vibDit');
+    if (!navigator.vibrate) { dit.textContent = 'Ce téléphone ne sait pas vibrer depuis une page (iPhone).'; return; }
+    let ok = false;
+    try { ok = navigator.vibrate([200, 100, 200]); } catch { ok = false; }
+    dit.textContent = ok
+      ? 'Rien senti ? Le mode Ne pas déranger ou Coucher d’Android coupe les vibrations : Réglages du téléphone, Son et vibreur.'
+      : 'Le téléphone a refusé la vibration.';
+  });
 }
 
 function pause() {
