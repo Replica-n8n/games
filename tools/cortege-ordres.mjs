@@ -7,7 +7,7 @@
 // suivi du palier (« K2 A A M M C C »). Sans espace : une lettre par héros, palier 1.
 // --tous : les 2 520 ordres de KKAAMMCC, rangés par nombre d'aides de voisin.
 import { createGame, tick, chooseUpgrade } from '../cortege/src/core/game.js';
-import { TICK, TIERS } from '../cortege/src/core/balance.js';
+import { TICK, TIERS, TIER3 } from '../cortege/src/core/balance.js';
 import { makeHero, placeCortege } from '../cortege/src/core/grid.js';
 import { countClasses } from '../cortege/src/core/synergies.js';
 import { neighborBuffs } from '../cortege/src/core/formation.js';
@@ -15,6 +15,9 @@ import { createBot } from './cortege-bot.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const N = arg('--parties', 200), PLAF = 70;
+// --vigie R : essaie une autre portée de Vigie (réglage au robot).
+if (process.argv.includes('--vigie')) TIER3.vigieRange = arg('--vigie', 99);
+if (process.argv.includes('--vigieDmg')) TIER3.vigieDmg = arg('--vigieDmg', 1);
 const CLS = { K: 'knight', A: 'archer', M: 'mage', C: 'cleric' };
 
 const lire = (f) => (f.includes(' ') ? f.split(/\s+/) : [...f]).map((t) => ({ cls: CLS[t[0]], tier: Number(t[1] || 1) }));

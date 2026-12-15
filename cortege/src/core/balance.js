@@ -240,6 +240,12 @@ export const TIER3 = {
   bastionCrash: 0.25,
   /** Vigie : demi-largeur du trait qui traverse l'arène. */
   vigieWidth: 0.55,
+  /** Vigie : portée en cases (le trait traverse ensuite toute l'arène). Avant 1.8.1 elle visait
+   * partout (99) : une file de 5 tenait jusqu'à la vague 50, +33 contre une Rôdeuse
+   * (cortege-ordres.mjs --bloc 7), quand les autres paliers 3 font +2 à +5. */
+  vigieRange: 6.5,
+  /** Vigie : part des dégâts du palier 3 que porte le trait (il touche toute la ligne). */
+  vigieDmg: 0.35,
   /** Flamboyant : dégâts par seconde de la traîne en feu (× bonus de dégâts), appliqués toutes les flameTick s. */
   flameDps: 6,
   flameTick: 0.5,
