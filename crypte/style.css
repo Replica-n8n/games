@@ -73,6 +73,13 @@ button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .bete.mort{filter:grayscale(.6) brightness(.8);transform:translateX(-50%) rotate(-8deg) scaleY(.92)}
 .bete.revele{transform:translateX(-50%) rotate(-6deg);filter:saturate(.7)}
 .bete.ombre svg{filter:brightness(0) drop-shadow(0 0 6px #e0892b66)}
+/* Gardiens peints (1.6.0) : l'image se pose en bas au centre de la boîte, comme le SVG. Son
+   état battu est déjà dessiné (couché, sonné) : ni rotation ni gris par-dessus. L'ombre est déjà
+   noire, le CSS n'ajoute que la lueur ; les yeux rouges, placés pour les SVG, n'y vont pas. */
+.bete img.peint{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;-webkit-user-drag:none;user-select:none}
+.bete.peinte.mort,.bete.peinte.revele{filter:none;transform:translateX(-50%)}
+.bete.ombre img.peint{filter:drop-shadow(0 0 6px #e0892b99)}
+.bete.peinte.ombre::after{display:none}
 .bete.ombre::after{content:"";position:absolute;left:38%;right:38%;top:31%;height:6%;background:radial-gradient(circle at 20% 50%,#ff4a2a 0 18%,#0000 22%),radial-gradient(circle at 80% 50%,#ff4a2a 0 18%,#0000 22%);filter:drop-shadow(0 0 4px #ff3a20)}
 .bete.touche{animation:touche .45s}
 .bete.frappe{animation:frappe .5s}

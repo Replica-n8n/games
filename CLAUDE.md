@@ -794,7 +794,15 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   `restaurer` rejette une sauvegarde dont une lettre gravée n'est plus la bonne. SQUELETTE et KRAKEN
   restent dans `GARDIENS` sans jamais sortir : les retirer changerait 19 grilles. Les quadrupèdes
   partagent `corpsAssis` (assis de face, pattes griffues), les serpents `serpent`/`teteSerpent`
-  (toujours DE PROFIL, choix de Julie). Le donjon d'exemple ne vit plus que dans les tests
+  (toujours DE PROFIL, choix de Julie).
+  **Gardiens PEINTS** (1.6.0, planches de Julie dans `tools/crypte/donnees/gardiens/`, JAMAIS
+  redessinés en SVG ni en Canvas : règle de Julie) : `node tools/crypte/decoupe-gardiens.mjs`
+  (Playwright, aucune dépendance de plus) écrit `crypte/gardiens/<id>-normal|battu|ombre.png`,
+  même toile et même échelle pour les trois états, posés en bas au centre. L'ombre est la
+  silhouette noire de l'image normale (pas le cadenas peint, choix de Julie), la lueur vient du
+  CSS. `PORTRAITS` (`ui/dessins.js`) liste les gardiens peints, `poserBete` (`app.js`) pose
+  l'image ou le SVG, et remet le SVG si l'image ne charge pas. Chaque PNG doit être dans SHELL.
+  Résolution : une figure de ~200 px est agrandie ~×2,2 sur un Pixel ; viser 450 à 500 px. Le donjon d'exemple ne vit plus que dans les tests
   (`tools/crypte/exemple.json`).
   **Donjon du jour, statistiques, partage, réglages** (étape 5, 1.4.0) : tout le calcul est
   PUR dans `engine/jour.js` (la date est toujours passée ; `donjonDuJour` : difficulté par jour

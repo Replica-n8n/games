@@ -185,13 +185,14 @@ function rendre() {
     const mo = N.rooms[vue].monster, nom = nomBete(vue);
     const mort = s.mon[vue] <= 0;
     const cle = `${N.id}:${vue}:${nom}:${mort}`;
-    if (cle !== cleBete) { bete.innerHTML = D.monstre(nom, { blesse: mort }); cleBete = cle; }
-    bete.className = 'bete' + (mort ? ' mort' : '');
+    if (cle !== cleBete) { poserBete(bete, nom, mort ? 'battu' : 'normal'); cleBete = cle; }
+    // className entier : efface aussi « frappe » et « touche » (un vaincu ne refait pas le geste).
+    bete.className = 'bete' + (mort ? ' mort' : '') + (bete.querySelector('img.peint') ? ' peinte' : '');
     $('cible').innerHTML = `<div class="nom">${nom}</div><div class="pv" role="meter" aria-valuemin="0" aria-valuemax="${mo.hp}" aria-valuenow="${Math.max(0, s.mon[vue])}" aria-label="Points de vie"><i style="width:${(100 * Math.max(0, s.mon[vue])) / mo.hp}%"></i></div>`;
   } else {
     const cle = `boss:${s.won}`;
-    if (cle !== cleBete) { bete.innerHTML = dessinGardien({ blesse: s.won }); cleBete = cle; }
-    bete.className = 'bete' + (s.won ? ' revele' : ' ombre');
+    if (cle !== cleBete) { poserBete(bete, nomPropre(N.boss.answer), s.won ? 'battu' : 'ombre'); cleBete = cle; }
+    bete.className = 'bete' + (s.won ? ' revele' : ' ombre') + (bete.querySelector('img.peint') ? ' peinte' : '');
     $('cible').innerHTML = `<div class="nom">${s.won ? nomPropre(N.boss.answer) : 'Le gardien'}</div>`;
   }
 
@@ -246,6 +247,19 @@ const nomPropre = (mot) => ACCENTS[mot] || mot.charAt(0) + mot.slice(1).toLowerC
 /** @param {{blesse?: boolean}} [o] */
 function dessinGardien(o) {
   return D.monstre(nomPropre(N.boss.answer), o);
+}
+/**
+ * Pose un monstre dans sa boîte : son image peinte s'il en a une (1.6.0), sinon son SVG. Une
+ * image introuvable est remplacée par le SVG (rien de vide à l'écran).
+ * @param {HTMLElement} boite @param {string} nom @param {import('./ui/dessins.js').EtatPortrait} etat
+ */
+function poserBete(boite, nom, etat) {
+  const svg = () => D.monstre(nom, { blesse: etat === 'battu' });
+  const img = D.portrait(nom, etat);
+  boite.innerHTML = img || svg();
+  boite.classList.toggle('peinte', !!img);
+  const el = boite.querySelector('img.peint');
+  if (el) el.addEventListener('error', () => { boite.innerHTML = svg(); boite.classList.remove('peinte'); }, { once: true });
 }
 
 /** @param {number} k */
@@ -607,7 +621,8 @@ function accueil() {
   ecran = 'accueil';
   $('jeu').hidden = true;
   $('accueil').hidden = false;
-  $('titreVue').innerHTML = D.couloir('ouverte') + `<div class="bete ombre">${dessinGardien()}</div>`;
+  $('titreVue').innerHTML = D.couloir('ouverte') + '<div class="bete ombre"></div>';
+  poserBete(/** @type {HTMLElement} */ ($('titreVue').querySelector('.bete')), nomPropre(N.boss.answer), 'ombre');
   const camp = lireSlot(CLE);
   const reprendre = !!camp && enCours(camp.s);
   $('bJouer').hidden = !reprendre;

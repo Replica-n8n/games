@@ -1476,6 +1476,26 @@ ${silhouette([
 <path d="M${bx - 10} ${by + 1} C${bx - 7} ${by - 1} ${bx - 3} ${by - 1} ${bx} ${by + 1}" fill="none" stroke="#c88a8a" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>`);
 }
 
+/**
+ * Les gardiens PEINTS (planches de Julie, 2026-12-15) : nom affiché -> id des fichiers
+ * gardiens/<id>-normal.png, -battu.png, -ombre.png (découpés par tools/crypte/decoupe-gardiens.mjs).
+ * Un gardien absent d'ici garde son dessin SVG ; un fichier introuvable aussi (l'écran remplace
+ * l'image en erreur par le SVG). Ajouter un gardien = une ligne ici + une dans le script.
+ */
+export const PORTRAITS = /** @type {Record<string, string>} */ ({
+  'Méduse': 'meduse', 'Cerbère': 'cerbere', 'Chimère': 'chimere', 'Sorcière': 'sorciere', 'Fantôme': 'fantome', 'Basilic': 'basilic',
+});
+/** État d'un portrait : debout, battu, ou silhouette tant que le gardien n'est pas démasqué. */
+/** @typedef {'normal'|'battu'|'ombre'} EtatPortrait */
+/**
+ * L'image peinte d'un monstre, ou null s'il n'en a pas (il garde son SVG).
+ * @param {string} nom @param {EtatPortrait} etat
+ */
+export function portrait(nom, etat) {
+  const id = PORTRAITS[nom];
+  return id ? `<img class="peint" src="gardiens/${id}-${etat}.png" alt="" draggable="false" data-nom="${nom}" data-etat="${etat}">` : null;
+}
+
 /** Les monstres par nom (celui du niveau), le rat par défaut. */
 export const MONSTRES = {
   Rat: ratDesOssuaires,

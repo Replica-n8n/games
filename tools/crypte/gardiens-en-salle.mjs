@@ -48,9 +48,29 @@ if (id !== cible.id) { console.log('FAUTE : pas le bon donjon'); fautes++; }
 if (nom === base) { console.log('FAUTE : la salle garde son monstre'); fautes++; }
 const sansAccent = (/** @type {string} */ t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 if (sansAccent(nom || '') === cible.boss.answer) { console.log('FAUTE : le gardien du donjon dans sa propre salle'); fautes++; }
-const dessin = await page.evaluate(() => document.querySelector('#bete svg') !== null);
-if (!dessin) { console.log('FAUTE : pas de dessin'); fautes++; }
+const dessin = await page.evaluate(() => {
+  const im = /** @type {HTMLImageElement|null} */ (document.querySelector('#bete img.peint'));
+  return im ? (im.complete && im.naturalWidth > 0 ? 'peint' : 'cassé') : document.querySelector('#bete svg') ? 'svg' : 'rien';
+});
+console.log('dessin de la salle :', dessin);
+if (dessin === 'rien' || dessin === 'cassé') { console.log('FAUTE : pas de dessin'); fautes++; }
 await page.screenshot({ path: path.join(racine, 'docs/crypte-gardien-en-salle.png') });
+// Chaque gardien peint : ses trois fichiers existent et se chargent (sinon le jeu montre le SVG).
+const D = await import(new URL('../../crypte/ui/dessins.js', import.meta.url).href);
+for (const [nom, id] of Object.entries(D.PORTRAITS)) for (const e of ['normal', 'battu', 'ombre']) {
+  const ok = await page.evaluate((src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i.naturalWidth > 0); i.onerror = () => r(false); i.src = src; }), `gardiens/${id}-${e}.png`);
+  if (!ok) { console.log(`FAUTE : ${nom} ${e} introuvable`); fautes++; }
+}
+// Une image manquante retombe sur le SVG : on casse l'adresse et on regarde.
+const secours = await page.evaluate(() => new Promise((r) => {
+  const im = /** @type {HTMLImageElement|null} */ (document.querySelector('#bete img.peint'));
+  if (!im) return r('pas d\'image');
+  const b = /** @type {HTMLElement} */ (document.getElementById('bete'));
+  im.src = 'gardiens/absent.png';
+  setTimeout(() => r(b.querySelector('svg') ? 'svg' : 'vide'), 400);
+}));
+console.log('secours si le fichier manque :', secours);
+if (secours === 'vide') { console.log('FAUTE : rien à la place d\'une image absente'); fautes++; }
 await nav.close();
 await srv.arreter();
 console.log(fautes ? `${fautes} faute(s)` : 'Aucune faute');

@@ -29,7 +29,25 @@ var SHELL = [
   "./polices/inter.woff2",
   "./manifest.json",
   "./icone-192.png",
-  "./icone-512.png"
+  "./icone-512.png",
+  "./gardiens/meduse-normal.png",
+  "./gardiens/meduse-battu.png",
+  "./gardiens/meduse-ombre.png",
+  "./gardiens/cerbere-normal.png",
+  "./gardiens/cerbere-battu.png",
+  "./gardiens/cerbere-ombre.png",
+  "./gardiens/chimere-normal.png",
+  "./gardiens/chimere-battu.png",
+  "./gardiens/chimere-ombre.png",
+  "./gardiens/sorciere-normal.png",
+  "./gardiens/sorciere-battu.png",
+  "./gardiens/sorciere-ombre.png",
+  "./gardiens/fantome-normal.png",
+  "./gardiens/fantome-battu.png",
+  "./gardiens/fantome-ombre.png",
+  "./gardiens/basilic-normal.png",
+  "./gardiens/basilic-battu.png",
+  "./gardiens/basilic-ombre.png"
 ];
 
 self.addEventListener("install", function(e){
