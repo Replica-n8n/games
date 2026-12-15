@@ -1,4 +1,4 @@
-// Maquette des sorts (Brouillard, Confusion) et du gardien en deux temps (démasqué, trois
+// Maquette des sorts (Confusion ; Brouillard puis Éclaboussure REFUSÉS par Julie, gardés ici en code) et du gardien en deux temps (démasqué, trois
 // sceaux), posée sur le VRAI jeu : on ouvre un donjon, on grave quelques mots, puis on
 // injecte ce qui n'existe pas encore. Rien n'est branché au moteur.
 // Usage : node tools/crypte/maquette-sorts.mjs  ->  docs/crypte-maquette-sorts.png
@@ -199,8 +199,6 @@ await photo('4-dernier-sceau');
 
 // --- planche
 const ECRANS = [
-  ['1-eclaboussure', 'Éclaboussure', 'La gelée frappe : quatre taches couvrent la grille, définitions et lettres'],
-  ['1b-eclaboussure-suite', 'Elle s’efface', 'Chaque mot gravé efface une tache, qui coule puis disparaît'],
   ['2-confusion', 'Confusion', 'La chauve-souris frappe : le clavier se mélange jusqu’au prochain mot gravé'],
   ['3-demasque', 'Gardien démasqué', 'Son nom trouvé : il apparaît, moitié de vie. Trois sceaux à briser'],
   ['4-dernier-sceau', 'Dernier sceau', 'Deux sceaux brisés. Le dernier mot a une lettre imposée (en or)'],
@@ -208,7 +206,7 @@ const ECRANS = [
 const img = (/** @type {string} */ n) => 'data:image/png;base64,' + fs.readFileSync(path.join(tmp, n + '.png')).toString('base64');
 const html = `<body style="margin:0;padding:20px;background:#0c0806;font-family:Inter,sans-serif;color:#e8dcc4;display:flex;gap:18px">
 ${ECRANS.map(([n, t, d]) => `<figure style="margin:0;width:360px"><h2 style="font:700 20px Cinzel,serif;color:#f0a24a;margin:0 0 4px">${t}</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.35;min-height:38px">${d}</p><img src="${img(n)}" style="width:360px;border-radius:14px;box-shadow:0 0 0 1px #3a3028"></figure>`).join('')}</body>`;
-const p2 = await nav.newPage({ viewport: { width: 1920, height: 900 } });
+const p2 = await nav.newPage({ viewport: { width: 1180, height: 900 } });
 await p2.setContent(html);
 await p2.screenshot({ path: path.join(racine, 'docs/crypte-maquette-sorts.png'), fullPage: true });
 await nav.close();

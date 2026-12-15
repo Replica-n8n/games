@@ -1,6 +1,6 @@
 // Moteur de Lettres & Dragons : état, actions, réducteur. Pur : aucun DOM, aucun hasard.
 // jouer(niveau, config, etat, action) rend un NOUVEL état et la liste des événements
-// (pour l'interface : messages, sons, vibrations). L'état reçu n'est jamais modifié.
+// (pour l'interface : messages, effets). L'état reçu n'est jamais modifié.
 
 import { preparer, P, motsDeDefinition, estCaseLettre } from './niveau.js';
 

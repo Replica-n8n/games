@@ -57,8 +57,9 @@ const lire = (/** @type {string} */ cle, /** @type {any} */ defaut) => {
   try { const v = JSON.parse(localStorage.getItem(cle) || 'null'); return v ?? defaut; } catch { return defaut; }
 };
 const ecrire = (/** @type {string} */ cle, /** @type {any} */ v) => { try { localStorage.setItem(cle, JSON.stringify(v)); } catch { /* stockage plein ou refusé */ } };
-/** Réglages du joueur : vibrations, pénalité douce (pas de cœur perdu au premier essai raté d'un mot). */
-const reglages = () => ({ vibrer: true, douce: false, ...lire(REGLAGES, {}) });
+/** Réglages du joueur : pénalité douce (pas de cœur perdu au premier essai raté d'un mot). Les
+ * vibrations sont retirées (1.5.2, choix de Julie : son Pixel ne les rendait pas). */
+const reglages = () => ({ douce: false, ...lire(REGLAGES, {}) });
 const cfg = () => configAvec({ penaliteDouce: reglages().douce });
 /** @returns {import('./engine/jour.js').Stats} */
 const stats = () => ({ ...statsVides(), ...lire(STATS, {}) });
@@ -366,8 +367,6 @@ function rejouer(el, cls) {
   void el.offsetWidth;
   el.classList.add(cls);
 }
-/** @param {number|number[]} motif */
-const vibrer = (motif) => { if (!reglages().vibrer) return; try { navigator.vibrate && navigator.vibrate(motif); } catch { /* rien */ } };
 
 /** @param {Evenement[]} ev @param {number[]} pv  vie des monstres AVANT le geste : un monstre battu ne prend plus de coups */
 function effets(ev, pv = [...s.mon]) {
@@ -391,7 +390,6 @@ function effets(ev, pv = [...s.mon]) {
             rejouer(document.querySelector(`#plateau [data-r="${r}"][data-c="${c}"]`), 'juste');
           }
         }
-        vibrer(40);
         break;
       }
       case 'monstreVaincu': dits.push(`${e.name} est vaincu`); ton = 'bien'; break;
@@ -440,7 +438,6 @@ function effets(ev, pv = [...s.mon]) {
       case 'victoire':
         dits.push(`${nomPropre(N.boss.answer)} est vaincu`);
         ton = 'bien';
-        vibrer([30, 60, 30, 60, 120]);
         setTimeout(() => fin(), reduit.matches ? 200 : 1100);
         break;
       case 'defaite':
@@ -458,7 +455,6 @@ function coupRecu() {
   rejouer($('bete'), 'frappe');
   const perdu = $('coeurs').children[s.pv];
   if (perdu) rejouer(/** @type {HTMLElement} */ (perdu), 'perdu');
-  vibrer([60, 40, 60]);
 }
 
 // ------------------------------------------------------------ fenêtres
@@ -525,24 +521,10 @@ function ouvrirReglages(apres) {
   const bascule = (/** @type {string} */ cle, /** @type {string} */ titre, /** @type {string} */ aide, /** @type {boolean} */ on) =>
     `<label class="bascule"><span><b>${titre}</b><small>${aide}</small></span><input type="checkbox" data-reglage="${cle}"${on ? ' checked' : ''}></label>`;
   ouvrir(`<h2>Réglages</h2>
-${bascule('vibrer', 'Vibrations', 'Le téléphone vibre aux mots justes et aux coups', r.vibrer)}
-<p class="essai-vib"><button type="button" class="second" id="bVib">Essayer la vibration</button><small id="vibDit" role="status"></small></p>
 ${bascule('douce', 'Pénalité douce', 'Le premier essai raté d’un mot ne coûte pas de cœur', r.douce)}`, [['Fermer', apres || null]], apres);
   for (const i of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-reglage]'))) {
     i.addEventListener('change', () => ecrire(REGLAGES, { ...reglages(), [/** @type {string} */ (i.dataset.reglage)]: i.checked }));
   }
-  // La vibration se fait au toucher (Chrome l'exige), et dit si le téléphone l'a refusée :
-  // sans ça, « ça ne vibre pas » ne se distingue pas d'un réglage du téléphone. ⚠️ « true » ne
-  // prouve rien (Chrome dit oui même sans moteur) : sur le Pixel de Julie, oui et rien senti.
-  $('bVib')?.addEventListener('click', () => {
-    const dit = $('vibDit');
-    if (!navigator.vibrate) { dit.textContent = 'Ce téléphone ne sait pas vibrer depuis une page (iPhone).'; return; }
-    let ok = false;
-    try { ok = navigator.vibrate([200, 100, 200]); } catch { ok = false; }
-    dit.textContent = ok
-      ? 'Rien senti ? Sur Android, la vibration d’une page suit le retour haptique : Réglages du téléphone, Son et vibreur, Vibreur et retour haptique, activer le retour au toucher et la vibration des médias.'
-      : 'Le téléphone a refusé la vibration.';
-  });
 }
 
 function pause() {

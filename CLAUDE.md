@@ -793,7 +793,8 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   `texteResultat` sans aucune lettre), testé par `tools/crypte/jour.test.js`. Deux parties
   rangées à part : la campagne (`crypte:partie`) et le jour (`crypte:jour`, avec sa date ;
   une seule tentative, pas de « Recommencer »). `mode` dit laquelle se joue. Statistiques
-  `crypte:stats`, réglages `crypte:reglages` (vibrations, pénalité douce, lue par `cfg()`).
+  `crypte:stats`, réglages `crypte:reglages` (pénalité douce, lue par `cfg()` ; les vibrations sont
+  RETIRÉES depuis 1.5.2, choix de Julie : son Pixel ne les rendait pas).
   **Fabrication des donjons** (étape 3) : `mots.mjs` (fréquences wordfreq dans
   `tools/crypte/donnees/frequences-fr.tsv`, CC BY-SA, croisées avec le dictionnaire
   an-array-of-french-words, moins `donnees/refuses.txt`), `generateur.js` (PUR, graine :
