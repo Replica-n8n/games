@@ -12,6 +12,7 @@ export const SchemaMot = z.object({
   c: z.number().int().min(1).max(6),
   answer: lettres.min(2).max(6),
   clue: z.string(),
+  long: z.string().optional(),
 });
 
 export const SchemaSalle = z.object({

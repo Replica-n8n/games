@@ -11,6 +11,7 @@
  * @property {number} c
  * @property {string} answer
  * @property {string} clue
+ * @property {string} [long]  définition longue, montrée dans la barre sous la grille (1.7.0)
  */
 
 /**

@@ -325,7 +325,7 @@ function indice() {
   if (s.sel && 'boss' in s.sel) return `<span class="fl">☠</span><span>Son nom</span><span class="nb">${N.boss.answer.length} lettres</span>`;
   if (s.sel && s.sel.k === vue) {
     const m = preparer(N)[s.sel.k].mots[s.sel.wi].mot;
-    return `<span class="fl">${m.d === 'H' ? '→' : '↓'}</span><span>${m.clue}</span><span class="nb">${m.answer.length} lettres</span>`;
+    return `<span class="fl">${m.d === 'H' ? '→' : '↓'}</span><span class="def${m.long ? ' longue' : ''}">${m.long || m.clue}</span><span class="nb">${m.answer.length} lettres</span>`;
   }
   return `<span class="vide">${vue >= NB() ? 'Touchez une case de son nom' : 'Touchez une case'}</span>`;
 }

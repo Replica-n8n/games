@@ -802,7 +802,17 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   silhouette noire de l'image normale (pas le cadenas peint, choix de Julie), la lueur vient du
   CSS. `PORTRAITS` (`ui/dessins.js`) liste les gardiens peints, `poserBete` (`app.js`) pose
   l'image ou le SVG, et remet le SVG si l'image ne charge pas. Chaque PNG doit être dans SHELL.
-  Résolution : une figure de ~200 px est agrandie ~×2,2 sur un Pixel ; viser 450 à 500 px. Le donjon d'exemple ne vit plus que dans les tests
+  Résolution : une figure de ~200 px est agrandie ~×2,2 sur un Pixel ; viser 450 à 500 px.
+  **Définitions longues** (1.6.0) : `donnees/definitions-longues.tsv` (MOT, puis des définitions
+  séparées par `|`, écrites à la main, jamais le mot dedans) ; `pack.mjs` met dans `w.long` la
+  suivante à chaque apparition du mot dans le pack, la barre `#indice` l'affiche (la case garde
+  `clue`). Pour les mots qui reviennent le plus (une grille de 7 × 7 a besoin de ES, ET, SE…) :
+  varier la devinette, pas la grille. La barre ne change jamais de hauteur (deux lignes au plus) :
+  banc `barre-definitions.mjs` (toutes les longues posées dans la vraie barre, deux écrans).
+  Décor peint à l'essai (pas dans le jeu) : `decor-peint.mjs` (`AMBIANCES`, tirage à graine),
+  `maquette-decor.mjs`, et la salle vide à repeindre par Julie avec son gabarit :
+  `salle-vierge.mjs` (zones mesurées par `mesure-vue.mjs` : toujours visible x 65 à 295 sur 360).
+  Le donjon d'exemple ne vit plus que dans les tests
   (`tools/crypte/exemple.json`).
   **Donjon du jour, statistiques, partage, réglages** (étape 5, 1.4.0) : tout le calcul est
   PUR dans `engine/jour.js` (la date est toujours passée ; `donjonDuJour` : difficulté par jour

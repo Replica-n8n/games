@@ -57,6 +57,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const brouillon = process.argv.includes('--brouillon');
   const defs = tsv('definitions.tsv');
   const enigmes = tsv('enigmes.tsv');
+  // Définitions longues (barre sous la grille) : chaque apparition d'un mot prend la suivante.
+  const longues = new Map([...tsv('definitions-longues.tsv')].map(([m, d]) => [m, d.split('|').map((/** @type {string} */ x) => x.trim()).filter(Boolean)]));
+  /** @type {Map<string, number>} */
+  const tours = new Map();
   const pack = fabriquerPack();
   /** @type {Map<string, number>} */
   const manque = new Map();
@@ -65,6 +69,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const N of liste) {
       for (const rm of N.rooms) for (const w of rm.words) {
         w.clue = defs.get(w.answer) || '';
+        const alt = longues.get(w.answer);
+        if (alt) { const t = tours.get(w.answer) || 0; w.long = alt[t % alt.length]; tours.set(w.answer, t + 1); }
         if (!w.clue) manque.set(w.answer, (manque.get(w.answer) || 0) + 1);
       }
       N.boss.clue = enigmes.get(N.boss.answer) || '';

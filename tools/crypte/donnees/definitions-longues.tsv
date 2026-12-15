@@ -1,0 +1,104 @@
+# Définitions LONGUES, écrites à la main, affichées dans la barre sous la grille (la case garde
+# la courte de definitions.tsv). MOT<TAB>définition | définition | ...
+# pack.mjs les fait TOURNER : chaque apparition d'un mot dans le pack prend la suivante.
+# Pour les mots qui reviennent le plus. Jamais le mot lui-même dans sa définition.
+ES	Tu ___ ici depuis longtemps ? | « Qui ___-tu, voyageur ? » demande le gardien | Tu ___ arrivé jusqu'ici, bravo | Être, avec toi devant
+ET	Petit mot qui relie le pain ___ le beurre | Ce qui relie le sel au poivre | Il additionne sans calculer | Le chevalier ___ son écuyer
+SE	Il ___ cache dans l'ombre du couloir | Le dragon ___ réveille en grognant | Pronom réfléchi, comme un miroir | La porte ___ referme toute seule
+OR	Ce qui brille au fond des coffres | Métal jaune que les dragons adorent | La médaille du vainqueur | Il ne rouille jamais
+SA	Le roi et ___ couronne | La sorcière cherche ___ baguette | À lui ou à elle, au féminin | Le chevalier a perdu ___ lance
+TE	Je ___ vois, aventurier ! | Le monstre ___ guette | Pronom de « toi » devant le verbe | Je ___ donne la clé
+RE	Deuxième marche de la gamme | Do, ___, mi | Note qui suit la première | Elle vient juste après do
+EN	J'___ ai assez de ce donjon ! | Voyager ___ train | Pierre ___ main, il avance | ___ avant, la troupe !
+AS	La meilleure carte du jeu | Un champion, un vrai | Tu ___ trouvé la clé ? | Carte qui vaut un, ou onze
+IL	___ était une fois | ___ pleut dans la crypte | Lui, devant le verbe | ___ fait sombre ici
+NE	Arrivé au monde | ___ pas toucher ! | Venu au monde, comme un petit dragon | Il ___ dort jamais
+SI	Dernière note avant de recommencer la gamme | ___ j'étais toi, je fuirais | Oui, quand on contredit | Note juste avant do
+AN	Douze mois, un tour de soleil | Le nouvel ___ se fête en janvier | Il compte les anniversaires | Trois cent soixante-cinq jours
+OS	Ce qui reste du squelette | Le chien l'enterre dans le jardin | Il soutient le corps | On en trouve beaucoup dans les catacombes
+LE	___ chat, ___ roi, ___ dragon | Article des noms masculins | Je ___ vois venir | ___ gardien attend au fond
+US	Les ___ et coutumes du royaume | Habitudes d'un pays | Façons de faire d'autrefois | Coutumes, toujours au pluriel
+UN	Le tout premier nombre | Il y en a ___ seul, comme le gardien | Avant deux | ___ pour tous, tous pour ___
+ETE	La saison des vacances | Juste avant l'automne | Saison où l'on a chaud | Il a ___ très courageux
+EU	J'ai ___ très peur dans le noir | Avoir, au passé | Tu as ___ de la chance | On a ___ chaud
+LA	Note entre sol et si | ___-haut, tout en haut | Article des noms féminins | Le diapason donne cette note
+TU	« ___ ne passeras pas ! » | Toi, devant le verbe | ___ as trouvé le coffre ! | Celui à qui l'on parle
+NU	Sans le moindre vêtement | Comme un ver | Un arbre en hiver, sans feuilles | Ni habillé, ni décoré
+EST	Là où le soleil se lève | Il ___ l'heure de combattre | Contraire de l'ouest | Le levant sur la boussole
+DO	Première note de la gamme | ___, ré, mi | Note qui ouvre la chanson | Note du tout début
+TA	Toi et ___ lanterne | ___ quête commence ici | À toi, au féminin | Range ___ chambre !
+NI	___ vu ___ connu | Pas l'un, ___ l'autre | Pas plus que | ___ oui ___ non
+MA	___ potion est vide | À moi, au féminin | ___ parole ! | ___ fée, ___ princesse
+DU	Je veux ___ pain | De le, en un seul mot | Il sort ___ donjon | Un peu ___ fromage
+CE	___ monstre est bien laid | Celui-là, en plus court | ___ n'est pas fini | ___ couloir est sombre
+LU	Le grimoire a été ___ | Parcouru des yeux | Tu as ___ la carte ? | Comme un livre fini
+AI	J'___ faim | J'___ trouvé la sortie ! | Avoir, pour moi | J'___ perdu un cœur
+ON	___ y va ? | ___ dit que le gardien dort | Quelqu'un dont on ignore le nom | Nous, en plus familier
+EH	___ bien, quelle aventure ! | ___ oh, il y a quelqu'un ? | Cri pour attirer l'attention | ___ toi, là-bas !
+MI	Do, ré, ___ | Troisième note de la gamme | À ___-chemin du donjon | Note entre ré et fa
+SEC	Un désert l'est | Sans une goutte d'eau | Un coup bref, net | Contraire de mouillé
+ME	Tu ___ suis ? | Il ___ regarde de travers | Moi, devant le verbe | Le monstre ___ fait peur
+PU	Je n'ai pas ___ ouvrir la porte | Pouvoir, au passé | Tu as ___ t'échapper | Il aurait ___ gagner
+TUE	Il ___ le temps en attendant | Le chevalier ___ le dragon | Abat d'un coup | Fait mourir
+ERE	Longue époque de l'histoire | L'___ des dinosaures | Âge qui dure des siècles | Période du passé
+NEO	Nouveau, au début d'un mot | Préfixe des choses neuves | Le contraire de « paléo » | Nouveau, en grec
+ART	La peinture en est un | Ce que montre un musée | Savoir-faire du sculpteur | Le septième, c'est le cinéma
+TEL	___ père, ___ fils | Pareil, semblable | ___ est pris qui croyait prendre | Comme celui-ci
+DE	On le lance pour avancer | Petit cube aux six faces pointées | Il décide au hasard | Un six au ___ !
+OSE	Il ___ entrer dans la crypte | Qui n'a pas peur | Audacieux, un peu trop | Tu ___ me défier ?
+SEL	Ce qui rend la mer salée | Grain blanc qui donne du goût | Il conserve les aliments | Avec le poivre, sur la table
+VA	___ chercher la clé ! | Il ___ au fond du couloir | Aller, pour lui | Ça ___ bien ?
+AH	___, enfin la sortie ! | Cri de surprise | ___ bon ? | Soupir de soulagement
+AU	___ secours ! | ___ fond du couloir | À le, en un seul mot | Il va ___ château
+NEE	Venue au monde | Une fée ___ dans une fleur | Comme une princesse au berceau | Elle est ___ en hiver
+ELU	Choisi par le vote | Le héros ___ de la prophétie | Celui que l'on a désigné | Le roi ___ par le peuple
+ILE	Terre au milieu de l'eau | Robinson y a vécu | L'___ au trésor | Les pirates y cachent leur butin
+OU	Le gauche ___ le droit ? | Pour choisir entre deux | Petit mot du choix | La bourse ___ la vie !
+SU	Je l'ai toujours ___ ! | Savoir, au passé | Appris par cœur | Il a ___ répondre
+MEC	Un gars, un type | Copain, en argot | Homme, en langage familier | Gars, tout simplement
+UNS	Les ___ avec les autres | Certains, au pluriel | Les ___ chantent, les autres dansent | Quelques-___
+RESTE	Ce qui demeure après | Il ___ un seul cœur | Ce qu'on laisse dans l'assiette | Il ne s'en va pas
+PEU	Pas beaucoup | Un tout petit ___ | ___ à ___, on avance | Presque rien
+ORIENT	Là où le soleil se lève | L'Est lointain | Les épices viennent de là | Le levant, le pays du matin
+AIR	Ce que l'on respire | Un vent léger | Une petite chanson | Il manque dans les souterrains
+NUMERO	Chiffre de la porte | On le compose au téléphone | Le gagnant du tirage | Chiffre qui désigne
+ARC	Arme de l'archer | Il lance les flèches | ___-en-ciel aux sept couleurs | Arche de pierre au-dessus d'une porte
+CRU	Pas cuit du tout | Il a ___ au fantôme | Croire, au passé | Un vin de bon ___
+TIR	Coup de feu | Le ___ à l'arc | Ce que fait l'archer | Un ___ au but
+UNE	La première page du journal | Article des noms féminins | ___ fois, deux fois, adjugé | Pas deux, juste ___
+ETUDES	Années passées à l'école | Faire de longues ___ | Ce que l'on fait pour apprendre | Recherches, travaux
+AMI	Copain fidèle | On partage ses secrets avec lui | Le contraire d'ennemi | Compagnon de route
+IDEES	Ce qui germe dans la tête | Pensées, projets | Il n'en manque jamais | On les a sous la douche
+SAC	On y range ses affaires | Besace de voyageur | Un ___ à dos | ___ de pièces d'or
+TON	___ épée brille | À toi | Manière de parler | Couleur plus claire ou plus foncée
+OH	___, un trésor ! | Cri d'étonnement | ___ là là ! | Exclamation de surprise
+ANS	On les compte à chaque anniversaire | Plusieurs années | Cent ___ font un siècle | L'âge se dit en ___
+CAS	Situation particulière | En tout ___ | Au ___ où | Problème à résoudre
+AVIS	Ce que l'on pense | Opinion donnée | Un ___ de recherche | Mon ___ compte !
+PAR	___ ici la sortie | Au moyen de | ___ la fenêtre | Passer ___ le couloir
+CET	___ arbre, ___ oiseau | Ce, devant une voyelle | ___ homme est étrange | ___ été-là
+DER	La ___ des ___ | Le dernier, en langage familier | La dernière, pour finir | Le tout dernier verre
+COL	Passage entre deux montagnes | Le ___ de la chemise | Le ___ du vase | Haut d'une route de montagne
+NOM	Comment on s'appelle | Le ___ du gardien est caché | Prénom et ___ | Il désigne quelqu'un
+ILS	Eux, devant le verbe | ___ arrivent en nombre | Plusieurs personnes dont on parle | ___ sont trois
+ELEVES	Écoliers en classe | Ceux qui apprennent | Ils lèvent la main | Bien ___, polis
+LUI	C'est ___ le coupable ! | Pas elle, ___ | Il, en plus fort | À ___ de jouer
+NES	Venus au monde | ___ pour l'aventure | Arrivés au monde | Des jumeaux ___ le même jour
+UNI	Sans motif, d'une seule couleur | Rassemblé, soudé | Le Royaume-___ | Lisse comme un lac
+UNITES	Groupes de soldats | Les chiffres de droite | Mètre, litre, gramme | Éléments d'un tout
+CAR	Grand bus de voyage | Parce que | Il emmène la classe en sortie | Petit mot de la raison
+EVITER	Esquiver un coup | Passer à côté | Ne pas croiser | Fuir le piège
+DEHORS	À l'extérieur | Hors de la maison | ___ il fait nuit | Le contraire de dedans
+MET	Il ___ la table | Pose quelque part | Il ___ son armure | Il ___ son chapeau
+HA	Éclat de rire, répété trois fois | Rire bref | Petit rire moqueur | Abréviation de l'hectare
+DOS	Arrière du corps | On y porte le sac | Le ___ du livre | Nager sur le ___
+LIE	Dépôt au fond du vin | Attache avec une corde | Il ___ les deux bouts | Le fond du tonneau
+ARE	Cent mètres carrés | Petite mesure de terrain | Le centième de l'hectare | Unité de surface
+FA	Note après mi | Do, ré, mi, ___ | Quatrième note | Clé de ___
+STOP	Halte ! | Panneau rouge à huit côtés | Arrête-toi ! | On le crie pour faire cesser
+PRO	Professionnel, en court | Un vrai ___ du jeu | Contraire d'amateur | Pour, en latin
+ANA	Recueil de bons mots | Collection d'anecdotes | Livre de petites histoires | Recueil de pensées
+MU	Poussé, mis en mouvement | Poussé par un sentiment | Mouvoir, au passé | Lettre grecque
+REM	Unité de dose de rayons | Ancienne mesure de radiation | Sommeil ___, celui des rêves | Unité d'exposition
+VU	Aperçu de loin | Ni ___ ni connu | J'ai ___ le gardien ! | Remarqué
+GRE	Bon vouloir | De bon ___ | Contre son ___ | À son ___, comme on veut
