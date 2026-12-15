@@ -14,6 +14,8 @@ const ici = path.dirname(fileURLToPath(import.meta.url));
 /** Combien de donjons par difficulté (30 en tout). */
 export const PACK = { 1: 8, 2: 8, 3: 7, 4: 7 };
 /** Les gardiens qui ont un dessin, dans l'ordre où ils tournent. */
+// SQUELETTE et KRAKEN ne sortent jamais (lettres trop longues ou trop rares) ; le Squelette est
+// monstre de salle depuis 1.6.0. Les retirer changerait l'ordre de rotation, donc 19 grilles.
 export const GARDIENS = ['MINOTAURE', 'DRAGON', 'VAMPIRE', 'KRAKEN', 'SQUELETTE', 'ARAIGNEE',
   'MEDUSE', 'CERBERE', 'CHIMERE', 'SORCIERE', 'FANTOME', 'BASILIC', 'HARPIE', 'SIRENE', 'GRIFFON', 'MANTICORE'];
 

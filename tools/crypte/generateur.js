@@ -246,16 +246,20 @@ export function croisements(salle) {
  */
 export const RANGS = [
   [{ name: 'Rat', points: 2 }, { name: 'Chauve-souris', points: 2 }, { name: 'Gelée', points: 2 }],
-  [{ name: 'Gobelin', points: 3 }, { name: 'Orc', points: 3 }, { name: 'Zombie', points: 3 }],
+  [{ name: 'Gobelin', points: 3 }, { name: 'Orc', points: 3 }, { name: 'Zombie', points: 3 }, { name: 'Squelette', points: 3 }],
   [{ name: 'Gargouille', points: 4 }, { name: 'Troll', points: 4 }, { name: 'Golem', points: 4 }],
 ];
 /**
  * Le monstre de la salle k au tour n du pack. La salle 1 tourne à chaque donjon, les autres
- * avancent en plus d'un cran (salle 2) ou deux (salle 3) tous les trois donjons : les neuf
- * combinaisons sortent avant qu'une revienne.
+ * avancent en plus d'un cran (salle 2) ou deux (salle 3) à chaque tour complet de leur rang :
+ * douze combinaisons sortent avant qu'une revienne. Le Squelette (1.6.0, trop long pour un
+ * gardien) fait de la salle 2 un rang de quatre.
  * @param {number} k @param {number} tour
  */
-export const monstreDeSalle = (k, tour) => RANGS[k % 3][(tour + (k % 3) * Math.floor(tour / 3) + Math.floor(k / 3)) % 3];
+export const monstreDeSalle = (k, tour) => {
+  const rang = RANGS[k % 3], L = rang.length;
+  return rang[(tour + (k % 3) * Math.floor(tour / L) + Math.floor(k / 3)) % L];
+};
 /** @type {Objet[]} */
 const OBJETS = ['lanterne', 'potion', 'parchemin'];
 

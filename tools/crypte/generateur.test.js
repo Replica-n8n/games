@@ -82,20 +82,22 @@ describe('générateur', () => {
 describe('monstres des salles', () => {
   it('chaque monstre de salle a son dessin, et les points vont avec le rang', () => {
     RANGS.forEach((rang, k) => {
-      expect(rang).toHaveLength(3);
+      expect(rang.length).toBeGreaterThanOrEqual(3);
       for (const m of rang) {
         expect(DESSINS).toHaveProperty([m.name]);
         expect(m.points).toBe(k + 2);
       }
     });
   });
-  it('les neuf combinaisons sortent avant qu\'une revienne, et la salle 1 change à chaque donjon', () => {
-    const vus = new Set();
-    for (let t = 0; t < 9; t++) {
+  it('douze combinaisons sortent avant qu\'une revienne, chaque monstre sort, et la salle 1 change à chaque donjon', () => {
+    const vus = new Set(), noms = new Set();
+    for (let t = 0; t < 30; t++) [0, 1, 2].forEach((k) => noms.add(monstreDeSalle(k, t).name));
+    expect(noms.size).toBe(RANGS.flat().length);
+    for (let t = 0; t < 12; t++) {
       vus.add([0, 1, 2].map((k) => monstreDeSalle(k, t).name).join());
       expect(monstreDeSalle(0, t + 1).name).not.toBe(monstreDeSalle(0, t).name);
     }
-    expect(vus.size).toBe(9);
+    expect(vus.size).toBe(12);
   });
 });
 
