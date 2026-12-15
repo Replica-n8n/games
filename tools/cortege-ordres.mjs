@@ -2,7 +2,7 @@
 // Une file FIGÉE (aucune recrue, aucun échange, aucune bannière) part de la vague 1 ;
 // le robot « esquive » joue jusqu'à la défaite, sur les mêmes graines pour chaque file
 // (comparaison appariée : seule la file change). Améliorations : PV, dégâts, cadence.
-//   node tools/cortege-ordres.mjs [--parties 200] [--bloc 1..5] [--tous]
+//   node tools/cortege-ordres.mjs [--parties 200] [--bloc 1..9] [--tous]
 // Notation d'une file, de la tête à la queue : K chevalier, A archère, M mage, C clerc,
 // suivi du palier (« K2 A A M M C C »). Sans espace : une lettre par héros, palier 1.
 // --tous : les 2 520 ordres de KKAAMMCC, rangés par nombre d'aides de voisin.
@@ -14,7 +14,7 @@ import { neighborBuffs } from '../cortege/src/core/formation.js';
 import { createBot } from './cortege-bot.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? Number(process.argv[i + 1]) : d; };
-const N = arg('--parties', 200), PLAF = 45;
+const N = arg('--parties', 200), PLAF = 70;
 const CLS = { K: 'knight', A: 'archer', M: 'mage', C: 'cleric' };
 
 const lire = (f) => (f.includes(' ') ? f.split(/\s+/) : [...f]).map((t) => ({ cls: CLS[t[0]], tier: Number(t[1] || 1) }));
@@ -30,7 +30,7 @@ function partie(seed, file) {
   const depart = [...S.heroes];
   const bot = createBot({ dodge: 6 });
   const PREF = ['damage', 'hp', 'rate'];
-  while (S.phase !== 'over' && S.wave <= PLAF && S.time < 5400) {
+  while (S.phase !== 'over' && S.wave <= PLAF && S.time < 12000) {
     if (S.phase === 'upgrade') {
       // Jamais de recrue ni de bannière : la file reste celle qu'on mesure.
       // Si les trois choix sont des recrues, l'une entrait quand même (8 → 11 héros) :
@@ -150,5 +150,16 @@ if (process.argv.includes('--tous')) {
     ['trois mages palier 1 (séparés)', 'K M A M C M K A'],
     ['un mage palier 2', 'K M2 A C K A'],
   ]);
+  // 6 à 9 : un palier 3 (poids 9) contre trois paliers 2 gardés SÉPARÉS (même poids,
+  // trois corps) et contre un seul palier 2, au milieu d'une file d'un de chaque.
+  const NOMS = { K: ['un Bastion', 'trois Paladins séparés', 'un Paladin'], A: ['une Vigie', 'trois Rôdeuses séparées', 'une Rôdeuse'], M: ['un Flamboyant', 'trois Archimages séparés', 'un Archimage'], C: ['un Saint', 'trois Grands prêtres séparés', 'un Grand prêtre'] };
+  [...'KAMC'].forEach((x, i) => {
+    const [n3, n2s, n2] = NOMS[x];
+    if (voir(6 + i)) bloc(`${6 + i}. Le palier 3 : ${n3.split(' ')[1]}`, [
+      [`${n2} (palier 2)`, `K A ${x}2 M C`],
+      [`${n3} (palier 3)`, `K A ${x}3 M C`],
+      [n2s, `K ${x}2 A ${x}2 M ${x}2 C`],
+    ]);
+  });
 }
 console.log(`\n(${((Date.now() - t0) / 1000).toFixed(0)} s)`);

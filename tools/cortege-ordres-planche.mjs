@@ -6,7 +6,8 @@ import { chromium } from 'playwright';
 
 const RE = /^\s{2}(.+?)\s+((?:[KAMC]\d?\s?)+?)\s+aides\s+(\d+)\s+vague ([\d.]+)\s+(référence|([+-][\d.]+) ± ([\d.]+)( \*)?)/;
 const blocs = [];
-for (const f of process.argv.slice(2)) {
+const iS = process.argv.indexOf('--sortie'), SORTIE = iS > 0 ? process.argv[iS + 1] : 'docs/cortege/ordres/planche.png';
+for (const f of process.argv.slice(2).filter((a, i, A) => a !== '--sortie' && A[i - 1] !== '--sortie')) {
   let cur = null;
   for (const l of readFileSync(f, 'utf8').split(/\r?\n/)) {
     if (/^\d\. /.test(l)) { cur = { titre: l, lignes: [] }; blocs.push(cur); continue; }
@@ -18,7 +19,7 @@ blocs.sort((a, b) => a.titre.localeCompare(b.titre));
 
 const COUL = { K: '#2f6db5', A: '#2e8b57', M: '#8a4fc0', C: '#b8860b' };
 const pastilles = (f) => (f.includes(' ') ? f.split(' ') : [...f]).map((t) => `<span class="p" style="background:${COUL[t[0]]}">${t[0]}${t[1] ? '<sup>' + t[1] + '</sup>' : ''}</span>`).join('');
-const MIN = 5, MAX = 20, larg = (v) => ((v - MIN) / (MAX - MIN)) * 100;
+const MIN = 5, MAX = Math.max(20, Math.ceil(Math.max(...blocs.flatMap((b) => b.lignes.map((r) => r.moy))) + 2)), larg = (v) => ((v - MIN) / (MAX - MIN)) * 100;
 
 const html = `<!doctype html><meta charset="utf-8"><style>
 body{margin:0;background:#f7f4ee;font:15px system-ui,sans-serif;color:#222;padding:24px;width:1100px}
@@ -35,7 +36,7 @@ h2{font-size:17px;margin:20px 0 8px}
 .leg{color:#555;font-size:13px;margin-top:18px}
 </style>
 <h1>Cortège : l'ordre de la file et le mélange des classes</h1>
-<p class="sous">File figée de 8 héros (aucune recrue, aucun échange), robot qui esquive, mêmes 200 graines pour chaque file. Barre : vague moyenne atteinte.</p>
+<p class="sous">File figée (aucune recrue, aucun échange, partie arrêtée à la vague 70), robot qui esquive, mêmes 200 graines pour chaque file. Barre : vague moyenne atteinte.</p>
 ${blocs.map((b) => `<h2>${b.titre}</h2>${b.lignes.map((r) => `<div class="l"><div>${r.nom}</div><div>${pastilles(r.file)}</div>
 <div class="barre"><div class="b ${r.ref ? 'ref' : r.sig ? (r.d > 0 ? 'plus' : 'moins') : ''}" style="width:${larg(r.moy)}%"></div><span class="v">${r.moy.toFixed(1)}</span></div>
 <div class="d ${r.sig ? 's' : ''}">${r.ref ? 'référence' : `${r.d >= 0 ? '+' : ''}${r.d.toFixed(1)} ± ${r.ic.toFixed(1)}`}</div></div>`).join('')}`).join('')}
@@ -46,6 +47,6 @@ mkdirSync('docs/cortege/ordres', { recursive: true });
 const nav = await chromium.launch();
 const p = await nav.newPage({ viewport: { width: 1148, height: 600 } });
 await p.setContent(html);
-await p.screenshot({ path: 'docs/cortege/ordres/planche.png', fullPage: true });
+await p.screenshot({ path: SORTIE, fullPage: true });
 await nav.close();
-console.log(`✓ docs/cortege/ordres/planche.png (${blocs.length} blocs, ${blocs.reduce((s, b) => s + b.lignes.length, 0)} files)`);
+console.log(`✓ ${SORTIE} (${blocs.length} blocs, ${blocs.reduce((s, b) => s + b.lignes.length, 0)} files)`);
