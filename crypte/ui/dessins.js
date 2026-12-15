@@ -879,6 +879,391 @@ ${o.blesse ? plisses(89, 111, 71).replace(/stroke="#1c1410"/g, 'stroke="#58a8d0"
 <path d="M30 74 C36 66 46 64 54 66 M134 70 C140 66 148 64 156 66 M26 160 C32 154 44 152 52 154" fill="none" stroke="#f4ecdc" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>`);
 }
 
+/** Un tube (serpent, queue, chaîne de bras) : contour d'encre puis remplissage. @param {string} d @param {string} fill @param {number} w */
+const tube = (d, fill, w) => `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="${w + 6}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+/** Une tête de serpent à (x, y), tournée de a degrés (0 = vers la droite). @param {number} x @param {number} y @param {number} a @param {string} fill @param {number} [s] */
+const teteSerpent = (x, y, a, fill, s = 1) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">
+<path d="M12 0 l8 -2 l-3 2 l3 2 Z" fill="#c8302a"/>
+${silhouette([{ d: 'M-6 -7 C4 -9 14 -5 14 0 C14 5 4 9 -6 7 C-10 4 -10 -4 -6 -7 Z', fill }], 4)}
+<circle cx="4" cy="-3.5" r="2.4" fill="#ffd84a" stroke="${ENCRE}" stroke-width="1"/><path d="M4 -5.5 V-1.5" stroke="${ENCRE}" stroke-width="1"/>
+<circle cx="4" cy="3.5" r="2.4" fill="#ffd84a" stroke="${ENCRE}" stroke-width="1"/><path d="M4 1.5 V5.5" stroke="${ENCRE}" stroke-width="1"/></g>`;
+
+/**
+ * Méduse : visage de pierre verdâtre, chevelure de serpents vivants, yeux d'or fendus, drapé grec.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function meduse(o = {}) {
+  const g = { peau: uid('pe'), robe: uid('ro'), ecaille: uid('ec'), iris: uid('ir') };
+  const serpents = [
+    ['M84 48 C72 30 58 34 50 20', 50, 20, -120], ['M100 42 C98 26 106 14 116 8', 116, 8, -60], ['M116 48 C130 32 144 38 152 24', 152, 24, -60],
+    ['M72 62 C54 54 40 64 28 54', 28, 54, 200], ['M128 62 C146 54 160 64 172 54', 172, 54, -20],
+    ['M70 80 C52 84 46 100 32 100', 32, 100, 170], ['M130 80 C148 84 154 100 168 100', 168, 100, 10],
+  ];
+  return gardien('Méduse', rond(g.peau, '#c8e4b8', '#86b07a', '#3e6234') + haut(g.robe, '#4a8a8a', '#1e4a4e') + haut(g.ecaille, '#7ac050', '#2e6a1e')
+    + iris(g.iris, '#fff8c0', '#f0c020', '#8a5a08'), `
+${ombre(62)}
+${serpents.map(([d]) => tube(/** @type {string} */ (d), `url(#${g.ecaille})`, 9)).join('')}
+${serpents.map(([, x, y, a]) => teteSerpent(/** @type {number} */ (x), /** @type {number} */ (y), /** @type {number} */ (a), `url(#${g.ecaille})`)).join('')}
+<path d="M60 30 c2 2 4 2 6 0 M154 60 c2 -2 4 -2 6 0 M40 98 c2 -2 4 -2 6 0" stroke="#c8f0a0" stroke-width="1.6" fill="none" opacity=".7"/>
+${silhouette([
+  { d: 'M100 112 C140 112 156 140 154 196 H46 C44 140 60 112 100 112 Z', fill: `url(#${g.robe})` },
+  { d: 'M62 124 C50 140 48 166 54 186 L66 186 C64 166 66 146 74 132 Z', fill: `url(#${g.peau})` },
+  { d: 'M138 124 C150 140 152 166 146 186 L134 186 C136 166 134 146 126 132 Z', fill: `url(#${g.peau})` },
+  { d: 'M90 98 H110 V118 H90 Z', fill: `url(#${g.peau})` },
+  { d: 'M100 40 C126 40 134 58 132 78 C130 98 116 110 100 110 C84 110 70 98 68 78 C66 58 74 40 100 40 Z', fill: `url(#${g.peau})` },
+])}
+<path d="M62 124 C80 140 120 140 138 124 L134 116 C118 128 82 128 66 116 Z" fill="#2e6a6a" stroke="${ENCRE}" stroke-width="2.4"/>
+<path d="M78 130 L100 196 M122 130 L100 196" stroke="#163a3e" stroke-width="2" opacity=".6"/>
+<path d="M50 182 H150" stroke="#e0b040" stroke-width="5"/><path d="M54 182 h8 v-4 h8 v4 h8 v-4 h8 v4 h8 v-4 h8 v4 h8 v-4 h8 v4 h8 v-4 h8 v4 h8" fill="none" stroke="${ENCRE}" stroke-width="1.6"/>
+<path d="M86 118 C92 124 108 124 114 118" fill="none" stroke="#e0b040" stroke-width="3.4"/><circle cx="100" cy="124" r="4" fill="#3ac0a0" stroke="${ENCRE}" stroke-width="1.6"/>
+<rect x="52" y="148" width="14" height="6" rx="2" fill="#e0b040" stroke="${ENCRE}" stroke-width="1.6"/><rect x="134" y="148" width="14" height="6" rx="2" fill="#e0b040" stroke="${ENCRE}" stroke-width="1.6"/>
+${o.blesse ? '' : `<path d="M74 64 L94 70 M126 64 L106 70" stroke="${ENCRE}" stroke-width="3.6" stroke-linecap="round"/>`}
+${o.blesse ? plisses(86, 114, 76) : `<ellipse cx="86" cy="76" rx="8" ry="6" fill="${ENCRE}"/><ellipse cx="86" cy="76" rx="6.5" ry="4.8" fill="url(#${g.iris})"/><path d="M86 71.5 V80.5" stroke="${ENCRE}" stroke-width="2"/>
+<ellipse cx="114" cy="76" rx="8" ry="6" fill="${ENCRE}"/><ellipse cx="114" cy="76" rx="6.5" ry="4.8" fill="url(#${g.iris})"/><path d="M114 71.5 V80.5" stroke="${ENCRE}" stroke-width="2"/>
+<circle cx="83" cy="74" r="1.5" fill="#fff"/><circle cx="111" cy="74" r="1.5" fill="#fff"/>`}
+<path d="M98 80 L96 90 H102" fill="none" stroke="#3e6234" stroke-width="2" stroke-linecap="round"/>
+<path d="M88 98 C94 102 106 102 112 98 C106 96 94 96 88 98 Z" fill="#8a2a3a" stroke="${ENCRE}" stroke-width="2"/>
+<path d="M84 50 C90 46 98 44 104 44" fill="none" stroke="#f0fff0" stroke-width="2.2" stroke-linecap="round" opacity=".5"/>`);
+}
+
+/** Une tête de chien de garde, dessinée autour de (0, 0). @param {Record<string,string>} g @param {boolean} [blesse] */
+const teteChien = (g, blesse) => `${silhouette([
+  { d: 'M-18 -14 L-28 -42 L-4 -22 Z', fill: `url(#${g.poil})` },
+  { d: 'M18 -14 L28 -42 L4 -22 Z', fill: `url(#${g.poil})` },
+  { d: 'M0 -26 C18 -26 27 -12 27 3 C27 17 16 27 0 27 C-16 27 -27 17 -27 3 C-27 -12 -18 -26 0 -26 Z', fill: `url(#${g.tete})` },
+], 6)}
+<path d="M-18 -16 L-24 -34 L-8 -22 Z M18 -16 L24 -34 L8 -22 Z" fill="#8a3a3a" opacity=".6"/>
+${silhouette([{ d: 'M0 2 C13 2 18 13 16 21 C14 30 -14 30 -16 21 C-18 13 -13 2 0 2 Z', fill: `url(#${g.museau})` }], 4)}
+<ellipse cx="0" cy="8" rx="6" ry="4" fill="${ENCRE}"/><ellipse cx="-2" cy="6.5" rx="2" ry="1.2" fill="#fff" opacity=".5"/>
+<path d="M-11 20 Q0 28 11 20 L8 26 Q0 31 -8 26 Z" fill="#4a0a0a" stroke="${ENCRE}" stroke-width="2" stroke-linejoin="round"/>
+<path d="M-9 21 l2 6 l2 -5 M9 21 l-2 6 l-2 -5" fill="#fff" stroke="${ENCRE}" stroke-width="1.2" stroke-linejoin="round"/>
+${blesse ? plisses(-10, 10, -6) : `${oeil(-10, -6, 4.6, '', g.iris)}${oeil(10, -6, 4.6, '', g.iris)}<path d="M-19 -14 L-5 -9 M19 -14 L5 -9" stroke="${ENCRE}" stroke-width="3.4" stroke-linecap="round"/>`}`;
+
+/**
+ * Cerbère : trois têtes de chien sur un seul corps, colliers à pointes, queue de serpent.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function cerbere(o = {}) {
+  const g = { poil: uid('po'), tete: uid('te'), museau: uid('mu'), iris: uid('ir'), ventre: uid('ve'), ecaille: uid('ec') };
+  const collier = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="9" rx="4" fill="#3a2418" stroke="${ENCRE}" stroke-width="2.4"/>${
+    [-0.35, -0.12, 0.12, 0.35].map((f) => `<path d="M${x + f * w - 4} ${y + 9} l4 7 l4 -7 Z" fill="#d8dce0" stroke="${ENCRE}" stroke-width="1.6" stroke-linejoin="round"/>`).join('')}`;
+  return gardien('Cerbère', rond(g.poil, '#6a5048', '#3a2622', '#140c0a') + rond(g.tete, '#7a5c52', '#42302a', '#160e0c') + rond(g.museau, '#a08070', '#6a4c40', '#3a2620')
+    + iris(g.iris, '#fff0a0', '#ff5a10', '#7a0e04') + haut(g.ventre, '#8a6a5a', '#4a322a') + haut(g.ecaille, '#7a9a40', '#2e4a1a'), `
+${ombre(84)}
+${tube('M150 176 C178 172 190 150 182 128 C178 116 168 112 162 118', `url(#${g.ecaille})`, 10)}
+${teteSerpent(162, 118, 200, `url(#${g.ecaille})`, 1.1)}
+${silhouette([
+  { d: 'M100 92 C152 92 170 140 164 192 H36 C30 140 48 92 100 92 Z', fill: `url(#${g.poil})` },
+  { d: 'M64 146 L58 194 H88 L90 148 Z', fill: `url(#${g.poil})` },
+  { d: 'M136 146 L142 194 H112 L110 148 Z', fill: `url(#${g.poil})` },
+])}
+<path d="M84 120 C84 150 88 174 92 190 H108 C112 174 116 150 116 120 Z" fill="url(#${g.ventre})" opacity=".8"/>
+<path d="M58 194 l4 -6 M68 196 l1 -7 M78 196 l-1 -7 M142 194 l-4 -6 M132 196 l-1 -7 M122 196 l1 -7" stroke="${ENCRE}" stroke-width="2" stroke-linecap="round"/>
+${collier(48, 112, 40)}${collier(152, 112, 40)}
+<g transform="translate(46 90) scale(.82)">${teteChien(g, o.blesse)}</g>
+<g transform="translate(154 90) scale(.82)">${teteChien(g, o.blesse)}</g>
+${collier(100, 96, 48)}
+<g transform="translate(100 62)">${teteChien(g, o.blesse)}</g>
+<path d="M96 104 C92 120 98 130 104 132" fill="none" stroke="#a8a8a8" stroke-width="3" stroke-dasharray="4 3"/>
+<path d="M84 40 C90 36 96 36 100 36" fill="none" stroke="#c8a898" stroke-width="2.2" stroke-linecap="round" opacity=".5"/>`);
+}
+
+/**
+ * Chimère : lion devant, tête de chèvre sur le dos, queue de serpent dressée.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function chimere(o = {}) {
+  const g = { poil: uid('po'), criniere: uid('cr'), tete: uid('te'), chevre: uid('ch'), corne: uid('co'), iris: uid('ir'), ecaille: uid('ec') };
+  const rayons = Array.from({ length: 16 }, (_, i) => {
+    const a = (i / 16) * Math.PI * 2, b = a + Math.PI / 16;
+    return `${i ? 'L' : 'M'}${100 + Math.cos(a) * 52} ${82 + Math.sin(a) * 50} L${100 + Math.cos(b) * 38} ${82 + Math.sin(b) * 36}`;
+  }).join(' ') + ' Z';
+  return gardien('Chimère', rond(g.poil, '#e0b060', '#b07a30', '#5a3a12') + rond(g.criniere, '#c86a2a', '#8a3a12', '#3e1606') + rond(g.tete, '#ecc070', '#b88438', '#6a4214')
+    + rond(g.chevre, '#e8e2d4', '#a8a090', '#5a5448') + haut(g.corne, '#7a6a58', '#2e261e') + iris(g.iris, '#fffbc0', '#f0b020', '#7a4a06') + haut(g.ecaille, '#8aa040', '#3a4a18'), `
+${ombre(86)}
+${tube('M150 170 C182 166 190 130 176 100 C168 84 172 66 184 58', `url(#${g.ecaille})`, 11)}
+${teteSerpent(184, 58, -80, `url(#${g.ecaille})`, 1.3)}
+${silhouette([
+  { d: 'M100 110 C152 110 168 150 162 192 H38 C32 150 48 110 100 110 Z', fill: `url(#${g.poil})` },
+  { d: 'M60 150 L54 194 H84 L86 152 Z', fill: `url(#${g.poil})` },
+  { d: 'M140 150 L146 194 H116 L114 152 Z', fill: `url(#${g.poil})` },
+  { d: 'M36 50 C24 34 22 18 30 10 C32 22 40 30 50 36 Z', fill: `url(#${g.corne})` },
+  { d: 'M60 46 C66 30 64 16 56 8 C54 20 50 30 46 38 Z', fill: `url(#${g.corne})` },
+  { d: 'M46 40 C60 40 66 52 64 64 C62 76 56 86 48 92 C40 86 32 76 30 64 C28 52 34 40 46 40 Z', fill: `url(#${g.chevre})` },
+])}
+<path d="M44 92 C44 100 48 106 50 110 C52 104 52 98 50 92 Z" fill="#d8d0c0" stroke="${ENCRE}" stroke-width="2"/>
+<circle cx="40" cy="60" r="3.4" fill="#c8a020" stroke="${ENCRE}" stroke-width="1.6"/><path d="M38.5 60 h3" stroke="${ENCRE}" stroke-width="1.6"/>
+<circle cx="56" cy="60" r="3.4" fill="#c8a020" stroke="${ENCRE}" stroke-width="1.6"/><path d="M54.5 60 h3" stroke="${ENCRE}" stroke-width="1.6"/>
+<path d="M44 78 L48 82 L52 78" fill="none" stroke="${ENCRE}" stroke-width="2" stroke-linecap="round"/>
+<path d="M54 194 l4 -6 M64 196 l1 -7 M74 196 l-1 -7 M146 194 l-4 -6 M136 196 l-1 -7 M126 196 l1 -7" stroke="${ENCRE}" stroke-width="2" stroke-linecap="round"/>
+${silhouette([{ d: rayons, fill: `url(#${g.criniere})` }], 6)}
+${silhouette([{ d: 'M100 52 C124 52 134 68 132 86 C130 104 116 116 100 116 C84 116 70 104 68 86 C66 68 76 52 100 52 Z', fill: `url(#${g.tete})` }])}
+${silhouette([{ d: 'M100 86 C114 86 122 96 120 106 C118 116 82 116 80 106 C78 96 86 86 100 86 Z', fill: '#f4dca0' }], 4)}
+<path d="M92 86 C92 80 108 80 108 86 L100 94 Z" fill="#5a2a1a" stroke="${ENCRE}" stroke-width="2" stroke-linejoin="round"/>
+<path d="M100 94 V100 M90 104 Q100 110 110 104" fill="none" stroke="${ENCRE}" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M88 104 l2 7 l3 -6 M112 104 l-2 7 l-3 -6" fill="#fff" stroke="${ENCRE}" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M82 98 l-12 -2 M82 102 l-12 2 M118 98 l12 -2 M118 102 l12 2" stroke="#3a2410" stroke-width="1.2" opacity=".7"/>
+${o.blesse ? plisses(86, 114, 74) : oeil(86, 74, 6, '', g.iris) + oeil(114, 74, 6, '', g.iris) + `<path d="M74 64 L94 70 M126 64 L106 70" stroke="${ENCRE}" stroke-width="4" stroke-linecap="round"/>`}
+<path d="M80 60 C88 54 96 54 102 54" fill="none" stroke="#fff4c8" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>`);
+}
+
+/**
+ * Sorcière : chapeau pointu cabossé à boucle, nez crochu à verrue, chaudron qui bouillonne.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function sorciere(o = {}) {
+  const g = { peau: uid('pe'), robe: uid('ro'), chapeau: uid('ch'), fer: uid('fe'), potion: uid('po'), iris: uid('ir') };
+  return gardien('Sorcière', rond(g.peau, '#c8dca0', '#8aa868', '#4a6234') + haut(g.robe, '#5a3a7a', '#24143a') + haut(g.chapeau, '#3a2a4a', '#120a1a')
+    + rond(g.fer, '#5a5a62', '#2e2e34', '#0e0e12') + rond(g.potion, '#d8ff90', '#6ae040', '#1e8a2a') + iris(g.iris, '#ffffc0', '#e8d020', '#6a5a08'), `
+${ombre(80)}
+${silhouette([
+  { d: 'M100 92 C138 92 150 120 150 160 H50 C50 120 62 92 100 92 Z', fill: `url(#${g.robe})` },
+  { d: 'M60 100 C42 104 34 118 40 130 L56 124 C54 116 58 110 66 108 Z', fill: `url(#${g.robe})` },
+  { d: 'M140 100 C160 96 170 84 168 70 L156 70 C156 80 148 88 136 90 Z', fill: `url(#${g.robe})` },
+  { d: 'M66 56 C60 76 62 100 56 116 C70 112 76 104 78 96 Z', fill: '#4a4a52' },
+  { d: 'M134 56 C140 76 138 100 144 116 C130 112 124 104 122 96 Z', fill: '#4a4a52' },
+  { d: 'M100 44 C122 44 132 58 130 76 C128 94 116 104 100 104 C84 104 72 94 70 76 C68 58 78 44 100 44 Z', fill: `url(#${g.peau})` },
+])}
+${tube('M162 74 L118 150', '#8a5a2a', 5)}
+${silhouette([{ d: ell(162, 72, 8, 7), fill: `url(#${g.peau})` }, { d: ell(46, 128, 8, 7), fill: `url(#${g.peau})` }], 5)}
+${silhouette([
+  { d: 'M44 56 C60 50 140 50 156 56 C150 62 50 62 44 56 Z', fill: `url(#${g.chapeau})` },
+  { d: 'M70 54 C74 38 84 24 96 14 C106 6 118 2 132 6 C120 10 112 16 108 28 C104 38 118 42 130 54 Z', fill: `url(#${g.chapeau})` },
+])}
+<path d="M72 50 C90 46 112 46 128 50 L128 42 C112 40 90 40 72 44 Z" fill="#8a3a8a" stroke="${ENCRE}" stroke-width="2"/>
+<rect x="94" y="40" width="12" height="11" rx="1.5" fill="none" stroke="#e0c040" stroke-width="2.6"/>
+<path d="M112 24 h8 v6 h-8 z" fill="#5a4a2a" stroke="${ENCRE}" stroke-width="1.4"/>
+${o.blesse ? plisses(88, 112, 70) : oeil(88, 70, 5.4, '', g.iris) + oeil(112, 70, 5.4, '', g.iris) + `<path d="M80 62 L94 66 M120 62 L106 66" stroke="${ENCRE}" stroke-width="3.4" stroke-linecap="round"/>`}
+${silhouette([{ d: 'M98 72 C104 76 112 90 112 98 C112 102 106 102 102 98 C100 94 98 86 96 80 Z', fill: `url(#${g.peau})` }], 3.5)}
+<circle cx="108" cy="92" r="2.6" fill="#7a9a50" stroke="${ENCRE}" stroke-width="1.2"/>
+<path d="M84 94 Q96 100 104 96" fill="none" stroke="${ENCRE}" stroke-width="2.6" stroke-linecap="round"/><path d="M90 96 l1 4 l2 -3" fill="#f0e8c0" stroke="${ENCRE}" stroke-width="1.2"/>
+${silhouette([
+  { d: 'M40 140 H160 C164 170 150 192 100 192 C50 192 36 170 40 140 Z', fill: `url(#${g.fer})` },
+  { d: 'M34 134 H166 C168 140 166 146 160 146 H40 C34 146 32 140 34 134 Z', fill: `url(#${g.fer})` },
+  { d: 'M56 188 L50 198 H62 Z', fill: '#2e2e34' }, { d: 'M144 188 L150 198 H138 Z', fill: '#2e2e34' },
+], 6)}
+<ellipse cx="100" cy="138" rx="58" ry="5" fill="url(#${g.potion})"/>
+<g fill="url(#${g.potion})" stroke="${ENCRE}" stroke-width="2"><circle cx="78" cy="130" r="8"/><circle cx="96" cy="124" r="10"/><circle cx="118" cy="130" r="7"/><circle cx="108" cy="114" r="5"/><circle cx="84" cy="112" r="4"/></g>
+<g fill="#fff" opacity=".6"><circle cx="75" cy="127" r="2.4"/><circle cx="92" cy="120" r="3"/><circle cx="115" cy="127" r="2"/></g>
+<path d="M54 160 C70 166 130 166 146 160" fill="none" stroke="#7a7a84" stroke-width="2" opacity=".6"/>
+<path d="M84 50 C90 46 98 46 104 46" fill="none" stroke="#e8f0d8" stroke-width="2" stroke-linecap="round" opacity=".5"/>`);
+}
+
+/**
+ * Fantôme : drap translucide qui flotte, bras levés, chaîne et boulet au poignet, yeux creux.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function fantome(o = {}) {
+  const g = { drap: uid('dr'), lueur: uid('lu'), fer: uid('fe'), iris: uid('ir') };
+  return gardien('Fantôme', `<radialGradient id="${g.drap}" cx=".42" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff" stop-opacity=".98"/><stop offset=".6" stop-color="#d8e4f4" stop-opacity=".92"/><stop offset="1" stop-color="#8aa0c8" stop-opacity=".85"/></radialGradient>`
+    + `<radialGradient id="${g.lueur}"><stop offset="0" stop-color="#c8e8ff" stop-opacity=".55"/><stop offset="1" stop-color="#c8e8ff" stop-opacity="0"/></radialGradient>`
+    + rond(g.fer, '#9aa0a8', '#5a6068', '#22262c') + iris(g.iris, '#f0fcff', '#60d0ff', '#0a4a8a'), `
+<ellipse cx="100" cy="200" rx="40" ry="6" fill="#000" opacity=".3"/>
+<circle cx="100" cy="96" r="96" fill="url(#${g.lueur})"/>
+${silhouette([
+  { d: 'M100 24 C140 24 154 58 152 96 C150 120 156 136 164 156 C150 152 146 164 138 172 C130 160 122 168 114 178 C108 166 96 166 88 178 C80 168 72 160 62 172 C56 162 50 152 36 156 C46 136 50 120 48 96 C46 58 60 24 100 24 Z', fill: `url(#${g.drap})` },
+  { d: 'M52 84 C36 72 24 52 22 36 C30 36 36 44 40 54 C44 60 52 66 60 70 Z', fill: `url(#${g.drap})` },
+  { d: 'M148 84 C164 72 176 52 178 36 C170 36 164 44 160 54 C156 60 148 66 140 70 Z', fill: `url(#${g.drap})` },
+])}
+<path d="M62 120 C66 140 64 156 60 166 M138 120 C134 140 136 156 140 166 M100 120 C98 140 100 156 100 170" fill="none" stroke="#9ab0d8" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>
+${tube('M24 40 C20 60 22 80 30 100 C34 110 30 120 26 126', '#8a9098', 4)}
+<path d="M24 40 C20 60 22 80 30 100 C34 110 30 120 26 126" fill="none" stroke="#c8ccd2" stroke-width="2" stroke-dasharray="3 5"/>
+<rect x="16" y="34" width="16" height="10" rx="3" fill="url(#${g.fer})" stroke="${ENCRE}" stroke-width="2.4"/>
+${silhouette([{ d: ell(26, 140, 15, 15), fill: `url(#${g.fer})` }], 5)}
+<path d="M20 134 C22 130 26 128 30 128" fill="none" stroke="#e0e4ea" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+${o.blesse ? plisses(84, 116, 74)
+    : `<ellipse cx="84" cy="74" rx="11" ry="15" fill="#1a2030"/><ellipse cx="116" cy="74" rx="11" ry="15" fill="#1a2030"/>
+<circle cx="84" cy="76" r="5" fill="url(#${g.iris})"/><circle cx="116" cy="76" r="5" fill="url(#${g.iris})"/><circle cx="82" cy="74" r="1.6" fill="#fff"/><circle cx="114" cy="74" r="1.6" fill="#fff"/>`}
+<ellipse cx="100" cy="108" rx="10" ry="${o.blesse ? 4 : 13}" fill="#1a2030"/>
+<path d="M74 38 C84 30 96 28 106 28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+<path d="M30 40 C34 48 38 54 44 60" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>`);
+}
+
+/**
+ * Basilic : roi des serpents, enroulé sur lui-même, crête rouge et couronne d'or, regard qui tue.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function basilic(o = {}) {
+  const g = { ecaille: uid('ec'), ventre: uid('ve'), tete: uid('te'), or: uid('or'), iris: uid('ir') };
+  return gardien('Basilic', rond(g.ecaille, '#8ab040', '#4a7020', '#1a300a') + haut(g.ventre, '#f0e090', '#b8a040') + rond(g.tete, '#9ac04c', '#567a24', '#1e360c')
+    + haut(g.or, '#fff0a0', '#c8901a') + iris(g.iris, '#ffffff', '#ff3a20', '#7a0a04'), `
+${ombre(84)}
+${silhouette([
+  { d: 'M28 178 C24 154 60 142 100 142 C140 142 176 154 172 178 C168 196 32 196 28 178 Z', fill: `url(#${g.ecaille})` },
+  { d: 'M44 146 C42 126 70 116 100 116 C130 116 158 126 156 146 C152 162 48 162 44 146 Z', fill: `url(#${g.ecaille})` },
+  { d: 'M172 178 C186 174 194 162 188 150 C196 160 194 178 180 186 Z', fill: `url(#${g.ecaille})` },
+  { d: 'M84 132 C82 110 86 92 92 80 L112 80 C118 92 120 110 118 132 Z', fill: `url(#${g.ecaille})` },
+])}
+<path d="M40 176 C70 186 130 186 160 176 M56 146 C80 154 120 154 144 146" fill="none" stroke="url(#${g.ventre})" stroke-width="6" stroke-linecap="round"/>
+<path d="M92 86 C92 104 94 118 96 132 H106 C108 118 110 104 110 86 Z" fill="url(#${g.ventre})"/>
+<path d="M93 96 h16 M93 106 h17 M94 116 h16 M95 126 h14" stroke="#8a7a30" stroke-width="1.6"/>
+<g fill="#2e4a14" opacity=".55"><circle cx="60" cy="168" r="4"/><circle cx="84" cy="174" r="4"/><circle cx="116" cy="174" r="4"/><circle cx="140" cy="168" r="4"/><circle cx="70" cy="134" r="3.4"/><circle cx="130" cy="134" r="3.4"/></g>
+${silhouette([
+  { d: 'M100 34 L88 18 L94 28 L84 16 L90 32 Z M100 34 L112 18 L106 28 L116 16 L110 32 Z', fill: '#d82a1a' },
+  { d: 'M100 36 C130 36 140 52 138 66 C136 82 120 90 100 90 C80 90 64 82 62 66 C60 52 70 36 100 36 Z', fill: `url(#${g.tete})` },
+  { d: 'M80 36 L84 22 L92 32 L100 18 L108 32 L116 22 L120 36 Z', fill: `url(#${g.or})` },
+], 5)}
+<circle cx="100" cy="30" r="3" fill="#3ac0e0" stroke="${ENCRE}" stroke-width="1.2"/>
+${o.blesse ? plisses(84, 116, 58) : `<ellipse cx="84" cy="58" rx="8" ry="7" fill="${ENCRE}"/><ellipse cx="84" cy="58" rx="6.5" ry="5.6" fill="url(#${g.iris})"/><path d="M84 53 V63" stroke="${ENCRE}" stroke-width="2"/>
+<ellipse cx="116" cy="58" rx="8" ry="7" fill="${ENCRE}"/><ellipse cx="116" cy="58" rx="6.5" ry="5.6" fill="url(#${g.iris})"/><path d="M116 53 V63" stroke="${ENCRE}" stroke-width="2"/>
+<path d="M72 48 L92 54 M128 48 L108 54" stroke="${ENCRE}" stroke-width="4" stroke-linecap="round"/>`}
+<path d="M96 66 h2 M102 66 h2" stroke="${ENCRE}" stroke-width="2" stroke-linecap="round"/>
+<path d="M78 76 Q100 86 122 76" fill="none" stroke="${ENCRE}" stroke-width="3" stroke-linecap="round"/>
+<path d="M84 78 l2 8 l3 -7 M116 78 l-2 8 l-3 -7" fill="#fff" stroke="${ENCRE}" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M100 82 V92 l-4 5 M100 92 l4 5" fill="none" stroke="#c8302a" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M76 46 C84 40 92 40 98 40" fill="none" stroke="#e0f0b0" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>`);
+}
+
+/**
+ * Harpie : femme-oiseau aux grandes ailes, chevelure sauvage, serres agrippées à un rocher.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function harpie(o = {}) {
+  const g = { plume: uid('pl'), aile: uid('ai'), peau: uid('pe'), cheveux: uid('ch'), roc: uid('ro'), iris: uid('ir') };
+  const aile = 'M76 96 C60 64 34 44 6 40 C14 50 12 58 4 64 C16 66 20 74 14 82 C26 82 30 90 24 98 C36 96 42 104 38 112 C50 108 58 112 60 120 Z';
+  return gardien('Harpie', rond(g.plume, '#9a7a5a', '#5e4430', '#2a1c12') + haut(g.aile, '#7a5a40', '#2e2016') + rond(g.peau, '#e8c8a8', '#b08868', '#5a3e2a')
+    + haut(g.cheveux, '#3a3a4a', '#0e0e16') + haut(g.roc, '#7a7470', '#34302c') + iris(g.iris, '#fff8c0', '#f0a020', '#7a3a06'), `
+${ombre(70)}
+${silhouette([{ d: aile, fill: `url(#${g.aile})` }], 6)}
+<g transform="translate(200 0) scale(-1 1)">${silhouette([{ d: aile, fill: `url(#${g.aile})` }], 6)}</g>
+<path d="M70 98 L14 46 M66 104 L16 72 M62 110 L26 92 M130 98 L186 46 M134 104 L184 72 M138 110 L174 92" stroke="#1e140c" stroke-width="2" opacity=".6"/>
+${silhouette([{ d: 'M40 178 C44 166 70 160 100 160 C130 160 156 166 160 178 L164 198 H36 Z', fill: `url(#${g.roc})` }], 6)}
+<path d="M60 176 l8 6 M120 172 l10 4 l4 8" fill="none" stroke="#2a2622" stroke-width="2" opacity=".6"/>
+${silhouette([
+  { d: 'M100 92 C132 92 144 120 140 148 C136 166 118 172 100 172 C82 172 64 166 60 148 C56 120 68 92 100 92 Z', fill: `url(#${g.plume})` },
+])}
+<path d="M80 116 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 M74 132 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 M78 148 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6" fill="none" stroke="#3a2a1a" stroke-width="1.8" opacity=".6"/>
+<path d="M84 168 V180 M116 168 V180" stroke="${ENCRE}" stroke-width="7" stroke-linecap="round"/><path d="M84 168 V180 M116 168 V180" stroke="#e0b040" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M84 180 l-8 4 l-2 4 M84 180 l0 8 M84 180 l8 4 l2 4 M116 180 l-8 4 l-2 4 M116 180 l0 8 M116 180 l8 4 l2 4" fill="none" stroke="${ENCRE}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+${silhouette([
+  { d: 'M66 50 C54 64 50 88 40 102 C56 100 66 92 72 82 Z', fill: `url(#${g.cheveux})` },
+  { d: 'M134 50 C146 64 150 88 160 102 C144 100 134 92 128 82 Z', fill: `url(#${g.cheveux})` },
+  { d: 'M92 84 H108 V100 H92 Z', fill: `url(#${g.peau})` },
+  { d: 'M100 32 C122 32 130 48 128 66 C126 84 114 94 100 94 C86 94 74 84 72 66 C70 48 78 32 100 32 Z', fill: `url(#${g.peau})` },
+  { d: 'M70 60 C64 30 84 14 104 16 C126 18 140 34 132 60 C128 46 118 38 100 38 C84 38 74 46 70 60 Z', fill: `url(#${g.cheveux})` },
+  { d: 'M84 22 L76 6 L92 18 Z M112 20 L122 4 L118 22 Z M70 36 L56 26 L72 46 Z M132 36 L146 26 L130 46 Z', fill: `url(#${g.cheveux})` },
+])}
+${o.blesse ? plisses(88, 112, 62) : oeil(88, 62, 5.6, '', g.iris) + oeil(112, 62, 5.6, '', g.iris) + `<path d="M78 52 L95 58 M122 52 L105 58" stroke="${ENCRE}" stroke-width="3.6" stroke-linecap="round"/>`}
+<path d="M98 66 L96 74 H102" fill="none" stroke="#8a5a3a" stroke-width="2" stroke-linecap="round"/>
+<path d="M88 82 Q100 90 112 82 Q100 86 88 82 Z" fill="#5a1010" stroke="${ENCRE}" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M92 83 l1 4 l2 -3 M108 83 l-1 4 l-2 -3" fill="#fff" stroke="${ENCRE}" stroke-width="1"/>
+<path d="M80 28 C88 22 96 20 104 20" fill="none" stroke="#8a8aa0" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>`);
+}
+
+/**
+ * Sirène : sur son rocher, longue chevelure, queue de poisson recourbée, sourire aux dents fines.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function sirene(o = {}) {
+  const g = { peau: uid('pe'), queue: uid('qu'), cheveux: uid('ch'), roc: uid('ro'), iris: uid('ir'), nag: uid('na') };
+  return gardien('Sirène', rond(g.peau, '#d8ecf0', '#9ac0c8', '#4a7078') + rond(g.queue, '#5ae0c0', '#1a9a8a', '#0a4a4a') + haut(g.cheveux, '#e05a3a', '#7a1a1a')
+    + haut(g.roc, '#6a6a72', '#2a2a32') + iris(g.iris, '#e8fff8', '#30e0c0', '#0a6a5a') + haut(g.nag, '#a8f0ff', '#3a8ac8'), `
+${ombre(80)}
+${silhouette([{ d: 'M30 172 C34 150 60 140 96 142 C130 140 166 150 170 172 L174 198 H26 Z', fill: `url(#${g.roc})` }], 6)}
+<path d="M50 170 C60 164 70 164 80 168 M130 162 l10 6 l2 10" fill="none" stroke="#1e1e24" stroke-width="2" opacity=".6"/>
+<path d="M34 196 C48 190 60 196 74 190 C90 196 104 190 118 196 C132 190 148 196 166 190" fill="none" stroke="#7ad0f0" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+${silhouette([
+  { d: 'M84 110 C70 130 70 152 92 160 C118 168 146 160 156 140 C160 130 168 124 176 126 L170 136 C164 150 150 172 120 176 C86 182 54 166 60 136 C62 120 70 110 80 104 Z', fill: `url(#${g.queue})` },
+  { d: 'M70 116 H130 C134 136 124 152 100 154 C78 154 66 138 70 116 Z', fill: `url(#${g.queue})` },
+  { d: 'M170 130 C178 112 192 104 198 108 C190 118 186 128 184 136 C192 140 196 150 192 158 C184 150 176 144 166 142 Z', fill: `url(#${g.nag})` },
+])}
+<path d="M178 116 L188 140 M184 112 L190 128" stroke="#2a6aa8" stroke-width="1.6" opacity=".7"/>
+<g fill="none" stroke="#0e5a5a" stroke-width="1.6" opacity=".7"><path d="M76 134 q6 6 12 0 q6 6 12 0 q6 6 12 0"/><path d="M84 148 q6 6 12 0 q6 6 12 0 q6 6 12 0 q6 6 12 0"/><path d="M100 162 q6 6 12 0 q6 6 12 0"/></g>
+${silhouette([
+  { d: 'M68 54 C56 84 60 120 52 148 C64 146 74 130 78 112 Z', fill: `url(#${g.cheveux})` },
+  { d: 'M132 54 C144 84 140 120 150 144 C136 142 126 128 122 110 Z', fill: `url(#${g.cheveux})` },
+  { d: 'M100 90 C124 90 132 104 130 122 L70 122 C68 104 76 90 100 90 Z', fill: `url(#${g.peau})` },
+  { d: 'M74 100 C62 112 60 128 66 138 L76 134 C74 124 76 114 82 108 Z', fill: `url(#${g.peau})` },
+  { d: 'M126 100 C138 112 140 128 134 138 L124 134 C126 124 124 114 118 108 Z', fill: `url(#${g.peau})` },
+  { d: 'M100 34 C122 34 130 50 128 68 C126 84 114 94 100 94 C86 94 74 84 72 68 C70 50 78 34 100 34 Z', fill: `url(#${g.peau})` },
+  { d: 'M70 62 C62 32 82 16 102 18 C124 20 140 36 130 64 C126 48 114 38 98 40 C84 42 74 50 70 62 Z', fill: `url(#${g.cheveux})` },
+])}
+<path d="M86 104 C80 102 76 108 80 112 C84 116 90 114 92 110 Z M114 104 C120 102 124 108 120 112 C116 116 110 114 108 110 Z" fill="#f0c0d0" stroke="${ENCRE}" stroke-width="2"/>
+<path d="M82 108 l6 0 M118 108 l-6 0" stroke="#a06a7a" stroke-width="1"/>
+<path d="M118 40 l8 -6 l-2 8 l8 2 l-8 4 Z" fill="#ffe0a0" stroke="${ENCRE}" stroke-width="1.4"/>
+${o.blesse ? plisses(88, 112, 64) : oeil(88, 64, 6, '', g.iris) + oeil(112, 64, 6, '', g.iris)}
+<path d="M80 56 C84 54 90 54 94 56 M120 56 C116 54 110 54 106 56" fill="none" stroke="${ENCRE}" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M98 70 L97 76 H101" fill="none" stroke="#5a8088" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M86 82 C92 90 108 90 114 82 C108 86 92 86 86 82 Z" fill="#4a0a1a" stroke="${ENCRE}" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M89 83.5 l1.5 3.5 l1.5 -3 l1.5 3.5 l1.5 -3 l1.5 3.5 l1.5 -3 l1.5 3.5 l1.5 -3 l1.5 3.5 l1.5 -3 l1.5 3.5 l1.5 -3.5" fill="none" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M80 30 C88 24 96 22 104 22" fill="none" stroke="#ffb090" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>`);
+}
+
+/**
+ * Griffon : tête d'aigle au bec crochu, ailes dressées, corps de lion, serres d'aigle devant.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function griffon(o = {}) {
+  const g = { poil: uid('po'), plume: uid('pl'), aile: uid('ai'), bec: uid('be'), iris: uid('ir') };
+  const aile = 'M72 100 C56 66 44 36 24 14 C24 28 18 36 10 40 C22 46 24 56 16 62 C28 66 30 76 22 82 C34 86 36 96 30 102 C44 102 52 110 52 118 Z';
+  return gardien('Griffon', rond(g.poil, '#e0b060', '#a8782e', '#4a3010') + rond(g.plume, '#ffffff', '#d8d0c0', '#8a7e68') + haut(g.aile, '#a87a4a', '#4a3018')
+    + haut(g.bec, '#ffe070', '#d08a10') + iris(g.iris, '#fffbe0', '#f0a010', '#6a3a04'), `
+${ombre(84)}
+${silhouette([{ d: aile, fill: `url(#${g.aile})` }], 6)}
+<g transform="translate(200 0) scale(-1 1)">${silhouette([{ d: aile, fill: `url(#${g.aile})` }], 6)}</g>
+<path d="M66 104 L26 22 M62 108 L18 48 M58 112 L22 76 M134 104 L174 22 M138 108 L182 48 M142 112 L178 76" stroke="#2e1e0c" stroke-width="2" opacity=".6"/>
+${tube('M150 176 C176 178 186 162 180 148', `url(#${g.poil})`, 7)}
+<path d="M178 150 C184 140 192 140 190 132 C186 138 180 140 176 144 Z" fill="#5a3a18" stroke="${ENCRE}" stroke-width="2"/>
+${silhouette([
+  { d: 'M100 104 C150 104 166 146 160 192 H40 C34 146 50 104 100 104 Z', fill: `url(#${g.poil})` },
+  { d: 'M100 72 C130 72 142 98 136 124 C120 134 80 134 64 124 C58 98 70 72 100 72 Z', fill: `url(#${g.plume})` },
+  { d: 'M70 148 L68 186 H84 L86 150 Z', fill: '#e0b040' },
+  { d: 'M130 148 L132 186 H116 L114 150 Z', fill: '#e0b040' },
+])}
+<path d="M70 104 l8 8 l8 -8 l8 8 l8 -8 l8 8 l8 -8 l8 8 l8 -8 M74 116 l8 8 l8 -8 l8 8 l8 -8 l8 8 l8 -8 l8 8" fill="none" stroke="#a8a090" stroke-width="1.8"/>
+<path d="M69 158 h16 M69 166 h16 M69 174 h15 M115 158 h16 M115 166 h16 M116 174 h15" stroke="#8a6a10" stroke-width="1.6"/>
+<path d="M68 186 l-7 8 M74 187 l-1 10 M80 187 l3 9 M84 186 l7 7 M132 186 l7 8 M126 187 l1 10 M120 187 l-3 9 M116 186 l-7 7" stroke="${ENCRE}" stroke-width="3.4" stroke-linecap="round"/>
+${silhouette([
+  { d: 'M68 40 L58 22 L76 32 Z', fill: `url(#${g.plume})` },
+  { d: 'M132 40 L142 22 L124 32 Z', fill: `url(#${g.plume})` },
+  { d: 'M100 26 C126 26 138 44 136 64 C134 82 120 92 100 92 C80 92 66 82 64 64 C62 44 74 26 100 26 Z', fill: `url(#${g.plume})` },
+  { d: 'M86 64 C90 56 110 56 114 64 C118 76 112 90 100 100 C96 94 92 88 90 84 C86 78 84 70 86 64 Z', fill: `url(#${g.bec})` },
+])}
+<path d="M90 80 C94 84 100 84 106 80" fill="none" stroke="${ENCRE}" stroke-width="2.4" stroke-linecap="round"/>
+<ellipse cx="96" cy="66" rx="2" ry="1.4" fill="${ENCRE}"/><ellipse cx="104" cy="66" rx="2" ry="1.4" fill="${ENCRE}"/>
+<path d="M92 60 C96 58 102 58 106 60" fill="none" stroke="#fff6c0" stroke-width="1.6" opacity=".8"/>
+${o.blesse ? plisses(82, 118, 52) : oeil(82, 52, 6.5, '', g.iris) + oeil(118, 52, 6.5, '', g.iris) + `<path d="M70 40 L92 48 M130 40 L108 48" stroke="${ENCRE}" stroke-width="5" stroke-linecap="round"/>`}
+<path d="M76 34 C84 28 92 28 100 28" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`);
+}
+
+/**
+ * Manticore : lion à la crinière rouge, sourire à trois rangées de dents, ailes de cuir, queue de
+ * scorpion dressée au-dessus de la tête.
+ * @param {{blesse?: boolean}} [o]
+ */
+export function manticore(o = {}) {
+  const g = { poil: uid('po'), criniere: uid('cr'), tete: uid('te'), aile: uid('ai'), dard: uid('da'), iris: uid('ir') };
+  const meches = Array.from({ length: 14 }, (_, i) => {
+    const a = (i / 14) * Math.PI * 2, b = a + Math.PI / 14;
+    return `${i ? 'L' : 'M'}${100 + Math.cos(a) * 50} ${84 + Math.sin(a) * 48} L${100 + Math.cos(b) * 36} ${84 + Math.sin(b) * 34}`;
+  }).join(' ') + ' Z';
+  const aile = 'M72 116 C56 92 36 80 12 82 C18 90 16 98 10 104 C22 104 26 112 22 120 C34 118 40 124 38 132 C50 128 58 132 60 140 Z';
+  return gardien('Manticore', rond(g.poil, '#d89a6a', '#a0623a', '#4a2414') + rond(g.criniere, '#e0402a', '#a01a10', '#4a0606') + rond(g.tete, '#ecb488', '#b87a4e', '#5a321a')
+    + haut(g.aile, '#7a3a3a', '#2a0e0e') + haut(g.dard, '#5a3a2a', '#1e100a') + iris(g.iris, '#ffffff', '#ffd040', '#9a5a04'), `
+${ombre(86)}
+${silhouette([{ d: aile, fill: `url(#${g.aile})` }], 6)}
+<g transform="translate(200 0) scale(-1 1)">${silhouette([{ d: aile, fill: `url(#${g.aile})` }], 6)}</g>
+<path d="M68 118 L30 86 M64 124 L26 108 M134 118 L170 86 M136 124 L174 108" stroke="#1e0808" stroke-width="2" opacity=".6"/>
+${tube('M152 176 C186 170 194 130 182 96 C174 70 160 50 140 34', `url(#${g.dard})`, 12)}
+<g fill="url(#${g.dard})" stroke="${ENCRE}" stroke-width="2.4"><circle cx="186" cy="130" r="8"/><circle cx="184" cy="104" r="8"/><circle cx="172" cy="78" r="8"/><circle cx="158" cy="56" r="7.5"/></g>
+${silhouette([{ d: 'M140 34 C130 26 122 26 114 30 C124 34 132 40 138 48 Z', fill: '#e8e0c8' }], 4)}
+<circle cx="116" cy="30" r="2" fill="#7ae040"/>
+${silhouette([
+  { d: 'M100 112 C152 112 168 150 162 192 H38 C32 150 48 112 100 112 Z', fill: `url(#${g.poil})` },
+  { d: 'M60 150 L54 194 H84 L86 152 Z', fill: `url(#${g.poil})` },
+  { d: 'M140 150 L146 194 H116 L114 152 Z', fill: `url(#${g.poil})` },
+])}
+<path d="M54 194 l4 -6 M64 196 l1 -7 M74 196 l-1 -7 M146 194 l-4 -6 M136 196 l-1 -7 M126 196 l1 -7" stroke="${ENCRE}" stroke-width="2" stroke-linecap="round"/>
+${silhouette([{ d: meches, fill: `url(#${g.criniere})` }], 6)}
+${silhouette([{ d: 'M100 52 C124 52 134 68 132 88 C130 106 116 118 100 118 C84 118 70 106 68 88 C66 68 76 52 100 52 Z', fill: `url(#${g.tete})` }])}
+<path d="M96 80 L94 92 H104" fill="none" stroke="#7a4a2a" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M76 98 C84 114 116 114 124 98 C112 104 88 104 76 98 Z" fill="#3a0a0a" stroke="${ENCRE}" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M79 99.5 l3 4 l3 -3 l3 4 l3 -3 l3 4 l3 -3 l3 4 l3 -3 l3 4 l3 -3 l3 4 l3 -3 l3 4 l2 -3.5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M84 106 l2 3 l2 -2 l2 3 l2 -2 l2 3 l2 -2 l2 3 l2 -2 l2 3 l2 -2 l2 3 l2 -2.5" fill="none" stroke="#f0e8d0" stroke-width="1.2" stroke-linejoin="round"/>
+${o.blesse ? plisses(86, 114, 74) : oeil(86, 74, 6, '', g.iris) + oeil(114, 74, 6, '', g.iris) + `<path d="M74 64 L94 70 M126 64 L106 70" stroke="${ENCRE}" stroke-width="4.4" stroke-linecap="round"/>`}
+<path d="M80 60 C88 54 96 54 102 54" fill="none" stroke="#fff0d8" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>`);
+}
+
 /** Les monstres par nom (celui du niveau), le rat par défaut. */
 export const MONSTRES = {
   Rat: ratDesOssuaires,
@@ -896,11 +1281,23 @@ export const MONSTRES = {
   Kraken: kraken,
   Squelette: squelette,
   Araignee: araignee,
+  Meduse: meduse,
+  Cerbere: cerbere,
+  Chimere: chimere,
+  Sorciere: sorciere,
+  Fantome: fantome,
+  Basilic: basilic,
+  Harpie: harpie,
+  Sirene: sirene,
+  Griffon: griffon,
+  Manticore: manticore,
 };
 
 /** @param {string} nom @param {{blesse?: boolean}} [o] */
 export function monstre(nom, o) {
-  return (MONSTRES[/** @type {keyof typeof MONSTRES} */ (nom)] || ratDesOssuaires)(o);
+  // un gardien venu dans une salle porte son nom accentué (« Méduse ») : la clé n'a pas d'accent
+  const cle = /** @type {keyof typeof MONSTRES} */ (nom in MONSTRES ? nom : nom.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+  return (MONSTRES[cle] || ratDesOssuaires)(o);
 }
 
 /**

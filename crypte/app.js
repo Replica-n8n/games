@@ -115,6 +115,19 @@ function prochain(d) {
   const i = l.findIndex((n) => n.id === N.id);
   return l[(i + 1) % l.length];
 }
+/** Les gardiens battus en campagne rejoignent les monstres des salles (idée de Julie, 1.6.0) :
+ * dans chaque donjon, UNE salle, choisie par l'id du donjon, prend le nom et le dessin d'un
+ * gardien vaincu (jamais celui de ce donjon). Points et vie ne changent pas : seul l'habit change.
+ * @param {string} t */
+const hache = (t) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+/** @param {number} k */
+function nomBete(k) {
+  const base = N.rooms[k].monster.name;
+  if (hache(N.id) % N.rooms.length !== k) return base;
+  const pris = [...new Set(Object.keys(faits()).map((id) => trouver(id)?.boss.answer)
+    .filter((g) => g && g !== N.boss.answer))].sort();
+  return pris.length ? nomPropre(/** @type {string} */ (pris[hache(`${N.id}:${pris.length}`) % pris.length])) : base;
+}
 const numero = (/** @type {Niveau} */ n) => PACKS[n.difficulty].findIndex((x) => x.id === n.id) + 1;
 
 // ------------------------------------------------------------ mise en page
@@ -169,12 +182,12 @@ function rendre() {
   fleches(nb);
   const bete = $('bete');
   if (vue < nb) {
-    const mo = N.rooms[vue].monster;
+    const mo = N.rooms[vue].monster, nom = nomBete(vue);
     const mort = s.mon[vue] <= 0;
-    const cle = `${vue}:${mort}`;
-    if (cle !== cleBete) { bete.innerHTML = D.monstre(mo.name, { blesse: mort }); cleBete = cle; }
+    const cle = `${N.id}:${vue}:${nom}:${mort}`;
+    if (cle !== cleBete) { bete.innerHTML = D.monstre(nom, { blesse: mort }); cleBete = cle; }
     bete.className = 'bete' + (mort ? ' mort' : '');
-    $('cible').innerHTML = `<div class="nom">${mo.name}</div><div class="pv" role="meter" aria-valuemin="0" aria-valuemax="${mo.hp}" aria-valuenow="${Math.max(0, s.mon[vue])}" aria-label="Points de vie"><i style="width:${(100 * Math.max(0, s.mon[vue])) / mo.hp}%"></i></div>`;
+    $('cible').innerHTML = `<div class="nom">${nom}</div><div class="pv" role="meter" aria-valuemin="0" aria-valuemax="${mo.hp}" aria-valuenow="${Math.max(0, s.mon[vue])}" aria-label="Points de vie"><i style="width:${(100 * Math.max(0, s.mon[vue])) / mo.hp}%"></i></div>`;
   } else {
     const cle = `boss:${s.won}`;
     if (cle !== cleBete) { bete.innerHTML = dessinGardien({ blesse: s.won }); cleBete = cle; }
@@ -226,14 +239,13 @@ function fleches(nb) {
 }
 
 /** Les noms de gardiens s'écrivent sans accents dans la grille, avec à l'écran. */
-const ACCENTS = /** @type {Record<string, string>} */ ({ ARAIGNEE: 'Araignée', CERBERE: 'Cerbère', CHIMERE: 'Chimère', SORCIERE: 'Sorcière', FANTOME: 'Fantôme', MEDUSE: 'Méduse', LEVIATHAN: 'Léviathan' });
+const ACCENTS = /** @type {Record<string, string>} */ ({ ARAIGNEE: 'Araignée', CERBERE: 'Cerbère', CHIMERE: 'Chimère', SORCIERE: 'Sorcière', FANTOME: 'Fantôme', MEDUSE: 'Méduse', SIRENE: 'Sirène', LEVIATHAN: 'Léviathan' });
 /** @param {string} mot */
 const nomPropre = (mot) => ACCENTS[mot] || mot.charAt(0) + mot.slice(1).toLowerCase();
 
 /** @param {{blesse?: boolean}} [o] */
 function dessinGardien(o) {
-  const f = D.MONSTRES[/** @type {keyof typeof D.MONSTRES} */ (N.boss.answer.charAt(0) + N.boss.answer.slice(1).toLowerCase())];
-  return f ? f(o) : D.minotaure(o);
+  return D.monstre(nomPropre(N.boss.answer), o);
 }
 
 /** @param {number} k */
@@ -392,7 +404,7 @@ function effets(ev, pv = [...s.mon]) {
         }
         break;
       }
-      case 'monstreVaincu': dits.push(`${e.name} est vaincu`); ton = 'bien'; break;
+      case 'monstreVaincu': dits.push(`${nomBete(e.k)} est vaincu`); ton = 'bien'; break;
       case 'motFaux':
         rejouer(document.querySelector('#plateau .grille'), 'secoue');
         if (e.coeurPerdu) { coupRecu(); dits.push('Ce n’est pas ça. Le monstre frappe'); }
@@ -408,7 +420,7 @@ function effets(ev, pv = [...s.mon]) {
       }
       case 'gemme': gemmes.push(e.lettre); ton = ton || 'bien'; break;
       case 'cadenas':
-        dits.push(`Clé gravée. ${N.rooms[e.k].monster.name} garde encore le passage`);
+        dits.push(`Clé gravée. ${nomBete(e.k)} garde encore le passage`);
         ton = 'bien';
         break;
       case 'porte': dits.push(e.boss ? 'Le passage du gardien s’ouvre' : 'Le passage s’ouvre'); ton = 'bien'; break;
@@ -708,7 +720,7 @@ function avancer() {
   }
   rejouer($('vMob'), 'refus');
   rejouer($('bete'), 'frappe');
-  dire(`${N.rooms[vue].monster.name} garde le passage`, 'mal');
+  dire(`${nomBete(vue)} garde le passage`, 'mal');
 }
 $('avancer').addEventListener('click', avancer);
 $('reculer').addEventListener('click', () => {

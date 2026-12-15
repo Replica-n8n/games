@@ -55,6 +55,16 @@ export function restaurer(brut, niveau, config) {
   if (s.v !== VERSION_ETAT || s.niveau !== niveau.id) return neuf;
   if (!Array.isArray(s.grid) || s.grid.length !== niveau.rooms.length) return neuf;
   if (!Array.isArray(s.bossT) || s.bossT.length !== niveau.boss.answer.length) return neuf;
+  // Un donjon refait garde son id (1.6.0 : les nouveaux gardiens ont changé huit grilles) :
+  // une lettre hors des cases, ou une lettre gravée qui n'est plus la bonne, et la partie repart.
+  const pr = preparer(niveau);
+  if (!Array.isArray(s.lock) || s.lock.length !== niveau.rooms.length) return neuf;
+  for (let k = 0; k < pr.length; k++) {
+    const g = s.grid[k], l = s.lock[k];
+    if (!g || typeof g !== 'object' || !l || typeof l !== 'object') return neuf;
+    if (Object.keys(g).some((p) => !(p in pr[k].sol))) return neuf;
+    if (Object.keys(l).some((p) => l[p] && g[p] !== pr[k].sol[p])) return neuf;
+  }
   return { ...neuf, ...s, sel: null };
 }
 

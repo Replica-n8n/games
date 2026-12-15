@@ -424,6 +424,19 @@ describe('pureté et sauvegarde', () => {
     expect(restaurer({ ...t.s, niveau: 'autre' }, N, CONFIG)).toEqual(neuf);
   });
 
+  it('une sauvegarde d\'une grille refaite sous le même id repart de zéro', () => {
+    const neuf = nouvellePartie(N, CONFIG);
+    const k = t.s.lock.findIndex((l) => Object.keys(l).length > 0);
+    expect(k).toBeGreaterThanOrEqual(0);
+    const p = Object.keys(t.s.lock[k])[0];
+    const faux = JSON.parse(JSON.stringify(t.s));
+    faux.grid[k][p] = faux.grid[k][p] === 'Z' ? 'Y' : 'Z';
+    expect(restaurer(faux, N, CONFIG)).toEqual(neuf);
+    const dehors = JSON.parse(JSON.stringify(t.s));
+    dehors.grid[0]['0,0'] = 'A';
+    expect(restaurer(dehors, N, CONFIG)).toEqual(neuf);
+  });
+
   it('la configuration règle cœurs et objets de départ', () => {
     const s = nouvellePartie(N, configAvec({ coeursDepart: 3, objetsDepart: { lanterne: 0, parchemin: 2, potion: 1 } }));
     expect(s.pv).toBe(3);

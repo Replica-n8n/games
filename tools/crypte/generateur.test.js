@@ -98,3 +98,18 @@ describe('monstres des salles', () => {
     expect(vus.size).toBe(9);
   });
 });
+
+describe('gardiens', () => {
+  it('chaque gardien du pack a son dessin, son énigme, et 6 à 10 lettres', async () => {
+    const { GARDIENS } = await import('./pack.mjs');
+    const enigmes = new Set(fs.readFileSync(new URL('./donnees/enigmes.tsv', import.meta.url), 'utf8')
+      .split('\n').filter((l) => l.includes('\t')).map((l) => l.split('\t')[0].trim()));
+    for (const g of GARDIENS) {
+      const cle = g.charAt(0) + g.slice(1).toLowerCase();
+      expect(DESSINS, g).toHaveProperty(cle);
+      expect(enigmes.has(g), g).toBe(true);
+      expect(g.length).toBeGreaterThanOrEqual(6);
+      expect(g.length).toBeLessThanOrEqual(10);
+    }
+  });
+});

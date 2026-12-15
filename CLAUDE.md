@@ -785,7 +785,13 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   points 2, 3, 4), choisis par `monstreDeSalle(salle, tour)` où `tour` est le rang du donjon dans le
   pack ; un nom de `RANGS` doit être une clé de `MONSTRES` de `ui/dessins.js` (`Gelée` avec
   l'accent : le nom affiché EST la clé), `generateur.test.js` le vérifie. Planche :
-  `docs/crypte-monstres.png`. Le donjon d'exemple ne vit plus que dans les tests
+  `docs/crypte-monstres.png`. Les gardiens (1.6.0) : 16 dessinés (`GARDIENS` de `pack.mjs`, 6 à 10 lettres, chacun
+  une clé de `MONSTRES` et une ligne de `enigmes.tsv`, `generateur.test.js` le vérifie ; planche
+  `docs/crypte-gardiens.png`). Un gardien BATTU en campagne revient en monstre de salle :
+  `nomBete(k)` de `app.js` habille UNE salle par donjon (`hache(id) % salles`) d'un gardien de
+  `crypte:faits`, jamais celui du donjon ; seuls le nom et le dessin changent, pas les points
+  (banc `gardiens-en-salle.mjs`). ⚠️ Changer `GARDIENS` change des grilles sous le MÊME id :
+  `restaurer` rejette une sauvegarde dont une lettre gravée n'est plus la bonne. Le donjon d'exemple ne vit plus que dans les tests
   (`tools/crypte/exemple.json`).
   **Donjon du jour, statistiques, partage, réglages** (étape 5, 1.4.0) : tout le calcul est
   PUR dans `engine/jour.js` (la date est toujours passée ; `donjonDuJour` : difficulté par jour

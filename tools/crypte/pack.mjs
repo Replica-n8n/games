@@ -14,7 +14,8 @@ const ici = path.dirname(fileURLToPath(import.meta.url));
 /** Combien de donjons par difficulté (30 en tout). */
 export const PACK = { 1: 8, 2: 8, 3: 7, 4: 7 };
 /** Les gardiens qui ont un dessin, dans l'ordre où ils tournent. */
-export const GARDIENS = ['MINOTAURE', 'DRAGON', 'VAMPIRE', 'KRAKEN', 'SQUELETTE', 'ARAIGNEE'];
+export const GARDIENS = ['MINOTAURE', 'DRAGON', 'VAMPIRE', 'KRAKEN', 'SQUELETTE', 'ARAIGNEE',
+  'MEDUSE', 'CERBERE', 'CHIMERE', 'SORCIERE', 'FANTOME', 'BASILIC', 'HARPIE', 'SIRENE', 'GRIFFON', 'MANTICORE'];
 
 /** @param {string} f */
 const tsv = (f) => {
