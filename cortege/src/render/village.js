@@ -1,12 +1,13 @@
-// Le village brûlé PEINT DANS LE PLATEAU (essai du 2026-12-16). Julie, sur téléphone : « on ne voit
+// Le village brûlé PEINT DANS LE PLATEAU (1.8.2, version B). Julie, sur téléphone : « on ne voit
 // pas le village en feu, on voit la grille avec des obstacles qui ne font pas de sens ». Tout ce
 // qui racontait le lieu vivait dans la bande autour du plateau, presque absente sur le Pixel 9.
 // Ici : un sol de village (terre, rue pavée, brûlures), des maisons qui brûlent à la place des
 // ruines (les MÊMES cases bloquées), et pour la version B la palissade en feu sur le bord.
 // Rien ici ne change le jeu : ce sont des dessins, et des lumières de feu.
 
-/** La version essayée : '' (celle de la 1.8.0), 'a' ou 'b'. La planche la change. */
-export const VILLAGE = { variante: '' };
+/** La version : 'b' (choisie par Julie le 2026-12-16 sur docs/cortege/village-sol/planche.png),
+ * 'a' (sans palissade ni cendres) ou '' (le sol de la 1.8.0) ; la planche les compare. */
+export const VILLAGE = { variante: 'b' };
 
 /** Feux fixes du décor (en cases) pour la lumière et les flammes animées, remplis par peindreVillage. */
 let FEUX = [];

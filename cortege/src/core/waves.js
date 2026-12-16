@@ -85,7 +85,7 @@ export function spawn(S, type, boss = false, at = null) {
   e.dmg = Math.round((boss ? BOSS.dmg : b.dmg) * dmgScale(S.wave));
   e.pts = boss ? BOSS.pts : b.pts;
   e.cd = 0; e.fl = 0; e.crit = false; e.kb = 0; e.sz = boss ? BOSS.size : b.sz || 1; e.boss = boss; e.ph = S.rng() * 6; e.dead = false; e.age = 0;
-  e.par = ''; e.parT = 1; e.chId = 0; e.gen = 0; e.lastD = 0; e.sonne = 0;
+  e.par = ''; e.parT = 1; e.chId = 0; e.gen = 0; e.lastD = 0; e.sonne = 0; e.cont = 0;
   e.fire = 0; e.fireWait = 0; e.fireDps = 0; e.burnAcc = 0; e.slowT = 0; e.scorch = 0;
   e.shootT = 1 + S.rng(); e.feuT = CHEFS.pillard.premier; e.leapT = 1 + S.rng() * 2; e.leap = 0; e.lx = 0; e.ly = 0;
   S.en.push(e);

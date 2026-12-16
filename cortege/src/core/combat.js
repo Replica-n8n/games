@@ -101,6 +101,8 @@ export function updateEnemies(S, dt) {
           if (e.leapT <= 0 && d < FROG.leapFrom) { e.leap = FROG.leapTime; e.lx = ax; e.ly = ay; e.leapT = FROG.leapEvery; emit(S, EV.leap, e.x, e.y); }
         }
       }
+      const c = contourner(S, e, ax, ay);
+      if (c) { ax = c[0]; ay = c[1]; }
       e.x += ax * sp * dt;
       e.y += ay * sp * dt;
     } else if (e.leap > 0) e.leap = 0;
@@ -135,6 +137,32 @@ export function updateEnemies(S, dt) {
     e.y = Math.min(S.rows - 0.3, Math.max(0.3, e.y));
     if (S.walls !== null && e.type !== 'bat' && e.type !== 'wisp' && !e.boss) outOfPillar(S, e);
   }
+}
+
+/**
+ * Un monstre au sol qui a un mur juste devant lui le longe (1.8.2) : il part sur le côté le plus
+ * court pour en sortir et garde ce côté (e.cont) tant que le mur est devant. Avant, il fonçait
+ * tout droit et le mur le repoussait : contre une maison de 2×2 placée entre lui et la file, il
+ * restait collé, et les maisons servaient d'abri (robot « rond », vagues 4-6 : 0,97 → 0,48 héros
+ * perdus par vague). Renvoie la direction à suivre, ou null si la voie est libre.
+ */
+function contourner(S, e, ax, ay) {
+  if (S.walls === null || e.type === 'bat' || e.type === 'wisp' || e.boss) { e.cont = 0; return null; }
+  const mur = (x, y) => { const cx = Math.floor(x), cy = Math.floor(y); return cx >= 0 && cy >= 0 && cx < S.cols && cy < S.rows && S.walls[cy * S.cols + cx] === 1; };
+  if (!mur(e.x + ax * 0.7, e.y + ay * 0.7)) { e.cont = 0; return null; }
+  if (!e.cont) {
+    let cote = 1, court = 99;
+    for (const sg of [1, -1]) {
+      const px = -ay * sg, py = ax * sg;
+      for (let k = 1; k <= 8; k++) {
+        const x = e.x + px * k * 0.5, y = e.y + py * k * 0.5;
+        if (mur(x, y) || x < 0.3 || y < 0.3 || x > S.cols - 0.3 || y > S.rows - 0.3) break;
+        if (!mur(x + ax * 0.7, y + ay * 0.7)) { if (k < court) { court = k; cote = sg; } break; }
+      }
+    }
+    e.cont = cote;
+  }
+  return [-ay * e.cont, ax * e.cont];
 }
 
 /** Un monstre au sol ne traverse pas un pilier : il en sort par le côté le plus proche. */
