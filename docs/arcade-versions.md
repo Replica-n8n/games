@@ -30,3 +30,4 @@ augmenté à chaque publication. Correspondance, reconstruite d'après l'histori
 | 1.7.0 | | 2026-12-10 | Cortège rejoint les jeux |
 | 1.8.0 | | 2026-12-14 | Crypte des Mots rejoint les jeux |
 | 1.8.1 | | 2026-12-14 | Crypte des Mots s'appelle désormais Lettres & Dragons |
+| 1.8.2 | | 2026-12-16 | L’icône de Lettres & Dragons est repeinte |

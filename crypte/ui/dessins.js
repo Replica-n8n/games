@@ -103,89 +103,25 @@ ${silhouette([
 }
 
 // ---------- objets (carré de 48) ----------
+// PEINTS depuis 1.8.0 (planche de Julie repeinte, découpée par tools/crypte/decoupe-decors.mjs :
+// crypte/icones/<id>.webp). L'image est posée DANS un SVG pour que tout le CSS d'avant (tailles,
+// ombres, gris d'un objet vide) s'applique sans changement.
 
-/** @param {string} contenu @param {string} nom */
-const icone = (contenu, nom) =>
-  `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${nom}">${contenu}</svg>`;
+/** @param {string} id @param {string} nom @param {string} [vb] boîte du SVG d'avant */
+const peinte = (id, nom, vb = '0 0 48 48') => {
+  const [, , w, h] = vb.split(' ').map(Number), c = Math.min(w, h);
+  return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${nom}"><image href="icones/${id}.webp" x="${(w - c) / 2}" y="${(h - c) / 2}" width="${c}" height="${c}"/></svg>`;
+};
 
-export function lanterne() {
-  const f = uid('flamme');
-  const v = uid('verre');
-  return icone(`<defs>
-  <radialGradient id="${f}" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="#fff6c4"/><stop offset=".45" stop-color="#ffc24a"/><stop offset="1" stop-color="#e0761a" stop-opacity="0"/></radialGradient>
-  <linearGradient id="${v}" x1="0" x2="1"><stop offset="0" stop-color="#6b4a1e"/><stop offset=".5" stop-color="#3a2a14"/><stop offset="1" stop-color="#20160b"/></linearGradient></defs>
-  <circle cx="24" cy="27" r="17" fill="url(#${f})" opacity=".55"/>
-  <path d="M18 14 C18 2 30 2 30 14" fill="none" stroke="${ENCRE}" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M18 14 C18 2 30 2 30 14" fill="none" stroke="#b08a4a" stroke-width="2" stroke-linecap="round"/>
-  ${silhouette([
-    { d: 'M15 13 L33 13 L36 18 L12 18 Z', fill: '#8a6a34' },
-    { d: 'M14 18 H34 V37 H14 Z', fill: `url(#${v})` },
-    { d: 'M11 37 H37 L35 42 H13 Z', fill: '#8a6a34' },
-  ], 4)}
-  <rect x="16.5" y="19.5" width="15" height="16" rx="2" fill="url(#${f})"/>
-  <path d="M24 22 C27 26 27.5 29 24 33 C20.5 29 21 26 24 22 Z" fill="#fff4c2"/>
-  <path d="M24 18 V37" stroke="#4a3618" stroke-width="1.6"/>
-  <path d="M16 15 H24" stroke="#e8cf92" stroke-width="1.4" stroke-linecap="round"/>`, 'Lanterne');
-}
-
-export function parchemin() {
-  const p = uid('papier');
-  const c = uid('cire');
-  return icone(`<defs>
-  <linearGradient id="${p}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf1d6"/><stop offset="1" stop-color="#d6bd89"/></linearGradient>
-  <radialGradient id="${c}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff7d6b"/><stop offset="1" stop-color="#8e1d17"/></radialGradient></defs>
-  ${silhouette([
-    { d: 'M10 14 H38 V34 H10 Z', fill: `url(#${p})` },
-    { d: ell(10, 24, 5, 11), fill: '#e6d1a3' },
-    { d: ell(38, 24, 5, 11), fill: '#e6d1a3' },
-  ], 4)}
-  <path d="M15 20 H33 M15 24 H31 M15 28 H27" stroke="#9b8053" stroke-width="1.6" stroke-linecap="round"/>
-  <ellipse cx="38" cy="24" rx="2.4" ry="7" fill="#b89a63"/>
-  <circle cx="30" cy="33" r="6.5" fill="${ENCRE}"/><circle cx="30" cy="33" r="5" fill="url(#${c})"/>
-  <circle cx="28.4" cy="31.4" r="1.5" fill="#fff" opacity=".85"/>`, 'Parchemin');
-}
-
-export function potion() {
-  const l = uid('liquide');
-  return icone(`<defs>
-  <radialGradient id="${l}" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".55" stop-color="#d1323a"/><stop offset="1" stop-color="#6e0f1c"/></radialGradient></defs>
-  ${silhouette([
-    { d: 'M19 6 H29 V12 H19 Z', fill: '#a87a46' },
-    { d: 'M20 12 H28 V18 C35 20 40 25 40 31 C40 39 33 44 24 44 C15 44 8 39 8 31 C8 25 13 20 20 18 Z', fill: '#cfe7f2' },
-  ], 4)}
-  <path d="M10 30 C14 28 20 32 24 30 C28 28 34 32 38 30 C38 38 32 42 24 42 C16 42 10 38 10 30 Z" fill="url(#${l})"/>
-  <path d="M14 24 C16 21 19 20 21 20" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
-  <circle cx="30" cy="35" r="1.6" fill="#fff" opacity=".7"/><circle cx="20" cy="37" r="1" fill="#fff" opacity=".6"/>`, 'Potion');
-}
-
-export function cle() {
-  return icone(`${silhouette([
-    { d: ell(15, 18, 9), fill: '#e9b949' },
-    { d: 'M21 22 L40 38 L36 42 L33 39 L30 42 L27 39 L18 28 Z', fill: '#e9b949' },
-  ], 4)}<circle cx="15" cy="18" r="3.5" fill="${ENCRE}"/><path d="M10 14 a6 6 0 0 1 6 -3" stroke="#fff6c8" stroke-width="2" fill="none" stroke-linecap="round"/>`, 'Clé');
-}
-
-export function coffre() {
-  return icone(`${silhouette([
-    { d: 'M7 20 C7 10 41 10 41 20 Z', fill: '#9a5a2a' },
-    { d: 'M7 20 H41 V40 H7 Z', fill: '#7d4520' },
-  ], 4)}<path d="M7 20 H41" stroke="${ENCRE}" stroke-width="2.5"/><path d="M14 13 V40 M34 13 V40" stroke="#e0ac3c" stroke-width="3"/>
-  <rect x="20" y="21" width="8" height="9" rx="1.5" fill="#f2c94c" stroke="${ENCRE}" stroke-width="2"/><path d="M11 16 C16 13 24 12 30 12.5" stroke="#d08a52" stroke-width="2" fill="none" stroke-linecap="round"/>`, 'Coffre');
-}
-
-export function gemme() {
-  return icone(`${silhouette([{ d: 'M14 8 H34 L42 18 L24 42 L6 18 Z', fill: '#4aa3e0' }], 4)}
-  <path d="M6 18 H42 M14 8 L19 18 L24 42 L29 18 L34 8 M19 18 L24 8 L29 18" stroke="#1d5c8f" stroke-width="1.4" fill="none"/>
-  <path d="M14 8 L19 18 L6 18 Z" fill="#bfe6ff" opacity=".8"/><path d="M29 18 L24 42 L42 18 Z" fill="#1d5c8f" opacity=".45"/>`, 'Gemme');
-}
-
+export const lanterne = () => peinte('lanterne', 'Lanterne');
+export const parchemin = () => peinte('parchemin', 'Parchemin');
+export const potion = () => peinte('potion', 'Potion');
+export const cle = () => peinte('cle', 'Clé');
+export const coffre = () => peinte('coffre', 'Coffre');
+export const gemme = () => peinte('gemme', 'Gemme');
 /** @param {boolean} plein */
-export function coeur(plein) {
-  const c = uid('coeur');
-  return icone(`<defs><radialGradient id="${c}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff8f8f"/><stop offset=".6" stop-color="#d8283a"/><stop offset="1" stop-color="#7a0d1c"/></radialGradient></defs>
-  ${silhouette([{ d: 'M24 42 C10 32 4 24 4 16 C4 9 9 5 15 5 C19 5 22 7 24 11 C26 7 29 5 33 5 C39 5 44 9 44 16 C44 24 38 32 24 42 Z', fill: plein ? `url(#${c})` : '#4a3f3a' }], 4)}
-  ${plein ? '<path d="M11 13 C12 10 14 9 16 9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".9"/>' : ''}`, plein ? 'Cœur' : 'Cœur perdu');
-}
+export const coeur = (plein) => peinte(plein ? 'coeur' : 'coeur-vide', plein ? 'Cœur' : 'Cœur perdu');
+
 
 /** Ombre au sol, commune aux monstres. */
 const ombre = (rx = 66) => `<ellipse cx="100" cy="200" rx="${rx}" ry="8" fill="#000" opacity=".35"/>`;
@@ -1542,149 +1478,55 @@ export function monstre(nom, o) {
   return (MONSTRES[cle] || ratDesOssuaires)(o);
 }
 
+/** Arches et torches des fonds peints, format des portes : écrits par tools/crypte/decoupe-decors.mjs. */
+const DECOR = /** @type {{arches: Record<string, {x0:number,x1:number,y0:number,y1:number,torches:number[][]}>, portes: Record<string, number>}} */ (/*ARCHES*/{"arches":{"caves":{"x0":151.8,"x1":209.3,"y0":71.3,"y1":116.3,"torches":[[73.5,69.5],[285.5,69.5]]},"crypte":{"x0":152.5,"x1":210,"y0":74.3,"y1":119.3,"torches":[[76,76],[284,75.5]]},"catacombes":{"x0":150,"x1":210,"y0":71.8,"y1":120,"torches":[[76.5,67.5],[283.5,68.5]]},"abime":{"x0":150.5,"x1":208.8,"y0":73,"y1":116.8,"torches":[[75.5,73],[284.5,73]]},"salle":{"x0":151.3,"x1":210,"y0":72.5,"y1":116.3,"torches":[[80.5,67],[279.5,68.5]]}},"portes":{"fermee":0.592,"ouverte":0.586,"grille":0.614}}/*FIN*/);
+
+/** Fond peint de chaque difficulté (1 Facile … 4 Expert) ; la salle nue sert à l'écran titre. */
+export const AMBIANCE = /** @type {Record<number, string>} */ ({ 1: 'caves', 2: 'crypte', 3: 'catacombes', 4: 'abime' });
+
 /**
- * Le couloir vu à la première personne. Au fond : la porte de la salle suivante,
- * fermée, ouverte (lumière), ou une grille (salle refermée derrière soi).
+ * Le couloir vu à la première personne, PEINT (fonds de Julie, crypte/decors/). Au fond :
+ * la porte de la salle suivante, fermée, ouverte, ou une grille (salle refermée derrière soi),
+ * posée dans l'arche du fond : à sa largeur, pied au bas des jambages, coupée par la voûte
+ * (les portes peintes sont plus hautes que les arches ; la voûte en cache le haut).
  * @param {'fermee'|'ouverte'|'grille'|'aucune'} porte
+ * @param {string} [ambiance] clé de DECOR.arches
  */
-export function couloir(porte = 'fermee') {
+export function couloir(porte = 'fermee', ambiance = 'salle') {
+  const a = DECOR.arches[ambiance] || DECOR.arches.salle;
   const k = uid('c');
-  const fondPorte = {
-    fermee: `<path d="M152 118 V70 C152 56 208 56 208 70 V118 Z" fill="#3a2414" stroke="#120c08" stroke-width="2"/>
-      <path d="M166 118 V66 M180 118 V60 M194 118 V66" stroke="#1e140c" stroke-width="2"/>
-      <path d="M154 80 H206 M154 104 H206" stroke="#5a3a20" stroke-width="3"/>
-      <circle cx="198" cy="92" r="2.6" fill="#c8a050" stroke="#120c08" stroke-width="1"/>`,
-    ouverte: `<path d="M152 118 V70 C152 56 208 56 208 70 V118 Z" fill="url(#${k}l)"/>
-      <path d="M152 118 V70 C152 62 160 58 166 58 L160 118 Z" fill="#3a2414" stroke="#120c08" stroke-width="2"/>
-      <path d="M180 118 L130 168 H230 Z" fill="#ffcf7a" opacity=".16"/>`,
-    grille: `<path d="M152 118 V70 C152 56 208 56 208 70 V118 Z" fill="#050403"/>
-      <path d="M158 118 V64 M168 118 V60 M180 118 V58 M192 118 V60 M202 118 V64 M152 76 H208 M152 98 H208" stroke="#5a5048" stroke-width="3"/>`,
-    aucune: '',
-  }[porte];
+  const w = a.x1 - a.x0, r = w / 2;
+  const voute = `M${a.x0} ${a.y1} V${a.y0 + r} A${r} ${r} 0 0 1 ${a.x1} ${a.y0 + r} V${a.y1} Z`;
+  const h = porte === 'aucune' ? 0 : w / DECOR.portes[porte];
   return `<svg class="decor" viewBox="0 0 360 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 <defs>
- <linearGradient id="${k}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1410"/><stop offset="1" stop-color="#5a4a3a"/></linearGradient>
- <linearGradient id="${k}p" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#120e0b"/><stop offset="1" stop-color="#2e261f"/></linearGradient>
- <linearGradient id="${k}g" x1="0" x2="1"><stop offset="0" stop-color="#5e5042"/><stop offset="1" stop-color="#241d17"/></linearGradient>
- <linearGradient id="${k}d" x1="1" x2="0"><stop offset="0" stop-color="#4a3f34"/><stop offset="1" stop-color="#211a15"/></linearGradient>
- <radialGradient id="${k}t" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
- <radialGradient id="${k}f" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#2a221b"/><stop offset="1" stop-color="#0a0806"/></radialGradient>
- <radialGradient id="${k}l" cx=".5" cy=".7" r=".7"><stop offset="0" stop-color="#fff2c4"/><stop offset=".6" stop-color="#ffc260"/><stop offset="1" stop-color="#b8661a"/></radialGradient>
+ <radialGradient id="${k}t"><stop offset="0" stop-color="#ffb347" stop-opacity=".42"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+ <clipPath id="${k}v"><path d="${voute}"/></clipPath>
 </defs>
-<rect width="360" height="168" fill="url(#${k}f)"/>
-<path d="M0 0 H360 L250 46 H110 Z" fill="url(#${k}p)"/>
-<path d="M0 168 H360 L250 118 H110 Z" fill="url(#${k}s)"/>
-<path d="M0 0 L110 46 V118 L0 168 Z" fill="url(#${k}g)"/>
-<path d="M360 0 L250 46 V118 L360 168 Z" fill="url(#${k}d)"/>
-<rect x="110" y="46" width="140" height="72" fill="#0c0a08"/>
-${fondPorte}
-<g stroke="#1a1410" stroke-width="2" opacity=".8">
- <path d="M0 40 L110 64 M0 80 L110 82 M0 122 L110 100 M360 40 L250 64 M360 80 L250 82 M360 122 L250 100"/>
- <path d="M40 17 V150 M78 32 V134 M320 17 V150 M282 32 V134"/>
- <path d="M60 168 L150 118 M300 168 L210 118 M180 168 V118"/>
-</g>
-<g class="torche"><circle cx="52" cy="62" r="46" fill="url(#${k}t)"/></g>
-<path d="M48 70 h8 l-2 16 h-4 z" fill="#4a3220" stroke="#1a1410" stroke-width="2"/>
-<path class="flamme" d="M52 50 C58 58 58 64 52 70 C46 64 46 58 52 50 Z" fill="#ffcf5a" stroke="#c0601a" stroke-width="1.5"/>
-<ellipse cx="180" cy="148" rx="70" ry="9" fill="#000" opacity=".45"/>
+<image href="decors/${ambiance in DECOR.arches ? ambiance : 'salle'}.webp" width="360" height="168"/>
+${h ? `<image href="decors/porte-${porte}.webp" x="${a.x0}" y="${a.y1 - h}" width="${w}" height="${h}" preserveAspectRatio="none" clip-path="url(#${k}v)"/>` : ''}
+${a.torches.map(([x, y]) => `<circle class="torche" cx="${x}" cy="${y}" r="34" fill="url(#${k}t)"/>`).join('')}
+<ellipse cx="180" cy="152" rx="70" ry="8" fill="#000" opacity=".4"/>
 </svg>`;
 }
 
-// ---------- cases murées de la grille (carré de 48) ----------
+// ---------- cases murées de la grille ----------
 
-/** Pierres maçonnées, décalées d'un rang à l'autre. @param {number} n  graine de teinte */
-function pierres(n) {
-  const T = ['#5a4c3f', '#54473b', '#605243', '#4f4337'];
-  const rangs = [[[0, 22], [24, 48]], [[-12, 10], [12, 34], [36, 60]], [[0, 26], [28, 48]]];
-  let h = '<rect width="48" height="48" fill="#2a231d"/>';
-  rangs.forEach((rg, y) => rg.forEach(([a, b], i) => {
-    const t = T[(n + y * 3 + i) % T.length];
-    const y0 = y * 16 + 1;
-    h += `<rect x="${a + 1}" y="${y0}" width="${b - a - 2}" height="14" rx="2" fill="${t}"/>`;
-    h += `<path d="M${a + 2} ${y0 + 1} H${b - 2}" stroke="#76665a" stroke-width="1.2" opacity=".7"/>`;
-    h += `<path d="M${a + 2} ${y0 + 13} H${b - 2}" stroke="#1e1915" stroke-width="1.2" opacity=".6"/>`;
-  }));
-  return h;
-}
-
-const DECORS_MUR = [
-  // crâne
-  () => `${silhouette([{ d: 'M24 11 C33 11 37 17 36 24 C35 28 32 30 31 31 V35 H17 V31 C16 30 13 28 12 24 C11 17 15 11 24 11 Z', fill: '#e8dcbc' }], 3)}
-  <ellipse cx="19.5" cy="23" rx="3.4" ry="3.8" fill="#1c1410"/><ellipse cx="28.5" cy="23" rx="3.4" ry="3.8" fill="#1c1410"/>
-  <path d="M24 26 l-2 4 h4 Z" fill="#1c1410"/><path d="M20 31 V35 M24 31 V35 M28 31 V35" stroke="#1c1410" stroke-width="1.4"/>
-  <path d="M16 17 C18 14 21 13 23 13" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/>`,
-  // torche murale
-  () => {
-    const l = uid('lueur');
-    return `<defs><radialGradient id="${l}"><stop offset="0" stop-color="#ffb347" stop-opacity=".7"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>
-  <circle cx="24" cy="16" r="20" fill="url(#${l})" class="lueur-mur"/>
-  ${silhouette([{ d: 'M21 22 H27 L26 40 H22 Z', fill: '#6a4428' }, { d: 'M17 30 H31 V34 H17 Z', fill: '#5a5048' }], 3)}
-  <path class="flamme-mur" d="M24 6 C29 12 30 17 24 22 C18 17 19 12 24 6 Z" fill="#ffcf5a" stroke="#c0601a" stroke-width="1.4"/>
-  <path d="M24 12 C26 15 26 17 24 20 C22 17 22 15 24 12 Z" fill="#fff4c2"/>`;
-  },
-  // toile d'araignée dans le coin
-  () => `<g stroke="#d8d2c4" stroke-width=".9" fill="none" opacity=".85">
-  <path d="M0 0 L30 6 M0 0 L22 22 M0 0 L6 30"/>
-  <path d="M9 2 Q8 8 2 9 M17 3 Q15 15 3 17 M25 5 Q21 21 5 25"/></g>
-  <g fill="#1c1410"><circle cx="20" cy="26" r="2.6"/><circle cx="20" cy="23" r="1.6"/></g>
-  <path d="M20 21 V14 M17 25 l-3 -2 M17 27 l-3 2 M23 25 l3 -2 M23 27 l3 2" stroke="#1c1410" stroke-width=".9"/>`,
-  // bougies
-  () => `${silhouette([{ d: 'M13 22 H21 V42 H13 Z', fill: '#efe4c8' }, { d: 'M27 28 H34 V42 H27 Z', fill: '#e6d8b8' }, { d: 'M9 42 H39 V45 H9 Z', fill: '#4a3a2a' }], 2.6)}
-  <path d="M13 22 h8 v3 q-2 3 -3 0 q-2 4 -5 0 Z M27 28 h7 v3 q-2 2 -3 0 q-2 3 -4 0 Z" fill="#fff8e4"/>
-  <path class="flamme-mur" d="M17 12 C20 16 20 19 17 21 C14 19 14 16 17 12 Z" fill="#ffcf5a" stroke="#c0601a" stroke-width="1"/>
-  <path class="flamme-mur" d="M30.5 19 C33 22 33 25 30.5 27 C28 25 28 22 30.5 19 Z" fill="#ffcf5a" stroke="#c0601a" stroke-width="1"/>`,
-  // chaîne et anneau
-  () => `<g fill="none" stroke-linecap="round">
-  ${[4, 11, 18, 25].map((y, i) => `<ellipse cx="24" cy="${y}" rx="${i % 2 ? 1.6 : 3.2}" ry="4.2" stroke="#1c1410" stroke-width="3.6"/><ellipse cx="24" cy="${y}" rx="${i % 2 ? 1.6 : 3.2}" ry="4.2" stroke="#9aa0a6" stroke-width="1.8"/>`).join('')}
-  <circle cx="24" cy="36" r="7" stroke="#1c1410" stroke-width="4"/><circle cx="24" cy="36" r="7" stroke="#9aa0a6" stroke-width="2"/>
-  <path d="M19 33 a6 6 0 0 1 4 -3.5" stroke="#e8ecf0" stroke-width="1.2"/></g>`,
-  // fissure et mousse
-  () => `<path d="M30 0 L26 10 L31 17 L22 28 L25 36 L19 48" fill="none" stroke="#1c1410" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M26 10 L18 14 M22 28 L30 32" stroke="#1c1410" stroke-width="1.4"/>
-  <g fill="#5f7d3a"><circle cx="8" cy="44" r="5"/><circle cx="14" cy="46" r="4"/><circle cx="4" cy="38" r="3.5"/><circle cx="40" cy="6" r="3"/><circle cx="45" cy="9" r="3.5"/></g>
-  <g fill="#86a456"><circle cx="7" cy="42" r="2"/><circle cx="44" cy="7" r="1.5"/></g>`,
-  // os croisés
-  () => {
-    const os = (/** @type {number} */ a) => `<g transform="rotate(${a} 24 24)"><path d="M11 24 H37" stroke="#1c1410" stroke-width="7" stroke-linecap="round"/>
-      <circle cx="10" cy="21" r="4" fill="#1c1410"/><circle cx="10" cy="27" r="4" fill="#1c1410"/><circle cx="38" cy="21" r="4" fill="#1c1410"/><circle cx="38" cy="27" r="4" fill="#1c1410"/>
-      <path d="M11 24 H37" stroke="#e8dcbc" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="10" cy="21" r="2.6" fill="#e8dcbc"/><circle cx="10" cy="27" r="2.6" fill="#e8dcbc"/><circle cx="38" cy="21" r="2.6" fill="#e8dcbc"/><circle cx="38" cy="27" r="2.6" fill="#e8dcbc"/></g>`;
-    return os(35) + os(-35);
-  },
-  // soupirail à barreaux
-  () => `${silhouette([{ d: 'M12 34 V20 C12 10 36 10 36 20 V34 Z', fill: '#0c0a08' }], 3)}
-  <path d="M18 34 V14 M24 34 V12 M30 34 V14 M12 24 H36" stroke="#6a625a" stroke-width="2.4"/>
-  <path d="M10 36 H38" stroke="#1c1410" stroke-width="3"/>`,
-];
-
-/** Une case murée de la grille : la pierre, et un détail de crypte. @param {number} n */
+/** Une case murée de la grille, PEINTE (crypte/murs/mur-<0..7>.webp : crâne, torche, toile,
+ *  bougies, chaîne, fissure et mousse, os croisés, soupirail). @param {number} n */
 export function mur(n) {
-  const i = ((n % DECORS_MUR.length) + DECORS_MUR.length) % DECORS_MUR.length;
-  return `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="none">${pierres(n)}${DECORS_MUR[i]()}</svg>`;
+  const i = ((n % 8) + 8) % 8;
+  return `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="none"><image href="murs/mur-${i}.webp" width="48" height="48" preserveAspectRatio="none"/></svg>`;
 }
 
-// ---------- la porte de la salle (bouton du couloir, 46 × 64) ----------
+// ---------- les cadenas des flèches du couloir ----------
 
 /**
- * Un cadenas accroché à une flèche du couloir. `cle` : en or, il tombe quand la clé est
- * gravée. `monstre` : en fer, griffé de rouge, il tombe quand le monstre est vaincu.
+ * Un cadenas accroché à une flèche du couloir, PEINT. `cle` : en or, il tombe quand la clé est
+ * gravée. `monstre` : en fer, une tête de mort, il tombe quand le monstre est vaincu.
  * `ferme` : en fer, il scelle la salle refermée derrière soi.
  * @param {'cle'|'monstre'|'ferme'} sorte
  */
 export function cadenas(sorte) {
-  const k = uid('cad');
-  const or = sorte === 'cle';
-  const corps = or ? ['#f6dc8a', '#a8761e'] : ['#b4b0aa', '#4e4a46'];
-  // Ce que le cadenas attend se lit dessus : une clé, ou une tête de mort pour le monstre.
-  const marque = sorte === 'cle'
-    ? `<circle cx="8" cy="20.5" r="2.8" fill="none" stroke="${ENCRE}" stroke-width="2"/><path d="M10.6 20.5 H18.5 M16 20.5 V24 M18.5 20.5 V23" stroke="${ENCRE}" stroke-width="2" stroke-linecap="round"/>`
-    : sorte === 'monstre'
-      ? `<path d="M12 14.6 C16.6 14.6 17.6 18 16.8 20.6 C16.4 21.8 15.6 22.4 15.2 23 V25.6 H8.8 V23 C8.4 22.4 7.6 21.8 7.2 20.6 C6.4 18 7.4 14.6 12 14.6 Z" fill="#f4ecd8" stroke="${ENCRE}" stroke-width="1.4"/><circle cx="10" cy="19.6" r="1.6" fill="#c0182a"/><circle cx="14" cy="19.6" r="1.6" fill="#c0182a"/><path d="M10.6 23.2 V25.6 M12 23.2 V25.6 M13.4 23.2 V25.6" stroke="${ENCRE}" stroke-width=".8"/>`
-      : `<path d="M7 18 H17 M7 23 H17" stroke="#2a2622" stroke-width="1.8"/><circle cx="12" cy="20.5" r="1.6" fill="${ENCRE}"/>`;
-  return `<svg viewBox="0 0 24 30" aria-hidden="true"><defs><linearGradient id="${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${corps[0]}"/><stop offset="1" stop-color="${corps[1]}"/></linearGradient></defs>
-<path d="M6.5 14 V9 C6.5 1.5 17.5 1.5 17.5 9 V14" fill="none" stroke="${ENCRE}" stroke-width="4.4"/>
-<path d="M6.5 14 V9 C6.5 1.5 17.5 1.5 17.5 9 V14" fill="none" stroke="#c8c2ba" stroke-width="2"/>
-<rect x="2.5" y="12.5" width="19" height="16" rx="3" fill="url(#${k})" stroke="${ENCRE}" stroke-width="2"/>
-<path d="M5 14.8 H19" stroke="#fff" stroke-width="1.2" opacity=".45" stroke-linecap="round"/>
-${marque}</svg>`;
+  return peinte(`cadenas-${sorte}`, '', '0 0 24 30').replace(' role="img" aria-label=""', ' aria-hidden="true"');
 }

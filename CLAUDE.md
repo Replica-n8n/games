@@ -816,6 +816,15 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   Décor peint à l'essai (pas dans le jeu) : `decor-peint.mjs` (`AMBIANCES`, tirage à graine),
   `maquette-decor.mjs`, et la salle vide à repeindre par Julie avec son gabarit :
   `salle-vierge.mjs` (zones mesurées par `mesure-vue.mjs` : toujours visible x 65 à 295 sur 360).
+  **Donjon PEINT** (1.8.0, planches de Julie repeintes par son générateur d'images) :
+  `node tools/crypte/decoupe-decors.mjs` découpe `donnees/decors/` vers `crypte/decors/` (un fond par
+  difficulté, `AMBIANCE` de dessins.js : caves, crypte, catacombes, abime ; `salle` à l'écran titre ;
+  trois portes), `crypte/icones/` (fond gris détouré par remplissage depuis le bord) et `crypte/murs/`,
+  et refait les icônes de l'app. Les ouvertures des arches sont MESURÉES à l'œil (`OUVERTURES`) : les
+  fonds sont sombres partout, un remplissage automatique débordait sur tout le mur. Une porte se pose à
+  la largeur de l'arche, pied au bas des jambages, coupée par la voûte (`couloir`). Icônes et cases
+  sont une `<image>` DANS un SVG : tout le CSS d'avant s'applique. Planches en jeu et contrôle des
+  images chargées : `planche-decors.mjs`. Objets de décor (`objets.png`) pas encore posés.
   Le donjon d'exemple ne vit plus que dans les tests
   (`tools/crypte/exemple.json`).
   **Donjon du jour, statistiques, partage, réglages** (étape 5, 1.4.0) : tout le calcul est

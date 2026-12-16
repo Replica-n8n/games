@@ -3,7 +3,7 @@
    SHELL, sinon le téléphone garde l'ancienne version. Trois chiffres,
    majeur.mineur.correctif (docs/crypte-versions.md). L'accueil l'affiche,
    demandée au service par message. */
-var VERSION = "crypte-1.7.1";
+var VERSION = "crypte-1.8.0";
 /* Tous nos jeux partagent l'origine replica-n8n.github.io, donc le même
    CacheStorage : le cache porte le nom du jeu et de sa portée, et l'activation ne
    supprime QUE les siens. */
@@ -29,6 +29,33 @@ var SHELL = [
   "./polices/inter.woff2",
   "./manifest.json",
   "./icone-192.png",
+  "./decors/abime.webp",
+  "./decors/catacombes.webp",
+  "./decors/caves.webp",
+  "./decors/crypte.webp",
+  "./decors/porte-fermee.webp",
+  "./decors/porte-grille.webp",
+  "./decors/porte-ouverte.webp",
+  "./decors/salle.webp",
+  "./icones/cadenas-cle.webp",
+  "./icones/cadenas-ferme.webp",
+  "./icones/cadenas-monstre.webp",
+  "./icones/cle.webp",
+  "./icones/coeur-vide.webp",
+  "./icones/coeur.webp",
+  "./icones/coffre.webp",
+  "./icones/gemme.webp",
+  "./icones/lanterne.webp",
+  "./icones/parchemin.webp",
+  "./icones/potion.webp",
+  "./murs/mur-0.webp",
+  "./murs/mur-1.webp",
+  "./murs/mur-2.webp",
+  "./murs/mur-3.webp",
+  "./murs/mur-4.webp",
+  "./murs/mur-5.webp",
+  "./murs/mur-6.webp",
+  "./murs/mur-7.webp",
   "./icone-512.png",
   "./gardiens/meduse-normal.png",
   "./gardiens/meduse-battu.png",

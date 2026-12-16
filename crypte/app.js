@@ -178,7 +178,8 @@ function rendre() {
 
   // Le couloir : la porte du fond, le monstre de la salle regardée.
   const porte = vue >= nb ? 'aucune' : s.open > vue ? 'ouverte' : 'fermee';
-  if (porte !== cleDecor) { $('decor').innerHTML = D.couloir(porte); cleDecor = porte; }
+  const amb = D.AMBIANCE[N.difficulty] || 'salle';
+  if (porte + amb !== cleDecor) { $('decor').innerHTML = D.couloir(porte, amb); cleDecor = porte + amb; }
   fleches(nb);
   const bete = $('bete');
   if (vue < nb) {
@@ -623,7 +624,7 @@ function accueil() {
   ecran = 'accueil';
   $('jeu').hidden = true;
   $('accueil').hidden = false;
-  $('titreVue').innerHTML = D.couloir('ouverte') + '<div class="bete ombre"></div>';
+  $('titreVue').innerHTML = D.couloir('ouverte', 'salle') + '<div class="bete ombre"></div>';
   poserBete(/** @type {HTMLElement} */ ($('titreVue').querySelector('.bete')), nomPropre(N.boss.answer), 'ombre');
   const camp = lireSlot(CLE);
   const reprendre = !!camp && enCours(camp.s);
