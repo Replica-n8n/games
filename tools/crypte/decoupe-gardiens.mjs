@@ -16,12 +16,13 @@ import { fileURLToPath } from 'node:url';
 const ici = path.dirname(fileURLToPath(import.meta.url));
 const SORTIE = path.join(ici, '../../crypte/gardiens');
 /** id, planche, rangée, première colonne (0 ou 3) ; ou id, planche, 'col', numéro de colonne
- *  (planches 3 et 4 : une créature par COLONNE, rangées normal / battu / ombre). */
+ *  (planches 3 et 4 : une créature par COLONNE, rangées normal / battu / ombre) ;
+ *  ou id, planche, 'rang', 0 : une seule créature, normal puis battu côte à côte (Sirène repeinte). */
 export const GARDIENS = [
   ['meduse', 'planche-1.webp', 0, 0], ['cerbere', 'planche-1.webp', 0, 3],
   ['chimere', 'planche-1.webp', 1, 0], ['sorciere', 'planche-1.webp', 1, 3],
   ['fantome', 'planche-1.webp', 2, 0], ['basilic', 'planche-1.webp', 2, 3],
-  ['harpie', 'planche-2.webp', 0, 0], ['sirene', 'planche-2.webp', 0, 3],
+  ['harpie', 'planche-2.webp', 0, 0], ['sirene', 'sirene-2.png', 'rang', 0],
   ['griffon', 'planche-2.webp', 1, 0], ['manticore', 'planche-2.webp', 1, 3],
   ...['rat', 'chauve-souris', 'gelee', 'gobelin', 'orc', 'zombie', 'gargouille', 'troll', 'golem'].map((id, k) => [id, 'planche-3.png', 'col', k]),
   ...['minotaure', 'dragon', 'vampire', 'kraken', 'squelette', 'araignee'].map((id, k) => [id, 'planche-4.png', 'col', k]),
@@ -84,7 +85,8 @@ for (const pl of planches) {
       return { x: x0, y: a, w: x1 - x0 + 1, h: b - a + 1, nb: fig.length };
     }
     return liste.map(({ id, r, c: c0 }) => {
-      const n = r === 'col' ? boiteCol(0, c0) : boite(c0, r), bt = r === 'col' ? boiteCol(1, c0) : boite(c0 + 1, r);
+      const n = r === 'col' ? boiteCol(0, c0) : r === 'rang' ? boiteCol(0, 0) : boite(c0, r);
+      const bt = r === 'col' ? boiteCol(1, c0) : r === 'rang' ? boiteCol(0, 1) : boite(c0 + 1, r);
       let w = Math.max(n.w, bt.w) + 2 * MARGE, h = Math.max(n.h, bt.h) + 2 * MARGE;
       const A = Math.min(LARGE_MAX, Math.max(200 / 210, w / h));
       if (w / h > A) h = Math.ceil(w / A); else w = Math.ceil(h * A);
