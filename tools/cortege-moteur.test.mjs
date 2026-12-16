@@ -1436,7 +1436,7 @@ test('pillard : sa torche vole devant le meneur, la case brûle et blesse qui y 
 
 test('pillard : jamais de torche dans un mur, rien quand il est sonné', () => {
   const S = calme([[2, 6]]);
-  S.walls = WORLDS[0].walls; // une ruine en (2,4)-(3,4)
+  S.walls = WORLDS[0].walls; // une maison de (2,3) à (3,4) : la case visée (2,3) en est
   S.dir = { x: 0, y: -1 };
   const e = spawn(S, 'pillard', true);
   e.feuT = 0;
@@ -1456,4 +1456,13 @@ test('pillard : la fin de vague éteint tout', () => {
   tick(S, TICK);
   assert.equal(S.phase, 'upgrade');
   assert.equal(S.braises.length + S.torches.length, 0);
+});
+
+test('monstres : une maison de 2×2 ne les arrête plus, ils la contournent (1.8.2)', () => {
+  const S = calme([[3, 8]]);
+  S.walls = WORLDS[0].walls; // une maison de (2,3) à (3,4), juste entre le monstre et le héros
+  const e = spawn(S, 'rat', false);
+  e.x = 3; e.y = 1.5; e.cd = 99;
+  for (let i = 0; i < 600 && e.y < 5.5; i++) updateEnemies(S, 1 / 60);
+  assert.ok(e.y >= 5.5, `il est passé derrière la maison (y = ${e.y.toFixed(2)})`);
 });

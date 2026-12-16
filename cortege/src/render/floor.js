@@ -2,6 +2,7 @@
 import { mulberry32 } from '../core/rng.js';
 import { WORLDS } from '../core/worlds.js';
 import { PAL16 } from './pixels16.js';
+import { peindreVillage } from './village.js';
 
 /**
  * Les détails du sol, dessinés comme les personnages : 1 = clair du monde, 2 = moyen,
@@ -40,6 +41,7 @@ export function paintFloor(c, v) {
   const g = c.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const r = mulberry32(7 + v.world), u = T / 16;
+  if (peindreVillage(g, W.id, cols, rows, T, W.walls, r)) return;
   const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w * u, h * u); };
   const lettre = (ch) => (ch === '1' ? P.d2 : ch === '2' ? P.d1 : ch === '3' ? P.joint : PAL16[ch]);
   const mini = (X, Y, m) => m.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') px(X + i * u, Y + j * u, 1, 1, lettre(ch)); }));

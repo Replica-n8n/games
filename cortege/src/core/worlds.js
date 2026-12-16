@@ -39,9 +39,11 @@ const MUD = [[3, 3], [4, 3], [3, 4], [4, 4], [8, 3], [9, 3], [8, 4], [9, 4],
   [1, 10], [2, 10], [1, 11], [2, 11], [10, 10], [11, 10], [10, 11], [11, 11],
   [5, 14], [6, 14], [7, 14], [6, 15]];
 
-/** Ruines du village : quatre pans de mur de 2 cases, loin du centre et du chemin de
- *  réentrée. Peu nombreuses : c'est le premier lieu, et un choc coûte le meneur. */
-const RUINES = [[2, 4], [9, 4], [2, 14], [9, 14]].flatMap(([x, y]) => [[x, y], [x + 1, y]]);
+/** Maisons du village : quatre maisons qui brûlent, de 2×2 cases, loin du centre et du chemin
+ *  de réentrée. Peu nombreuses : c'est le premier lieu, et un choc coûte le meneur. Jusqu'en
+ *  1.8.1, des pans de ruine de 2×1 : sur téléphone on ne voyait que « des obstacles qui ne font
+ *  pas de sens » (Julie) ; une maison ne se lit que sur 2×2 (render/village.js). */
+const RUINES = [[2, 3], [9, 3], [2, 14], [9, 14]].flatMap(([x, y]) => [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]);
 
 export const WORLDS = [
   /** extra : monstres propres au lieu, [type, part des apparitions] ; fretin : ses essaims ;

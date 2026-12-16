@@ -4,7 +4,7 @@ import { WORLDS } from '../core/worlds.js';
 
 /** La nuit de chaque monde, posée en multiplication sur le plateau. Réglées par la
  *  mesure de contraste de tools/cortege-lumiere-voir.mjs, jamais à l'œil. */
-export const TEINTES = { village: '#4a4070', plaine: '#3c4478', crypte: '#363a6c', marais: '#34505c' };
+export const TEINTES = { village: '#5c4c80', plaine: '#3c4478', crypte: '#363a6c', marais: '#34505c' };
 
 /** Rayons en cases. La lumière d'un héros grandit avec son palier : elle dit sa force. */
 export const LUMIERE = {
