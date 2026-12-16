@@ -20,6 +20,8 @@ export const GARDIENS = [
   ['meduse', 'planche-1.webp', 0, 0], ['cerbere', 'planche-1.webp', 0, 3],
   ['chimere', 'planche-1.webp', 1, 0], ['sorciere', 'planche-1.webp', 1, 3],
   ['fantome', 'planche-1.webp', 2, 0], ['basilic', 'planche-1.webp', 2, 3],
+  ['harpie', 'planche-2.webp', 0, 0], ['sirene', 'planche-2.webp', 0, 3],
+  ['griffon', 'planche-2.webp', 1, 0], ['manticore', 'planche-2.webp', 1, 3],
 ];
 const MARGE = 4; // pixels transparents autour de la figure
 

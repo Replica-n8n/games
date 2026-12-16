@@ -1484,6 +1484,7 @@ ${silhouette([
  */
 export const PORTRAITS = /** @type {Record<string, string>} */ ({
   'Méduse': 'meduse', 'Cerbère': 'cerbere', 'Chimère': 'chimere', 'Sorcière': 'sorciere', 'Fantôme': 'fantome', 'Basilic': 'basilic',
+  'Harpie': 'harpie', 'Sirène': 'sirene', 'Griffon': 'griffon', 'Manticore': 'manticore',
 });
 /** État d'un portrait : debout, battu, ou silhouette tant que le gardien n'est pas démasqué. */
 /** @typedef {'normal'|'battu'|'ombre'} EtatPortrait */
