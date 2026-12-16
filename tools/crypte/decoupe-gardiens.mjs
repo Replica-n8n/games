@@ -15,14 +15,20 @@ import { fileURLToPath } from 'node:url';
 
 const ici = path.dirname(fileURLToPath(import.meta.url));
 const SORTIE = path.join(ici, '../../crypte/gardiens');
-/** id, planche, rangée, première colonne (0 ou 3) */
+/** id, planche, rangée, première colonne (0 ou 3) ; ou id, planche, 'col', numéro de colonne
+ *  (planches 3 et 4 : une créature par COLONNE, rangées normal / battu / ombre). */
 export const GARDIENS = [
   ['meduse', 'planche-1.webp', 0, 0], ['cerbere', 'planche-1.webp', 0, 3],
   ['chimere', 'planche-1.webp', 1, 0], ['sorciere', 'planche-1.webp', 1, 3],
   ['fantome', 'planche-1.webp', 2, 0], ['basilic', 'planche-1.webp', 2, 3],
   ['harpie', 'planche-2.webp', 0, 0], ['sirene', 'planche-2.webp', 0, 3],
   ['griffon', 'planche-2.webp', 1, 0], ['manticore', 'planche-2.webp', 1, 3],
+  ...['rat', 'chauve-souris', 'gelee', 'gobelin', 'orc', 'zombie', 'gargouille', 'troll', 'golem'].map((id, k) => [id, 'planche-3.png', 'col', k]),
+  ...['minotaure', 'dragon', 'vampire', 'kraken', 'squelette', 'araignee'].map((id, k) => [id, 'planche-4.png', 'col', k]),
 ];
+/** Alpha au-dessus duquel un pixel compte comme dessin, et sous lequel il est effacé. Les planches
+ *  3 et 4 (PNG) ont un voile à moitié transparent autour des figures ; les webp n'en ont pas. */
+const SEUILS = (/** @type {string} */ pl) => (pl.endsWith('.png') ? { SEUIL: 140, VOILE: 90 } : { SEUIL: 24, VOILE: 0 });
 const MARGE = 4; // pixels transparents autour de la figure
 
 fs.mkdirSync(SORTIE, { recursive: true });
@@ -30,15 +36,17 @@ const nav = await chromium.launch();
 const page = await nav.newPage();
 const planches = [...new Set(GARDIENS.map((g) => g[1]))];
 for (const pl of planches) {
-  const src = 'data:image/webp;base64,' + fs.readFileSync(path.join(ici, 'donnees/gardiens', pl)).toString('base64');
+  const src = `data:image/${pl.endsWith('.png') ? 'png' : 'webp'};base64,` + fs.readFileSync(path.join(ici, 'donnees/gardiens', pl)).toString('base64');
   const liste = GARDIENS.filter((g) => g[1] === pl).map(([id, , r, c]) => ({ id, r, c }));
-  const res = await page.evaluate(async ({ src, liste, MARGE }) => {
+  const res = await page.evaluate(async ({ src, liste, MARGE, SEUIL, VOILE }) => {
     const im = new Image(); im.src = src; await im.decode();
     const W = im.width, H = im.height;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
     const d = x.getImageData(0, 0, W, H).data;
-    const plein = (i, j) => d[(j * W + i) * 4 + 3] > 24;
+    const plein = (i, j) => d[(j * W + i) * 4 + 3] > SEUIL;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < VOILE) d[i] = 0;
+    x.putImageData(new ImageData(d, W, H), 0, 0);
     /** Suites de valeurs non nulles d'un profil. */
     const suites = (/** @type {number[]} */ a) => { const o = []; let s = -1; a.forEach((v, i) => { if (v && s < 0) s = i; if (!v && s >= 0) { o.push([s, i - 1]); s = -1; } }); if (s >= 0) o.push([s, a.length - 1]); return o; };
     const col = Array.from({ length: W }, (_, i) => { let n = 0; for (let j = 0; j < H; j++) if (plein(i, j)) n++; return n; });
@@ -56,8 +64,22 @@ for (const pl of planches) {
       let a = x1, b = x0; for (let j = fy0; j <= fy1; j++) for (let i = x0; i <= x1; i++) if (plein(i, j)) { if (i < a) a = i; if (i > b) b = i; }
       return { x: a, y: fy0, w: b - a + 1, h: fy1 - fy0 + 1, libelle: lib };
     }
+    /** Mode colonnes : dans la rangée r, la k-ième figure (libellé retiré, trous de moins de 14 px fusionnés). */
+    function boiteCol(r, k) {
+      const [y0, y1] = bandes[r];
+      const p = []; for (let j = y0; j <= y1; j++) { let n = 0; for (let i = 0; i < W; i++) if (plein(i, j)) n++; p.push(n); }
+      const s = suites(p).map(([a, b]) => [a + y0, b + y0]);
+      const fy0 = s[0][0], fy1 = s.length > 1 ? s[s.length - 2][1] : s[0][1];
+      const q = []; for (let i = 0; i < W; i++) { let n = 0; for (let j = fy0; j <= fy1; j++) if (plein(i, j)) n++; q.push(n); }
+      const cs = []; for (const t of suites(q)) { const der = cs[cs.length - 1]; if (der && t[0] - der[1] < 14) der[1] = t[1]; else cs.push([...t]); }
+      const fig = cs.filter(([a, b]) => b - a > 25);
+      if (fig.length <= k) throw new Error(`rangée ${r} : ${fig.length} figures, il en faut ${k + 1}`);
+      const [x0, x1] = fig[k];
+      let a = H, b = 0; for (let j = fy0; j <= fy1; j++) for (let i = x0; i <= x1; i++) if (plein(i, j)) { if (j < a) a = j; if (j > b) b = j; }
+      return { x: x0, y: a, w: x1 - x0 + 1, h: b - a + 1, nb: fig.length };
+    }
     return liste.map(({ id, r, c: c0 }) => {
-      const n = boite(c0, r), bt = boite(c0 + 1, r);
+      const n = r === 'col' ? boiteCol(0, c0) : boite(c0, r), bt = r === 'col' ? boiteCol(1, c0) : boite(c0 + 1, r);
       let w = Math.max(n.w, bt.w) + 2 * MARGE, h = Math.max(n.h, bt.h) + 2 * MARGE;
       if (w / h > 200 / 210) h = Math.ceil((w * 210) / 200); else w = Math.ceil((h * 200) / 210);
       const poser = (/** @type {{x:number,y:number,w:number,h:number}} */ b, noir) => {
@@ -69,7 +91,7 @@ for (const pl of planches) {
       };
       return { id, w, h, normal: n, battu: bt, png: { normal: poser(n, false), battu: poser(bt, false), ombre: poser(n, true) } };
     });
-  }, { src, liste, MARGE });
+  }, { src, liste, MARGE, ...SEUILS(pl) });
   for (const g of res) {
     for (const [etat, url] of Object.entries(g.png)) fs.writeFileSync(path.join(SORTIE, `${g.id}-${etat}.png`), Buffer.from(url.split(',')[1], 'base64'));
     console.log(`${g.id} : toile ${g.w}×${g.h}, normal ${g.normal.w}×${g.normal.h} en (${g.normal.x}, ${g.normal.y}), battu ${g.battu.w}×${g.battu.h} en (${g.battu.x}, ${g.battu.y})`);

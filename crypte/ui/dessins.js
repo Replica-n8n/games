@@ -1485,6 +1485,10 @@ ${silhouette([
 export const PORTRAITS = /** @type {Record<string, string>} */ ({
   'Méduse': 'meduse', 'Cerbère': 'cerbere', 'Chimère': 'chimere', 'Sorcière': 'sorciere', 'Fantôme': 'fantome', 'Basilic': 'basilic',
   'Harpie': 'harpie', 'Sirène': 'sirene', 'Griffon': 'griffon', 'Manticore': 'manticore',
+  'Minotaure': 'minotaure', 'Dragon': 'dragon', 'Vampire': 'vampire', 'Kraken': 'kraken', 'Squelette': 'squelette', 'Araignée': 'araignee',
+  // monstres de salle (planche 3, 2026-12-16)
+  'Rat': 'rat', 'Chauve-souris': 'chauve-souris', 'Gelée': 'gelee', 'Gobelin': 'gobelin', 'Orc': 'orc', 'Zombie': 'zombie',
+  'Gargouille': 'gargouille', 'Troll': 'troll', 'Golem': 'golem',
 });
 /** État d'un portrait : debout, battu, ou silhouette tant que le gardien n'est pas démasqué. */
 /** @typedef {'normal'|'battu'|'ombre'} EtatPortrait */

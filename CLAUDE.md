@@ -803,6 +803,10 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   CSS. `PORTRAITS` (`ui/dessins.js`) liste les gardiens peints, `poserBete` (`app.js`) pose
   l'image ou le SVG, et remet le SVG si l'image ne charge pas. Chaque PNG doit être dans SHELL.
   Résolution : une figure de ~200 px est agrandie ~×2,2 sur un Pixel ; viser 450 à 500 px.
+  Depuis 1.7.0 TOUT est peint (16 gardiens + 9 monstres de salle, `PORTRAITS`) ; le SVG ne sert
+  plus qu'en secours. Planches 3 et 4 : une créature par COLONNE (mode `'col'`), PNG avec un voile
+  à moitié transparent effacé par `SEUILS` (les webp gardent l'ancien seuil : leurs découpes ne
+  bougent pas). Planche en jeu : `planche-peints.mjs [id,id]`.
   **Définitions longues** (1.6.0) : `donnees/definitions-longues.tsv` (MOT, puis des définitions
   séparées par `|`, écrites à la main, jamais le mot dedans) ; `pack.mjs` met dans `w.long` la
   suivante à chaque apparition du mot dans le pack, la barre `#indice` l'affiche (la case garde

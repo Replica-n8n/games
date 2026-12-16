@@ -3,7 +3,7 @@
    SHELL, sinon le téléphone garde l'ancienne version. Trois chiffres,
    majeur.mineur.correctif (docs/crypte-versions.md). L'accueil l'affiche,
    demandée au service par message. */
-var VERSION = "crypte-1.6.1";
+var VERSION = "crypte-1.7.0";
 /* Tous nos jeux partagent l'origine replica-n8n.github.io, donc le même
    CacheStorage : le cache porte le nom du jeu et de sa portée, et l'activation ne
    supprime QUE les siens. */
@@ -59,7 +59,52 @@ var SHELL = [
   "./gardiens/griffon-ombre.png",
   "./gardiens/manticore-normal.png",
   "./gardiens/manticore-battu.png",
-  "./gardiens/manticore-ombre.png"
+  "./gardiens/manticore-ombre.png",
+  "./gardiens/minotaure-normal.png",
+  "./gardiens/minotaure-battu.png",
+  "./gardiens/minotaure-ombre.png",
+  "./gardiens/dragon-normal.png",
+  "./gardiens/dragon-battu.png",
+  "./gardiens/dragon-ombre.png",
+  "./gardiens/vampire-normal.png",
+  "./gardiens/vampire-battu.png",
+  "./gardiens/vampire-ombre.png",
+  "./gardiens/kraken-normal.png",
+  "./gardiens/kraken-battu.png",
+  "./gardiens/kraken-ombre.png",
+  "./gardiens/squelette-normal.png",
+  "./gardiens/squelette-battu.png",
+  "./gardiens/squelette-ombre.png",
+  "./gardiens/araignee-normal.png",
+  "./gardiens/araignee-battu.png",
+  "./gardiens/araignee-ombre.png",
+  "./gardiens/rat-normal.png",
+  "./gardiens/rat-battu.png",
+  "./gardiens/rat-ombre.png",
+  "./gardiens/chauve-souris-normal.png",
+  "./gardiens/chauve-souris-battu.png",
+  "./gardiens/chauve-souris-ombre.png",
+  "./gardiens/gelee-normal.png",
+  "./gardiens/gelee-battu.png",
+  "./gardiens/gelee-ombre.png",
+  "./gardiens/gobelin-normal.png",
+  "./gardiens/gobelin-battu.png",
+  "./gardiens/gobelin-ombre.png",
+  "./gardiens/orc-normal.png",
+  "./gardiens/orc-battu.png",
+  "./gardiens/orc-ombre.png",
+  "./gardiens/zombie-normal.png",
+  "./gardiens/zombie-battu.png",
+  "./gardiens/zombie-ombre.png",
+  "./gardiens/gargouille-normal.png",
+  "./gardiens/gargouille-battu.png",
+  "./gardiens/gargouille-ombre.png",
+  "./gardiens/troll-normal.png",
+  "./gardiens/troll-battu.png",
+  "./gardiens/troll-ombre.png",
+  "./gardiens/golem-normal.png",
+  "./gardiens/golem-battu.png",
+  "./gardiens/golem-ombre.png"
 ];
 
 self.addEventListener("install", function(e){
