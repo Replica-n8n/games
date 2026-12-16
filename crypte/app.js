@@ -258,8 +258,10 @@ function poserBete(boite, nom, etat) {
   const img = D.portrait(nom, etat);
   boite.innerHTML = img || svg();
   boite.classList.toggle('peinte', !!img);
+  const f = img && D.format(nom);
+  boite.style.aspectRatio = f ? String(f) : '';
   const el = boite.querySelector('img.peint');
-  if (el) el.addEventListener('error', () => { boite.innerHTML = svg(); boite.classList.remove('peinte'); }, { once: true });
+  if (el) el.addEventListener('error', () => { boite.innerHTML = svg(); boite.classList.remove('peinte'); boite.style.aspectRatio = ''; }, { once: true });
 }
 
 /** @param {number} k */

@@ -30,15 +30,20 @@ export const GARDIENS = [
  *  3 et 4 (PNG) ont un voile à moitié transparent autour des figures ; les webp n'en ont pas. */
 const SEUILS = (/** @type {string} */ pl) => (pl.endsWith('.png') ? { SEUIL: 140, VOILE: 90 } : { SEUIL: 24, VOILE: 0 });
 const MARGE = 4; // pixels transparents autour de la figure
+/** Une créature plus large que haute garde sa largeur jusqu'à ce format (la boîte s'élargit
+ *  dans le jeu, FORMATS de dessins.js) : sinon chauve-souris et dragon y paraissaient minuscules. */
+const LARGE_MAX = 1.45;
 
 fs.mkdirSync(SORTIE, { recursive: true });
 const nav = await chromium.launch();
 const page = await nav.newPage();
 const planches = [...new Set(GARDIENS.map((g) => g[1]))];
+/** @type {Record<string, number>} */
+const formats = {};
 for (const pl of planches) {
   const src = `data:image/${pl.endsWith('.png') ? 'png' : 'webp'};base64,` + fs.readFileSync(path.join(ici, 'donnees/gardiens', pl)).toString('base64');
   const liste = GARDIENS.filter((g) => g[1] === pl).map(([id, , r, c]) => ({ id, r, c }));
-  const res = await page.evaluate(async ({ src, liste, MARGE, SEUIL, VOILE }) => {
+  const res = await page.evaluate(async ({ src, liste, MARGE, LARGE_MAX, SEUIL, VOILE }) => {
     const im = new Image(); im.src = src; await im.decode();
     const W = im.width, H = im.height;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -81,7 +86,8 @@ for (const pl of planches) {
     return liste.map(({ id, r, c: c0 }) => {
       const n = r === 'col' ? boiteCol(0, c0) : boite(c0, r), bt = r === 'col' ? boiteCol(1, c0) : boite(c0 + 1, r);
       let w = Math.max(n.w, bt.w) + 2 * MARGE, h = Math.max(n.h, bt.h) + 2 * MARGE;
-      if (w / h > 200 / 210) h = Math.ceil((w * 210) / 200); else w = Math.ceil((h * 200) / 210);
+      const A = Math.min(LARGE_MAX, Math.max(200 / 210, w / h));
+      if (w / h > A) h = Math.ceil(w / A); else w = Math.ceil(h * A);
       const poser = (/** @type {{x:number,y:number,w:number,h:number}} */ b, noir) => {
         const t = document.createElement('canvas'); t.width = w; t.height = h;
         const k = t.getContext('2d');
@@ -89,12 +95,18 @@ for (const pl of planches) {
         if (noir) { k.globalCompositeOperation = 'source-in'; k.fillStyle = '#000'; k.fillRect(0, 0, w, h); }
         return t.toDataURL('image/png');
       };
-      return { id, w, h, normal: n, battu: bt, png: { normal: poser(n, false), battu: poser(bt, false), ombre: poser(n, true) } };
+      return { id, w, h, A, normal: n, battu: bt, png: { normal: poser(n, false), battu: poser(bt, false), ombre: poser(n, true) } };
     });
-  }, { src, liste, MARGE, ...SEUILS(pl) });
+  }, { src, liste, MARGE, LARGE_MAX, ...SEUILS(pl) });
   for (const g of res) {
+    if (g.A > 200 / 210 + 0.01) formats[g.id] = +g.A.toFixed(3);
     for (const [etat, url] of Object.entries(g.png)) fs.writeFileSync(path.join(SORTIE, `${g.id}-${etat}.png`), Buffer.from(url.split(',')[1], 'base64'));
     console.log(`${g.id} : toile ${g.w}×${g.h}, normal ${g.normal.w}×${g.normal.h} en (${g.normal.x}, ${g.normal.y}), battu ${g.battu.w}×${g.battu.h} en (${g.battu.x}, ${g.battu.y})`);
   }
 }
 await nav.close();
+// Les formats larges sont écrits dans dessins.js, entre les deux repères.
+const fd = path.join(ici, '../../crypte/ui/dessins.js');
+const js = fs.readFileSync(fd, 'utf8').replace(/\/\*FORMATS\*\/[\s\S]*?\/\*FIN\*\//, `/*FORMATS*/${JSON.stringify(formats)}/*FIN*/`);
+fs.writeFileSync(fd, js);
+console.log('formats larges :', JSON.stringify(formats));

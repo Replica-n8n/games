@@ -31,14 +31,16 @@ const boite = await page.evaluate(() => { const r = /** @type {HTMLElement} */ (
 const imgs = [];
 for (const [nom, id] of liste) {
   for (const etat of ['normal', 'battu', 'ombre']) {
-    const ok = await page.evaluate(({ nom, id, etat }) => new Promise((r) => {
+    const f = D.format(nom);
+    const ok = await page.evaluate(({ nom, id, etat, f }) => new Promise((r) => {
       const b = /** @type {HTMLElement} */ (document.getElementById('bete'));
+      b.style.aspectRatio = f ? String(f) : '';
       b.innerHTML = `<img class="peint" src="gardiens/${id}-${etat}.png" alt="">`;
       b.className = 'bete peinte' + (etat === 'battu' ? ' mort' : etat === 'ombre' ? ' ombre' : '');
       /** @type {HTMLElement} */ (document.querySelector('#cible .nom') || document.body).textContent = etat === 'ombre' ? '???' : nom;
       const im = /** @type {HTMLImageElement} */ (b.querySelector('img'));
       im.onload = () => r(im.naturalWidth > 0); im.onerror = () => r(false);
-    }), { nom, id, etat });
+    }), { nom, id, etat, f });
     if (!ok) { console.log(`FAUTE : ${id}-${etat} ne charge pas`); fautes++; }
     await page.waitForTimeout(150);
     imgs.push('data:image/png;base64,' + (await page.screenshot({ clip: boite })).toString('base64'));
