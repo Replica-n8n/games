@@ -45,6 +45,7 @@ var SHELL = [
   "./src/render/lumiere.js",
   "./src/render/lumieres.js",
   "./src/render/village.js",
+  "./src/render/anim.js",
   "./src/render/pixels.js",
   "./src/render/sprites.js",
   "./src/render/pixels16.js",

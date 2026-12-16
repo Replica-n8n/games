@@ -5,6 +5,7 @@ import { peindreLumiere } from './lumiere.js';
 import { drawFx, drawSol, view, fxLumieres } from './fx.js';
 import { paintFloor } from './floor.js';
 import { animerDecor, feuxDecor } from './village.js';
+import { poseMonstre, griffure, poussiere, dessinerPoussiere, ANIM } from './anim.js';
 import { CHEFS, FROG } from '../core/balance.js';
 import { CLASS_COLORS } from './pixels.js';
 
@@ -45,6 +46,12 @@ const REGARD = new WeakMap();
 function spr(img, cx, cy, sc, c = ctx) {
   const s = T * sc * 18 / 16;
   c.drawImage(img, Math.round(cx * T - s / 2), Math.round(cy * T - s / 2), Math.round(s), Math.round(s));
+}
+/** Comme spr, étiré de sx × sy, les pieds restant posés. */
+function sprEtire(img, cx, cy, sc, sx, sy) {
+  if (sx === 1 && sy === 1) { spr(img, cx, cy, sc); return; }
+  const s = T * sc * 18 / 16, w = s * sx, h = s * sy;
+  ctx.drawImage(img, Math.round(cx * T - w / 2), Math.round(cy * T + s / 2 - h), Math.round(w), Math.round(h));
 }
 function shadow(cx, cy, w) {
   ctx.fillStyle = '#0007';
@@ -220,6 +227,7 @@ export function drawFrame(S, lead, now) {
     }
   }
 
+  if (ANIM.variante === 'b') dessinerPoussiere(ctx, T, now);
   for (const e of S.en) {
     const sc = e.sz > 1 ? 1.7 : e.type === 'bat' || e.type === 'wisp' ? 0.7 : e.type === 'orc' || e.type === 'torche' ? 0.95 : 0.78;
     shadow(e.x, e.y + (e.sz < 1 ? 0.1 : 0), e.sz > 1 ? 1.8 : e.sz < 1 ? 0.5 : 0.9);
@@ -232,10 +240,22 @@ export function drawFrame(S, lead, now) {
     if (e.type === 'wisp') { ctx.fillStyle = '#9ef0ff22'; ctx.beginPath(); ctx.arc(e.x * T, (e.y - 0.15) * T, T * 0.5, 0, 7); ctx.fill(); }
     // Ralenti par la Tempête : un cercle de givre au sol.
     if (e.slowT > 0) { ctx.fillStyle = '#9ef0ff44'; ctx.beginPath(); ctx.ellipse(e.x * T, (e.y + 0.3) * T, T * 0.45 * sc, T * 0.18 * sc, 0, 0, 7); ctx.fill(); }
-    spr(e.fl > 0 ? SPW[e.type] : SPR[e.type], e.x, e.y - 0.05 + fly, sc);
-    // Dans la nuit, un monstre garde un peu de sa couleur de jour (RAPPEL), un liseré de
-    // lune et ses yeux qui brillent : mesuré par tools/cortege-lumiere-voir.mjs.
-    if (NUIT[e.type] && !(e.fl > 0)) apres.push(() => spr(NUIT[e.type], e.x, e.y - 0.05 + fly, sc));
+    // Marche, élan du coup (render/anim.js, essai) : rien quand ANIM.variante est vide.
+    const po = poseMonstre(e, now, view.reduced);
+    if (po) {
+      const ex = e.x + po.dx, ey = e.y - 0.05 + fly + po.dy, im = po.img;
+      if (po.leve) { const l = po.leve; apres.push(() => { ctx.fillStyle = `rgba(255,190,80,${(0.55 * l).toFixed(2)})`; ctx.beginPath(); ctx.arc((ex + 0.3 * sc) * T, (ey - 0.42 * sc) * T, T * (0.2 + 0.25 * l) * sc, 0, 7); ctx.fill(); }); }
+      sprEtire(e.fl > 0 ? (im ? im.w : SPW[e.type]) : im ? im.n : SPR[e.type], ex, ey, sc, po.sx, po.sy);
+      const nu = im ? im.nuit : NUIT[e.type];
+      if (nu && !(e.fl > 0)) apres.push(() => sprEtire(nu, ex, ey, sc, po.sx, po.sy));
+      if (po.coup) { const c = po.coup; apres.push(() => griffure(ctx, T, c, e.ph)); }
+      if (po.pas && ANIM.variante === 'b' && !view.reduced && !fly && e.sz <= 1) poussiere(e.x, e.y + 0.32 * sc, po.g, now);
+    } else {
+      spr(e.fl > 0 ? SPW[e.type] : SPR[e.type], e.x, e.y - 0.05 + fly, sc);
+      // Dans la nuit, un monstre garde un peu de sa couleur de jour (RAPPEL), un liseré de
+      // lune et ses yeux qui brillent : mesuré par tools/cortege-lumiere-voir.mjs.
+      if (NUIT[e.type] && !(e.fl > 0)) apres.push(() => spr(NUIT[e.type], e.x, e.y - 0.05 + fly, sc));
+    }
     // Embrasement : les flammes ; après, roussi (une ombre brune qui s'efface).
     if (e.fire > 0 && !(e.fireWait > 0)) {
       ctx.fillStyle = '#ff7a2a55'; ctx.beginPath(); ctx.arc(e.x * T, (e.y - 0.15) * T, T * 0.55 * sc, 0, 7); ctx.fill();
