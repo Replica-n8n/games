@@ -106,9 +106,36 @@ for (const pl of planches) {
     console.log(`${g.id} : toile ${g.w}×${g.h}, normal ${g.normal.w}×${g.normal.h} en (${g.normal.x}, ${g.normal.y}), battu ${g.battu.w}×${g.battu.h} en (${g.battu.x}, ${g.battu.y})`);
   }
 }
+// Chute des battus : un battu couché a souvent un objet tombé DEVANT lui (l'os du Rat, la hache du
+// Minotaure) qui touche le bas de l'image, et le corps flottait au-dessus de l'ombre (vu par Julie).
+// On mesure le bas du plus grand morceau d'un seul tenant (le corps) : le jeu descend l'image d'autant,
+// le corps se pose là où étaient les pieds, l'objet tombé passe un peu plus bas, devant lui.
+/** @type {Record<string, number>} */
+const chutes = {};
+for (const [id] of GARDIENS) {
+  const src = 'data:image/png;base64,' + fs.readFileSync(path.join(SORTIE, `${id}-battu.png`)).toString('base64');
+  const { H, bas, corps } = await page.evaluate(async (src) => {
+    const im = new Image(); im.src = src; await im.decode();
+    const W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, W, H).data;
+    const plein = new Uint8Array(W * H); let bas = 0;
+    for (let q = 0; q < W * H; q++) if (d[q * 4 + 3] > 140) { plein[q] = 1; bas = Math.max(bas, (q / W) | 0); }
+    const vu = new Uint8Array(W * H); let gros = 0, corps = 0;
+    for (let q = 0; q < W * H; q++) {
+      if (!plein[q] || vu[q]) continue;
+      let n = 0, b = 0; const pile = [q];
+      while (pile.length) { const k = /** @type {number} */ (pile.pop()); if (k < 0 || k >= W * H || vu[k] || !plein[k]) continue; vu[k] = 1; n++; const j = (k / W) | 0, i = k % W; if (j > b) b = j; if (i > 0) pile.push(k - 1); if (i < W - 1) pile.push(k + 1); pile.push(k - W, k + W); }
+      if (n > gros) { gros = n; corps = b; }
+    }
+    return { H, bas, corps };
+  }, src);
+  if (bas - corps >= 2) chutes[id] = +((bas - corps) / H * 100).toFixed(2);
+}
+console.log('chutes des battus (% de la hauteur) :', JSON.stringify(chutes));
 await nav.close();
 // Les formats larges sont écrits dans dessins.js, entre les deux repères.
 const fd = path.join(ici, '../../crypte/ui/dessins.js');
-const js = fs.readFileSync(fd, 'utf8').replace(/\/\*FORMATS\*\/[\s\S]*?\/\*FIN\*\//, `/*FORMATS*/${JSON.stringify(formats)}/*FIN*/`);
+const js = fs.readFileSync(fd, 'utf8').replace(/\/\*FORMATS\*\/[\s\S]*?\/\*FIN\*\//, `/*FORMATS*/${JSON.stringify(formats)}/*FIN*/`)
+  .replace(/\/\*CHUTES\*\/[\s\S]*?\/\*FIN\*\//, `/*CHUTES*/${JSON.stringify(chutes)}/*FIN*/`);
 fs.writeFileSync(fd, js);
 console.log('formats larges :', JSON.stringify(formats));

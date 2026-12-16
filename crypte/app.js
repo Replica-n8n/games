@@ -214,15 +214,17 @@ function rendre() {
 function fleches(nb) {
   const av = $('avancer'), vc = $('vCle'), vm = $('vMob');
   if (!vc.firstChild) { vc.innerHTML = D.cadenas('cle'); vm.innerHTML = D.cadenas('monstre'); $('vFerme').innerHTML = D.cadenas('ferme'); }
-  av.hidden = vue >= nb;
+  // Salle finie : le grand bouton « Salle N » sous la grille avance déjà (indice()) ; la flèche
+  // le doublait (vu par Julie). Elle ne reste que pour passer une salle ouverte mais pas finie.
+  av.hidden = vue >= nb || suiteEnBas();
   if (vue < nb) {
     const cle = cleGravee(N, s, vue), mob = s.mon[vue] <= 0, libre = s.open > vue;
     if (verrous.vue !== vue) {
       for (const el of [vc, vm]) el.classList.remove('parti', 'refus');
       av.classList.remove('arrive');
     } else {
-      if (cle && !verrous.cle) rejouer(vc, 'parti');
-      if (mob && !verrous.mob) rejouer(vm, 'parti');
+      if (cle && !verrous.cle) partir(vc);
+      if (mob && !verrous.mob) partir(vm);
       if (libre && !verrous.libre) rejouer(av, 'arrive');
     }
     verrous = { vue, cle, mob, libre };
@@ -262,6 +264,8 @@ function poserBete(boite, nom, etat) {
   const f = img && D.format(nom);
   boite.style.aspectRatio = f ? String(f) : '';
   const el = boite.querySelector('img.peint');
+  // Un battu descend d'autant que l'objet tombé devant lui dépasse sous son corps (D.chute).
+  if (el instanceof HTMLElement && etat === 'battu' && D.chute(nom)) el.style.transform = `translateY(${D.chute(nom)}%)`;
   if (el) el.addEventListener('error', () => { boite.innerHTML = svg(); boite.classList.remove('peinte'); boite.style.aspectRatio = ''; }, { once: true });
 }
 
@@ -317,11 +321,23 @@ function panneauBoss() {
   return `<div class="boss"><p class="enigme">${N.boss.clue}</p><div class="cases" id="cases" style="--n:${n}">${cases}</div><div class="gemmes" aria-label="Lettres des gemmes">${gemmes}</div></div>`;
 }
 
+/** Le grand bouton « Salle N » remplace la barre des définitions : salle ouverte ET finie. */
+function suiteEnBas() {
+  return !s.won && !s.lost && vue < NB() && vue >= s.room && s.open > vue && s.solved[vue].every(Boolean);
+}
+
+/** Un cadenas qui saute, puis qui libère sa place : sinon, tombé mais toujours là, il poussait
+ *  le cadenas restant sur le côté du rond (vu par Julie). @param {HTMLElement} el */
+function partir(el) {
+  rejouer(el, 'parti');
+  el.addEventListener('animationend', () => el.classList.remove('parti'), { once: true });
+}
+
 function indice() {
   if (s.won) return '<span class="vide">La crypte est libre</span>';
   if (s.lost) return '<span class="vide">Vous êtes tombé</span>';
   if (vue < NB() && vue < s.room) return '<span class="vide">Salle refermée derrière vous</span>';
-  if (vue < NB() && s.open > vue && s.solved[vue].every(Boolean)) {
+  if (suiteEnBas()) {
     const ou = vue + 1 >= NB() ? 'Affronter le gardien' : `Salle ${vue + 2}`;
     return `<button class="suite" data-suite>${ou}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
   }

@@ -157,9 +157,11 @@ for (const ecran of ECRANS) {
   await controler('salle 1');
   await photo('4-salle1-finie');
 
-  // Salle 1 finie : la flèche est libre, on passe sans question.
-  if (!(await page.isVisible('#avancer.libre'))) faute('salle 1 finie : la flèche n’est pas libre');
-  await page.tap('#avancer');
+  // Salle 1 finie : le grand bouton « Salle 2 » avance, sans question ; la flèche du haut, qui le
+  // doublait, est cachée (choix de Julie).
+  if (!(await page.isVisible('[data-suite]'))) faute('salle 1 finie : pas de bouton « Salle 2 »');
+  if (await page.isVisible('#avancer')) faute('salle 1 finie : la flèche double le bouton « Salle 2 »');
+  await page.tap('[data-suite]');
   if (await page.isVisible('#voile:not([hidden])')) faute('une salle finie ne devrait rien demander');
   if ((await vueIci()) !== 1) faute('la flèche ne mène pas à la salle 2');
   await graverCle(1);
@@ -207,14 +209,14 @@ for (const ecran of ECRANS) {
   if ((await etat()).room !== 1 || (await vueIci()) !== 1) faute('« Rester » a quand même quitté la salle');
   void autre;
   await resoudreSalle(1);
-  await page.tap('#avancer');
+  await page.tap('[data-suite]');
   if (await page.isVisible('#voile:not([hidden])')) faute('salle 2 finie : rien ne devrait être demandé');
 
   // Salle 3, puis le gardien.
   await resoudreSalle(2);
   await page.waitForTimeout(300);
   await photo('6-salle3-finie');
-  await page.tap('#avancer');
+  await page.tap('[data-suite]');
   await controler('gardien');
   await page.tap('[data-boss="0"]');
   for (let i = 0; i < N.boss.answer.length; i++) await page.tap(`[data-k="${i === 0 ? (N.boss.answer[0] === 'Z' ? 'Y' : 'Z') : N.boss.answer[i]}"]`);
@@ -244,6 +246,12 @@ for (const ecran of ECRANS) {
   if (N2.id === N.id || N2.difficulty !== 1) faute('« Donjon suivant » ne mène pas au Facile suivant');
   N.rooms = N2.rooms; N.boss = N2.boss;
   await graverCle(0);
+  // La clé tombe en jouant : le cadenas du monstre, seul, revient au centre du rond.
+  if ((await etat()).mon[0] > 0) {
+    await page.waitForTimeout(1000);
+    const ec = await page.evaluate(() => { const a = document.getElementById('avancer')?.getBoundingClientRect(), v = document.getElementById('vMob')?.getBoundingClientRect(); return a && v ? Math.abs((a.left + a.right) / 2 - (v.left + v.right) / 2) : 99; });
+    if (ec > 2) faute(`le cadenas restant n’est pas centré dans le rond (${ec.toFixed(1)} px)`);
+  } else faute('banc : le monstre est tombé avec la clé, le cadenas seul n’est pas essayé');
   await battre(0);
   if ((await etat()).solved[0].every(Boolean)) faute('banc : la salle 1 du 2e donjon est finie');
   await page.tap('#avancer');

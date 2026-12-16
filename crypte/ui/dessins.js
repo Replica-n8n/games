@@ -1432,6 +1432,11 @@ export const PORTRAITS = /** @type {Record<string, string>} */ ({
 const FORMATS = /** @type {Record<string, number>} */ (/*FORMATS*/{"cerbere":1.096,"chimere":1.03,"sorciere":1.024,"fantome":0.974,"rat":1.11,"chauve-souris":1.45,"gelee":1.075,"minotaure":1.211,"dragon":1.44,"vampire":1.017,"kraken":1.379,"squelette":1.126,"araignee":1.45}/*FIN*/);
 /** @param {string} nom @returns {number|null} */
 export function format(nom) { const id = PORTRAITS[nom]; return (id && FORMATS[id]) || null; }
+/** De combien (en % de sa hauteur) descendre l'image d'un BATTU pour que son corps touche le sol
+ *  (un objet tombé devant lui touchait le bas à sa place). Écrit par tools/crypte/decoupe-gardiens.mjs. */
+const CHUTES = /** @type {Record<string, number>} */ (/*CHUTES*/{"rat":5.52,"orc":3.07,"golem":1.91,"minotaure":7.22}/*FIN*/);
+/** @param {string} nom */
+export function chute(nom) { const id = PORTRAITS[nom]; return (id && CHUTES[id]) || 0; }
 /** @typedef {'normal'|'battu'|'ombre'} EtatPortrait */
 /**
  * L'image peinte d'un monstre, ou null s'il n'en a pas (il garde son SVG).

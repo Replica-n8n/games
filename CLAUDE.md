@@ -806,7 +806,9 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   Depuis 1.7.0 TOUT est peint (16 gardiens + 9 monstres de salle, `PORTRAITS`) ; le SVG ne sert
   plus qu'en secours. Planches 3 et 4 : une créature par COLONNE (mode `'col'`), PNG avec un voile
   à moitié transparent effacé par `SEUILS` (les webp gardent l'ancien seuil : leurs découpes ne
-  bougent pas). Planche en jeu : `planche-peints.mjs [id,id]`.
+  bougent pas). Planche en jeu : `planche-peints.mjs [id,id]`. Un BATTU dont un objet tombé (os, hache) touche le bas à la place
+  du corps descend de `CHUTES` (dessins.js, % de sa hauteur, mesuré par `decoupe-gardiens.mjs` : bas du
+  plus grand morceau d'un seul tenant), sinon il flottait au-dessus de son ombre (Julie, 1.8.1).
   **Définitions longues** (1.6.0) : `donnees/definitions-longues.tsv` (MOT, puis des définitions
   séparées par `|`, écrites à la main, jamais le mot dedans) ; `pack.mjs` met dans `w.long` la
   suivante à chaque apparition du mot dans le pack, la barre `#indice` l'affiche (la case garde
