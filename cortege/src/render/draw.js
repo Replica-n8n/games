@@ -4,6 +4,7 @@ import { lumieres } from './lumieres.js';
 import { peindreLumiere } from './lumiere.js';
 import { drawFx, drawSol, view, fxLumieres } from './fx.js';
 import { paintFloor } from './floor.js';
+import { animerDecor, feuxDecor } from './village.js';
 import { CHEFS, FROG } from '../core/balance.js';
 import { CLASS_COLORS } from './pixels.js';
 
@@ -33,6 +34,9 @@ export function layout(box, c, r, w) {
   ctx.imageSmoothingEnabled = false;
   paintFloor(floorC, { cols, rows, T, dpr, world });
 }
+
+/** Repeint le sol tout de suite (bancs et planches : une variante du décor vient de changer). */
+export function repeindreSol() { if (floorC.width) paintFloor(floorC, { cols, rows, T, dpr, world }); }
 
 /** Où regarde chaque héros : gardé ici, l'état du jeu n'en sait rien. */
 const REGARD = new WeakMap();
@@ -98,6 +102,7 @@ export function drawFrame(S, lead, now) {
   ctx.clearRect(0, 0, W, Hh);
   if (view.shake > 0) ctx.translate((Math.random() - 0.5) * T * view.shake * 1.2, (Math.random() - 0.5) * T * view.shake * 1.2);
   ctx.drawImage(floorC, 0, 0, W, Hh);
+  animerDecor(ctx, T, now, view.reduced, cols, rows);
   if (!S) { drawFx(ctx, T); ctx.restore(); return; }
   // Ce qui se dessine APRÈS la nuit, pour rester lisible : barres, couronne, flèche, yeux.
   const apres = [];
@@ -304,7 +309,7 @@ export function drawFrame(S, lead, now) {
   }
   drawFx(ctx, T, false);
   // La nuit (1.4.0) : tout ce qui précède est dans la pénombre, percée par les lumières.
-  peindreLumiere(ctx, lumieres(S, tt, now, view.reduced, fxLumieres([])), S.world, T, cols, rows);
+  peindreLumiere(ctx, lumieres(S, tt, now, view.reduced, fxLumieres(feuxDecor(now, view.reduced))), S.world, T, cols, rows);
   for (const f of apres) f();
   drawFx(ctx, T, true);
   ctx.restore();
