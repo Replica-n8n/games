@@ -208,6 +208,13 @@ button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .bas.chant{color:#9af0ff}
 .bas.or{color:#ffd27a}
 .bas.soif{color:#ff9aaa}
+.bas.rebours{color:#ffc890}
+.bas.poison{color:#b8f070}
+.coeurs.poison span{filter:hue-rotate(95deg) saturate(1.4);animation:poison 1.4s ease-in-out infinite alternate}
+@keyframes poison{to{transform:scale(.9)}}
+.vue.pouvoir-rebours::after{background:radial-gradient(#0000 40%,#c87a2acc);animation:rouge .7s}
+.vue.pouvoir-poison::after{background:radial-gradient(#0000 40%,#6ac02acc);animation:rouge .7s}
+.vue.pouvoir-reforge::after{background:radial-gradient(#0000 40%,#ff4a1acc);animation:rouge .7s}
 .jauge{width:120px;height:10px;border-radius:5px;overflow:hidden;background:#0009;box-shadow:0 0 0 1.5px #000}
 .jauge i{display:block;height:100%;background:linear-gradient(#ff4060,#8a0a1e);transition:width 1s linear}
 .clavier.chant .k:not(.large){background:linear-gradient(#1e5a6a,#123c48);color:#d8fbff;box-shadow:inset 0 0 0 1.5px #5ad8e8}

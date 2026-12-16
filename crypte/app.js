@@ -167,7 +167,8 @@ function rendre() {
   const sc = score(N, s, cfg());
 
   $('coeurs').innerHTML = Array.from({ length: CONFIG.coeursMax }, (_, i) => `<span>${D.coeur(i < s.pv)}</span>`).join('');
-  $('coeurs').setAttribute('aria-label', `${s.pv} cœurs sur ${CONFIG.coeursMax}`);
+  $('coeurs').setAttribute('aria-label', `${s.pv} cœurs sur ${CONFIG.coeursMax}${s.poison && !s.won ? ', empoisonné' : ''}`);
+  $('coeurs').classList.toggle('poison', !!s.poison && !s.won && !s.lost);
   $('salles').innerHTML = Array.from({ length: nb + 1 }, (_, k) => {
     const cls = [k === nb ? 'boss' : '', k <= s.open ? 'ouverte' : '', k < s.room ? 'fait' : '', k === vue ? 'ici' : ''].filter(Boolean).join(' ');
     return `<span class="${cls}"><i></i></span>`;
@@ -387,6 +388,8 @@ function basSceau(sc) {
   if (s.brule) return '<div class="bas cendre">La définition est en cendres</div>';
   if (s.pierre && Object.keys(s.pierre).length) return '<div class="bas pierre">Touchez la pierre pour la briser</div>';
   if (s.chant) return '<div class="bas chant">Le chant a mélangé le clavier</div>';
+  if (s.rebours) return '<div class="bas rebours">← Le mot s’écrit à rebours</div>';
+  if (s.poison) return '<div class="bas poison">Poison : la prochaine erreur coûte deux cœurs</div>';
   if (sc.impose) return '<div class="bas or">La lettre d’or est donnée</div>';
   return '<div class="bas"></div>';
 }
@@ -587,8 +590,12 @@ function effets(ev, pv = [...s.mon]) {
           pierre: `${nomPropre(N.boss.answer)} vous regarde : une lettre devient pierre`,
           chant: `${nomPropre(N.boss.answer)} chante : le clavier se mélange`,
           feu: `${nomPropre(N.boss.answer)} crache : la définition brûle`,
+          rebours: `${nomPropre(N.boss.answer)} charge : écrivez à rebours`,
+          poison: `${nomPropre(N.boss.answer)} pique : son poison coule`,
+          reforge: `${nomPropre(N.boss.answer)} : une tête reforge un sceau`,
         })[e.pouvoir || ''] || 'Le gardien frappe : ce n’est pas ça');
         if (e.pouvoir) rejouer($('vue'), 'pouvoir-' + e.pouvoir);
+        if (e.pouvoir === 'reforge') rejouer(/** @type {HTMLElement|null} */ (document.querySelector('.sceaux .ici')), 'casse');
         ton = 'mal';
         break;
       case 'pierreFrappee': {

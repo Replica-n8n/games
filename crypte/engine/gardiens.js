@@ -1,7 +1,7 @@
 // Le combat contre chaque gardien (1.9.0) : son nom trouvé, il se démasque, puis trois SCEAUX à
 // briser, trois mots écrits pour lui (jamais son nom dedans). Le dernier porte une lettre imposée
 // (`impose` : [position, lettre]), donnée pour aider à finir. `pouvoir` : ce qu'il fait quand on
-// se trompe (pierre, chant, feu) ou pendant tout le combat (sang). Un gardien sans pouvoir frappe
+// se trompe (pierre, chant, feu, rebours, poison, reforge) ou pendant tout le combat (sang). Un gardien sans pouvoir frappe
 // seulement (un cœur). Données pures : le moteur les reçoit dans `niveau.boss` (voir `avecSceaux`).
 
 /** @typedef {import('./types.js').Sceau} Sceau */
@@ -29,7 +29,7 @@ export const GARDIENS = {
     { answer: 'CERCUEIL', clue: 'Il y dort le jour, couvercle fermé' },
     { answer: 'LUMIERE', clue: 'Ce qu’il fuit avant l’aube', impose: [3, 'I'] },
   ] },
-  CERBERE: { sceaux: [
+  CERBERE: { pouvoir: 'reforge', sceaux: [
     { answer: 'ENFERS', clue: 'Le royaume dont il garde la porte' },
     { answer: 'MUSELIERE', clue: 'Il lui en faudrait trois' },
     { answer: 'HURLEMENT', clue: 'Ce qu’il pousse à trois voix', impose: [4, 'E'] },
@@ -64,12 +64,12 @@ export const GARDIENS = {
     { answer: 'PEPITES', clue: 'L’or qu’il garde dans ses montagnes' },
     { answer: 'PLUMAGE', clue: 'Sa moitié de devant en est couverte', impose: [3, 'M'] },
   ] },
-  MANTICORE: { sceaux: [
+  MANTICORE: { pouvoir: 'poison', sceaux: [
     { answer: 'SCORPION', clue: 'Sa queue lui vient de lui' },
     { answer: 'MACHOIRE', clue: 'La sienne a trois rangées de dents' },
     { answer: 'PERSE', clue: 'Le pays de sa légende', impose: [2, 'R'] },
   ] },
-  MINOTAURE: { sceaux: [
+  MINOTAURE: { pouvoir: 'rebours', sceaux: [
     { answer: 'ARIANE', clue: 'Elle tenait le fil' },
     { answer: 'CORNES', clue: 'Elles sortent de son front' },
     { answer: 'DEDALE', clue: 'L’architecte de sa prison', impose: [2, 'D'] },

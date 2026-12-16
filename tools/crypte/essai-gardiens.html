@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Essai des gardiens</title>
+<style>
+  body{margin:0;padding:18px;background:#0c0806;color:#e8dcc4;font:16px/1.4 system-ui,sans-serif;max-width:520px;margin:auto}
+  h1{font:700 24px Georgia,serif;color:#f0a24a;margin:4px 0 6px}
+  p{margin:0 0 14px;color:#cdbf9f}
+  .g{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #3a3028}
+  .g img{width:64px;height:64px;object-fit:contain}
+  .g div{flex:1}
+  .g b{display:block;font-size:17px}
+  .g small{color:#a8977a}
+  .g button{min-width:44px;min-height:44px;margin-left:4px;border:0;border-radius:8px;background:#c5701c;color:#fff;font-weight:700;padding:0 10px}
+</style>
+</head>
+<body>
+<h1>Essai des gardiens</h1>
+<p>Page d'essai, sur cet ordinateur seulement (jamais publiée). Un bouton prépare une partie arrêtée devant le gardien : toutes les salles faites, toutes les gemmes prises. Le jeu s'ouvre : touchez « Reprendre ». Revenez ici avec le bouton retour du navigateur.</p>
+<div id="liste"></div>
+<script type="module">
+import { nouvellePartie } from '../../crypte/engine/moteur.js';
+import { preparer } from '../../crypte/engine/niveau.js';
+import { CONFIG } from '../../crypte/engine/config.js';
+import { GARDIENS } from '../../crypte/engine/gardiens.js';
+
+const POUVOIR = {
+  pierre: 'Une erreur change une case en pierre, à briser à coups de doigt',
+  chant: 'Une erreur mélange le clavier jusqu’au prochain sceau',
+  feu: 'Une erreur brûle la définition',
+  sang: 'Sa soif se vide toute seule : à zéro, il boit un cœur',
+  rebours: 'Une erreur fait écrire le mot de droite à gauche',
+  poison: 'Une erreur empoisonne : la suivante coûte deux cœurs',
+  reforge: 'Une erreur reforge le sceau d’avant',
+};
+const NOMS = { MEDUSE: 'Méduse', SIRENE: 'Sirène', DRAGON: 'Dragon', VAMPIRE: 'Vampire', MINOTAURE: 'Minotaure', MANTICORE: 'Manticore', CERBERE: 'Cerbère' };
+const DIF = { 1: 'Facile', 2: 'Moyen', 3: 'Difficile', 4: 'Expert' };
+const PACKS = Object.fromEntries(await Promise.all([1, 2, 3, 4].map(async (d) => [d, await (await fetch(`../../crypte/niveaux/pack-${d}.json`)).json()])));
+
+/** Une partie rangée devant le gardien du donjon n. */
+function devant(n) {
+  const s = nouvellePartie(n, CONFIG);
+  preparer(n).forEach((pr, k) => { for (const p of Object.keys(pr.sol)) { s.grid[k][p] = pr.sol[p]; s.lock[k][p] = true; } });
+  s.solved = s.solved.map((l) => l.map(() => true));
+  s.mon = s.mon.map(() => 0);
+  s.chest = s.chest.map(() => true);
+  s.open = s.room = n.rooms.length;
+  localStorage.setItem('crypte:regles', '1');
+  localStorage.setItem('crypte:partie', JSON.stringify({ id: n.id, etat: s, vue: n.rooms.length }));
+  location.href = '../../crypte/index.html';
+}
+
+const liste = document.getElementById('liste');
+for (const [cle, g] of Object.entries(GARDIENS)) {
+  if (!g.pouvoir) continue;
+  const donjons = [1, 2, 3, 4].map((d) => PACKS[d].find((n) => n.boss.answer === cle)).filter(Boolean);
+  const el = document.createElement('div');
+  el.className = 'g';
+  el.innerHTML = `<img src="../../crypte/gardiens/${cle.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}-normal.png" alt=""><div><b>${NOMS[cle]}</b><small>${POUVOIR[g.pouvoir]}</small></div>`;
+  for (const n of donjons) {
+    const b = document.createElement('button');
+    b.textContent = DIF[n.difficulty];
+    b.addEventListener('click', () => devant(n));
+    el.append(b);
+  }
+  liste.append(el);
+}
+</script>
+</body>
+</html>

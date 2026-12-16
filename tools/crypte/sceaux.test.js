@@ -12,7 +12,9 @@ import { GARDIENS, avecSceaux } from '../../crypte/engine/gardiens.js';
 
 /** @type {Niveau} */
 const BRUT = JSON.parse(fs.readFileSync(fileURLToPath(new URL('./exemple.json', import.meta.url)), 'utf8'));
-const N0 = avecSceaux(BRUT);
+const SANS = avecSceaux(BRUT);
+/** Le gardien de l'exemple (Minotaure), sans son pouvoir : le combat de base. */
+const N0 = { ...SANS, boss: { ...SANS.boss, pouvoir: undefined } };
 
 /** Une partie posée devant le gardien, son nom à trouver. @param {Niveau} N */
 function devant(N, config = CONFIG) {
@@ -176,5 +178,45 @@ describe('pouvoirs', () => {
     for (let i = 0; i < 4; i++) t.act({ t: 'temps', s: soif });
     expect(t.s.lost).toBe(true);
     expect(t.a('defaite')).toBe(true);
+  });
+
+  it('le Minotaure fait écrire à rebours jusqu’au prochain sceau brisé', () => {
+    const N = avec('rebours');
+    const t = devant(N).taper(N.boss.answer).taper('Z'.repeat(SC[0].answer.length));
+    expect(t.s.rebours).toBe(true);
+    const n = SC[0].answer.length;
+    expect(t.s.sel).toEqual({ boss: true, i: n - 1 });
+    t.taper([...SC[0].answer].reverse().join('').slice(0, 2));
+    expect((t.s.sceauT || []).slice(n - 2)).toEqual([...SC[0].answer.slice(n - 2)]);
+    expect(t.s.sel).toEqual({ boss: true, i: n - 3 });
+    t.act({ t: 'effacer' });
+    expect((t.s.sceauT || [])[n - 2]).toBe('');
+    t.taper([...SC[0].answer].reverse().join('').slice(1));
+    expect(t.s.sceau).toBe(1);
+    expect(t.s.rebours).toBe(false);
+  });
+
+  it('la Manticore empoisonne : l’erreur suivante coûte deux cœurs', () => {
+    const N = avec('poison');
+    const t = devant(N).taper(N.boss.answer).taper('Z'.repeat(SC[0].answer.length));
+    expect(t.s.pv).toBe(4);
+    expect(t.s.poison).toBe(true);
+    t.taper('Z'.repeat(SC[0].answer.length));
+    expect(t.s.pv).toBe(2);
+    expect(t.s.poison).toBe(true);
+    t.taper(SC[0].answer);
+    expect(t.s.poison).toBe(false);
+  });
+
+  it('Cerbère reforge le sceau d’avant sur une erreur', () => {
+    const N = avec('reforge');
+    const t = devant(N).taper(N.boss.answer).taper('Z'.repeat(SC[0].answer.length));
+    expect(t.s.sceau).toBe(0);           // rien à reforger avant le premier sceau
+    t.taper(SC[0].answer);
+    expect(t.s.sceau).toBe(1);
+    t.taper('Z'.repeat(SC[1].answer.length));
+    expect(t.ev.find((e) => e.type === 'sceauFaux')).toMatchObject({ pouvoir: 'reforge' });
+    expect(t.s.sceau).toBe(0);
+    expect(t.s.sceauT).toEqual(Array(SC[0].answer.length).fill(''));
   });
 });

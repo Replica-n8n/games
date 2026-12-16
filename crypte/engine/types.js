@@ -44,7 +44,7 @@
 /**
  * Un sceau du gardien (1.9.0) : un mot à trouver, peut-être avec une lettre imposée [position, lettre].
  * @typedef {{answer: string, clue: string, impose?: [number, string]}} Sceau
- * @typedef {'pierre'|'chant'|'feu'|'sang'} Pouvoir
+ * @typedef {'pierre'|'chant'|'feu'|'sang'|'rebours'|'poison'|'reforge'} Pouvoir
  */
 
 /**
@@ -84,6 +84,8 @@
  * @property {Record<string, number>} [pierre]  case pétrifiée -> coups qui restent pour la briser
  * @property {boolean} [chant]              clavier mélangé jusqu'au prochain sceau
  * @property {boolean} [brule]              définition du sceau en cours brûlée
+ * @property {boolean} [rebours]            le mot s'écrit de droite à gauche jusqu'au prochain sceau (Minotaure)
+ * @property {boolean} [poison]             la prochaine erreur coûte deux cœurs (Manticore)
  * @property {number} [soif]                secondes avant la prochaine morsure du vampire
  * @property {Record<string, number>} erreurs  "k:wi" ou "boss" -> nombre d'erreurs
  * @property {number} aides

@@ -405,9 +405,12 @@ const libre = (niveau, s, i) => !impose(niveau, s, i) && !(s.pierre && s.pierre[
 /** La première case libre à partir de i (en revenant au début), sinon i. @param {Niveau} niveau @param {Etat} s @param {number} i */
 function libreApres(niveau, s, i) {
   const n = /** @type {string[]} */ (s.sceauT).length;
-  for (let j = 0; j < n; j++) if (libre(niveau, s, (i + j) % n)) return (i + j) % n;
+  const pas = s.rebours ? -1 : 1;
+  for (let j = 0; j < n; j++) { const k = (((i + pas * j) % n) + n) % n; if (libre(niveau, s, k)) return k; }
   return i;
 }
+/** La première case libre du sens d'écriture : la dernière quand on écrit à rebours. @param {Niveau} niveau @param {Etat} s */
+const debut = (niveau, s) => libreApres(niveau, s, s.rebours ? /** @type {string[]} */ (s.sceauT).length - 1 : 0);
 /** Les cases d'un sceau neuf : vides, sauf la lettre imposée. @param {import('./types.js').Sceau} sc */
 function casesSceau(sc) {
   const t = Array(sc.answer.length).fill('');
@@ -420,8 +423,10 @@ function sceauSuivant(niveau, config, s) {
   s.pierre = {};
   s.chant = false;
   s.brule = false;
+  s.rebours = false;
+  s.poison = false;
   if (niveau.boss.pouvoir === 'sang') s.soif = config.pouvoirs.soif[niveau.difficulty - 1];
-  s.sel = { boss: true, i: libreApres(niveau, s, 0) };
+  s.sel = { boss: true, i: debut(niveau, s) };
 }
 
 /**
@@ -436,7 +441,8 @@ function lettreSceau(niveau, config, s, ch, ev) {
   t[sb.i] = ch;
   // Case suivante : la prochaine libre plus loin, sinon la première libre restée vide.
   let nx = -1;
-  for (let j = sb.i + 1; j < t.length; j++) if (libre(niveau, s, j)) { nx = j; break; }
+  const pas = s.rebours ? -1 : 1;
+  for (let j = sb.i + pas; j >= 0 && j < t.length; j += pas) if (libre(niveau, s, j)) { nx = j; break; }
   if (nx < 0) nx = t.findIndex((x, j) => !x && libre(niveau, s, j));
   if (nx >= 0) sb.i = nx;
   if (!t.every(Boolean)) return;
@@ -452,9 +458,18 @@ function lettreSceau(niveau, config, s, ch, ev) {
     } else sceauSuivant(niveau, config, s);
     return;
   }
-  const coeurPerdu = erreur(s, config, 'sceau' + (s.sceau || 0));
-  s.sceauT = casesSceau(sc);
   const pouvoir = niveau.boss.pouvoir;
+  // Le poison de la Manticore : cette erreur coûte un cœur de plus.
+  const empoisonne = pouvoir === 'poison' && s.poison;
+  const coeurPerdu = erreur(s, config, 'sceau' + (s.sceau || 0));
+  if (empoisonne && !s.lost) { s.pv = Math.max(0, s.pv - 1); if (s.pv === 0) s.lost = true; }
+  if (pouvoir === 'reforge' && (s.sceau || 0) > 0) {
+    // Cerbère : une tête reforge le sceau d'avant.
+    s.sceau = (s.sceau || 0) - 1;
+    s.pierre = {};
+  }
+  s.sceauT = casesSceau(sceauIci(niveau, s));
+  const sc2 = sceauIci(niveau, s);
   /** @type {{type: 'sceauFaux', saisie: string, coeurPerdu: boolean, pouvoir?: import('./types.js').Pouvoir, i?: number}} */
   const e = { type: 'sceauFaux', saisie, coeurPerdu };
   if (pouvoir === 'pierre') {
@@ -468,9 +483,11 @@ function lettreSceau(niveau, config, s, ch, ev) {
   }
   if (pouvoir === 'chant') s.chant = true;
   if (pouvoir === 'feu') s.brule = true;
-  if (pouvoir && pouvoir !== 'sang') e.pouvoir = pouvoir;
+  if (pouvoir === 'rebours') s.rebours = true;
+  if (pouvoir === 'poison') s.poison = true;
+  if (pouvoir && pouvoir !== 'sang' && (pouvoir !== 'reforge' || sc2 !== sc)) e.pouvoir = pouvoir;
   ev.push(e);
-  s.sel = { boss: true, i: libreApres(niveau, s, 0) };
+  s.sel = { boss: true, i: debut(niveau, s) };
   if (s.lost) { s.sel = null; ev.push({ type: 'defaite' }); }
 }
 
@@ -479,7 +496,8 @@ function effacerSceau(niveau, s) {
   const sb = /** @type {import('./types.js').SelBoss} */ (s.sel);
   const t = /** @type {string[]} */ (s.sceauT);
   if (!(libre(niveau, s, sb.i) && t[sb.i])) {
-    for (let j = sb.i - 1; j >= 0; j--) if (libre(niveau, s, j)) { sb.i = j; break; }
+    const pas = s.rebours ? 1 : -1;
+    for (let j = sb.i + pas; j >= 0 && j < t.length; j += pas) if (libre(niveau, s, j)) { sb.i = j; break; }
   }
   if (libre(niveau, s, sb.i)) t[sb.i] = '';
 }
