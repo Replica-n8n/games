@@ -3,6 +3,7 @@
 import { nouvellePartie, restaurer, jouer, score, rang, gemmesRecoltees, cleGravee } from './engine/moteur.js';
 import { preparer, P, motsDeDefinition } from './engine/niveau.js';
 import { CONFIG, configAvec } from './engine/config.js';
+import { avecSceaux } from './engine/gardiens.js';
 import { cleDuJour, donjonDuJour, statsVides, noterPartie, serie, texteResultat } from './engine/jour.js';
 import * as D from './ui/dessins.js';
 
@@ -191,10 +192,13 @@ function rendre() {
     bete.className = 'bete' + (mort ? ' mort' : '') + (bete.querySelector('img.peint') ? ' peinte' : '');
     $('cible').innerHTML = `<div class="nom">${nom}</div><div class="pv" role="meter" aria-valuemin="0" aria-valuemax="${mo.hp}" aria-valuenow="${Math.max(0, s.mon[vue])}" aria-label="Points de vie"><i style="width:${(100 * Math.max(0, s.mon[vue])) / mo.hp}%"></i></div>`;
   } else {
-    const cle = `boss:${s.won}`;
-    if (cle !== cleBete) { poserBete(bete, nomPropre(N.boss.answer), s.won ? 'battu' : 'ombre'); cleBete = cle; }
-    bete.className = 'bete' + (s.won ? ' revele' : ' ombre') + (bete.querySelector('img.peint') ? ' peinte' : '');
-    $('cible').innerHTML = `<div class="nom">${s.won ? nomPropre(N.boss.answer) : 'Le gardien'}</div>`;
+    const cle = `boss:${s.won}:${!!s.demasque}`;
+    if (cle !== cleBete) { poserBete(bete, nomPropre(N.boss.answer), s.won ? 'battu' : s.demasque ? 'normal' : 'ombre'); cleBete = cle; }
+    bete.className = 'bete' + (s.won ? ' revele' : s.demasque ? '' : ' ombre') + (bete.querySelector('img.peint') ? ' peinte' : '');
+    const nbS = N.boss.sceaux ? N.boss.sceaux.length : 0;
+    const vie = s.won ? 0 : nbS - (s.sceau || 0);
+    $('cible').innerHTML = `<div class="nom">${s.won || s.demasque ? nomPropre(N.boss.answer) : 'Le gardien'}</div>`
+      + (s.demasque && !s.won ? `<div class="pv" role="meter" aria-valuemin="0" aria-valuemax="${nbS}" aria-valuenow="${vie}" aria-label="Sceaux restants"><i style="width:${(100 * vie) / nbS}%"></i></div>` : '');
   }
 
   if (vue < nb) $('plateau').innerHTML = grille(vue);
@@ -202,6 +206,31 @@ function rendre() {
   ajusterDefinitions(cs);
   $('indice').innerHTML = indice();
   $('clavier').classList.toggle('inactif', !s.sel || s.won || s.lost);
+  clavier(vue >= nb && !!s.chant && !s.won && !s.lost);
+}
+
+const RANGS_CLAVIER = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'];
+let clavierMele = '';
+/**
+ * Le clavier, rangé ou mélangé par le chant de la Sirène (1.9.0) : les lettres changent de
+ * place, chaque touche tape ce qu'elle montre. Le mélange suit la partie (même erreur, même
+ * clavier : rien ne bouge à chaque rendu).
+ * @param {boolean} chant
+ */
+function clavier(chant) {
+  let l = RANGS_CLAVIER.join('');
+  if (chant) {
+    const a = [...l];
+    let g = (N.seed + 31 * (s.sceau || 0) + 7 * Object.values(s.erreurs).reduce((x, y) => x + y, 0)) % 2147483646 + 1;
+    const alea = () => ((g = (g * 16807) % 2147483647) / 2147483647);
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(alea() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    l = a.join('');
+  }
+  if (l === clavierMele) return;
+  clavierMele = l;
+  const cl = $('clavier');
+  cl.classList.toggle('chant', chant);
+  /** @type {NodeListOf<HTMLElement>} */ (cl.querySelectorAll('.k:not(.large)')).forEach((b, i) => { b.dataset.k = l[i]; b.textContent = l[i]; });
 }
 
 /**
@@ -246,6 +275,11 @@ function fleches(nb) {
 const ACCENTS = /** @type {Record<string, string>} */ ({ ARAIGNEE: 'Araignée', CERBERE: 'Cerbère', CHIMERE: 'Chimère', SORCIERE: 'Sorcière', FANTOME: 'Fantôme', MEDUSE: 'Méduse', SIRENE: 'Sirène', LEVIATHAN: 'Léviathan' });
 /** @param {string} mot */
 const nomPropre = (mot) => ACCENTS[mot] || mot.charAt(0) + mot.slice(1).toLowerCase();
+
+/** Les créatures au féminin : « Méduse est vaincue ». */
+const FEMININS = new Set(['Méduse', 'Sirène', 'Chimère', 'Sorcière', 'Harpie', 'Manticore', 'Araignée', 'Gelée', 'Chauve-souris', 'Gargouille']);
+/** @param {string} nom @param {string} mot */
+const accord = (nom, mot) => (FEMININS.has(nom) ? mot + 'e' : mot);
 
 /** @param {{blesse?: boolean}} [o] */
 function dessinGardien(o) {
@@ -308,8 +342,31 @@ function grille(k) {
 }
 
 function panneauBoss() {
-  const n = N.boss.answer.length;
   const sel = s.sel && 'boss' in s.sel ? s.sel : null;
+  const sceaux = N.boss.sceaux || [];
+  const brises = s.won ? sceaux.length : s.sceau || 0;
+  const ligne = sceaux.length ? `<div class="sceaux${s.demasque || s.won ? '' : ' dorment'}" aria-label="${brises} sceaux brisés sur ${sceaux.length}">${sceaux.map((_, i) =>
+    `<span class="${i < brises ? 'brise' : i === brises && s.demasque ? 'ici' : ''}">${D.sceau(i < brises ? 'brise' : i === brises && s.demasque ? 'ici' : 'intact')}</span>`).join('')}</div>` : '<div class="sceaux"></div>';
+  if (s.demasque && !s.won) {
+    const sc = sceaux[s.sceau || 0];
+    const t = s.sceauT || [];
+    const cases = t.map((l, i) => {
+      const cls = ['c', 'lt'];
+      const im = sc.impose && sc.impose[0] === i;
+      const pierre = s.pierre && s.pierre[i];
+      if (im) cls.push('imposee');
+      else if (pierre) cls.push('pierre');
+      else if (sel) cls.push(sel.i === i ? 'cur' : 'hl');
+      const quoi = im ? 'lettre donnée' : pierre ? `pierre, ${pierre} coup${pierre > 1 ? 's' : ''}` : l || 'vide';
+      return `<button class="${cls.join(' ')}" data-boss="${i}"${pierre ? ` data-reste="${Math.min(pierre, 4)}"` : ''} aria-label="Lettre ${i + 1} : ${quoi}">${pierre ? '' : l}</button>`;
+    }).join('');
+    return `<div class="boss">${ligne}<p class="enigme${s.brule ? ' brule' : ''}">${s.brule ? '' : sc.clue}</p><div class="cases" id="cases" style="--n:${t.length}">${cases}</div>${basSceau(sc)}</div>`;
+  }
+  if (s.won && sceaux.length) {
+    const der = sceaux[sceaux.length - 1].answer;
+    return `<div class="boss">${ligne}<p class="enigme">${nomPropre(N.boss.answer)} est ${accord(nomPropre(N.boss.answer), 'vaincu')}</p><div class="cases" id="cases" style="--n:${der.length}">${[...der].map((l) => `<span class="c lt ok">${l}</span>`).join('')}</div><div class="bas"></div></div>`;
+  }
+  const n = N.boss.answer.length;
   const got = gemmesRecoltees(N, s).sort();
   const cases = s.bossT.map((l, i) => {
     const cls = ['c', 'lt'];
@@ -318,8 +375,31 @@ function panneauBoss() {
     return `<button class="${cls.join(' ')}" data-boss="${i}" aria-label="Lettre ${i + 1} : ${l || 'vide'}">${l}</button>`;
   }).join('');
   const gemmes = got.map((l) => `<span>${l}</span>`).join('') + '<span class="manque">?</span>'.repeat(Math.max(0, n - got.length));
-  return `<div class="boss"><p class="enigme">${N.boss.clue}</p><div class="cases" id="cases" style="--n:${n}">${cases}</div><div class="gemmes" aria-label="Lettres des gemmes">${gemmes}</div></div>`;
+  return `<div class="boss">${ligne}<p class="enigme">${N.boss.clue}</p><div class="cases" id="cases" style="--n:${n}">${cases}</div><div class="bas gemmes" style="--n:${n}" aria-label="Lettres des gemmes">${gemmes}</div></div>`;
 }
+
+/** La ligne du bas pendant un sceau : ce qui pèse sur lui. @param {import('./engine/types.js').Sceau} sc */
+function basSceau(sc) {
+  if (N.boss.pouvoir === 'sang') {
+    const pas = cfg().pouvoirs.soif[N.difficulty - 1];
+    return `<div class="bas soif"><span>Soif du vampire</span><span class="jauge"><i id="soif" style="width:${(100 * Math.max(0, s.soif ?? pas)) / pas}%"></i></span></div>`;
+  }
+  if (s.brule) return '<div class="bas cendre">La définition est en cendres</div>';
+  if (s.pierre && Object.keys(s.pierre).length) return '<div class="bas pierre">Touchez la pierre pour la briser</div>';
+  if (s.chant) return '<div class="bas chant">Le chant a mélangé le clavier</div>';
+  if (sc.impose) return '<div class="bas or">La lettre d’or est donnée</div>';
+  return '<div class="bas"></div>';
+}
+
+/** Les secondes passent pour le vampire (jamais en pause, menu ouvert ou téléphone en veille). */
+setInterval(() => {
+  if (ecran !== 'jeu' || ouverte() || document.hidden || !N || vue < NB() || !s.demasque || s.won || s.lost || N.boss.pouvoir !== 'sang') return;
+  const r = jouer(N, cfg(), s, { t: 'temps', s: 1 });
+  s = r.etat;
+  if (r.ev.length) { sauver(); rendre(); effets(r.ev); return; }
+  const j = document.getElementById('soif');
+  if (j) j.style.width = `${(100 * Math.max(0, s.soif ?? 0)) / cfg().pouvoirs.soif[N.difficulty - 1]}%`;
+}, 1000);
 
 /** Le grand bouton « Salle N » remplace la barre des définitions : salle ouverte ET finie. */
 function suiteEnBas() {
@@ -340,6 +420,11 @@ function indice() {
   if (suiteEnBas()) {
     const ou = vue + 1 >= NB() ? 'Affronter le gardien' : `Salle ${vue + 2}`;
     return `<button class="suite" data-suite>${ou}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+  }
+  if (s.sel && 'boss' in s.sel && s.demasque) {
+    const n = N.boss.sceaux ? N.boss.sceaux.length : 3, k = s.sceau || 0;
+    const quel = k === n - 1 ? 'Dernier sceau' : ['Premier sceau', 'Deuxième sceau', 'Troisième sceau'][k] || `Sceau ${k + 1}`;
+    return `<span class="fl">◆</span><span>${quel}</span><span class="nb">${(s.sceauT || []).length} lettres</span>`;
   }
   if (s.sel && 'boss' in s.sel) return `<span class="fl">☠</span><span>Son nom</span><span class="nb">${N.boss.answer.length} lettres</span>`;
   if (s.sel && s.sel.k === vue) {
@@ -437,7 +522,7 @@ function effets(ev, pv = [...s.mon]) {
         }
         break;
       }
-      case 'monstreVaincu': dits.push(`${nomBete(e.k)} est vaincu`); ton = 'bien'; break;
+      case 'monstreVaincu': dits.push(`${nomBete(e.k)} est ${accord(nomBete(e.k), 'vaincu')}`); ton = 'bien'; break;
       case 'motFaux':
         rejouer(document.querySelector('#plateau .grille'), 'secoue');
         if (e.coeurPerdu) { coupRecu(); dits.push('Ce n’est pas ça. Le monstre frappe'); }
@@ -480,8 +565,46 @@ function effets(ev, pv = [...s.mon]) {
         dits.push('Le gardien rugit : ce n’est pas son nom');
         ton = 'mal';
         break;
+      case 'demasque':
+        dits.push(`${nomPropre(N.boss.answer)} ${accord(nomPropre(N.boss.answer), 'démasqué')} ! Brisez ses ${N.boss.sceaux ? N.boss.sceaux.length : 3} sceaux`);
+        rejouer($('bete'), 'apparait');
+        ton = 'bien';
+        break;
+      case 'sceauBrise': {
+        rejouer($('bete'), 'touche');
+        const d = $('degat');
+        d.textContent = '−1';
+        rejouer(d, 'vu');
+        rejouer(/** @type {HTMLElement|null} */ (document.querySelector('.sceaux .brise:last-of-type')), 'casse');
+        if (!s.won) dits.push(e.n === 1 ? 'Premier sceau brisé' : 'Encore un sceau brisé');
+        ton = 'bien';
+        break;
+      }
+      case 'sceauFaux':
+        rejouer(document.getElementById('cases'), 'secoue');
+        if (e.coeurPerdu) coupRecu();
+        dits.push(/** @type {Record<string, string>} */ ({
+          pierre: `${nomPropre(N.boss.answer)} vous regarde : une lettre devient pierre`,
+          chant: `${nomPropre(N.boss.answer)} chante : le clavier se mélange`,
+          feu: `${nomPropre(N.boss.answer)} crache : la définition brûle`,
+        })[e.pouvoir || ''] || 'Le gardien frappe : ce n’est pas ça');
+        if (e.pouvoir) rejouer($('vue'), 'pouvoir-' + e.pouvoir);
+        ton = 'mal';
+        break;
+      case 'pierreFrappee': {
+        const c = /** @type {HTMLElement|null} */ (document.querySelector(`#cases [data-boss="${e.i}"]`));
+        rejouer(c, e.reste ? 'frappee' : 'eclate');
+        if (!e.reste) dits.push('La pierre se brise');
+        break;
+      }
+      case 'morsure':
+        coupRecu();
+        rejouer($('vue'), 'pouvoir-sang');
+        dits.push(`${nomPropre(N.boss.answer)} boit un cœur`);
+        ton = 'mal';
+        break;
       case 'victoire':
-        dits.push(`${nomPropre(N.boss.answer)} est vaincu`);
+        dits.push(`${nomPropre(N.boss.answer)} est ${accord(nomPropre(N.boss.answer), 'vaincu')}`);
         ton = 'bien';
         setTimeout(() => fin(), reduit.matches ? 200 : 1100);
         break;
@@ -866,7 +989,7 @@ if ('serviceWorker' in navigator) {
 
 // ------------------------------------------------------------ départ
 
-await Promise.all(DIFS.map(async (d) => { PACKS[d] = await (await fetch(`niveaux/pack-${d}.json`)).json(); }));
+await Promise.all(DIFS.map(async (d) => { PACKS[d] = (await (await fetch(`niveaux/pack-${d}.json`)).json()).map(avecSceaux); }));
 // Les définitions se mesurent avec la vraie police : mesurées avant, elles débordent.
 if (document.fonts) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]);
 if (document.fonts) document.fonts.addEventListener('loadingdone', () => { tailles.clear(); if (ecran === 'jeu') rendre(); });

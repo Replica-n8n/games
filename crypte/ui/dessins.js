@@ -1537,3 +1537,13 @@ export function mur(n) {
 export function cadenas(sorte) {
   return peinte(`cadenas-${sorte}`, '', '0 0 24 30').replace(' role="img" aria-label=""', ' aria-hidden="true"');
 }
+
+// ---------- Les sceaux du gardien (1.9.0) ----------
+/**
+ * Un sceau de cire : intact (rune), à briser (le sceau en cours, il luit) ou brisé (fendu, gris).
+ * @param {'intact'|'ici'|'brise'} etat
+ */
+export function sceau(etat) {
+  if (etat === 'brise') return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#4a3f35" stroke="#1c1410" stroke-width="3"/><path d="M22 5 L26 18 L20 26 L27 34 L23 43" fill="none" stroke="#1c1410" stroke-width="3.5" stroke-linejoin="round"/><path d="M12 16 A13 13 0 0 1 20 11" fill="none" stroke="#7a6a5a" stroke-width="2" stroke-linecap="round"/></svg>';
+  return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 C30 6 33 4 37 8 C40 12 44 14 44 20 C45 26 42 30 42 34 C40 40 34 41 30 44 C26 46 21 45 17 43 C12 41 7 39 5 33 C3 28 5 23 4 18 C5 12 9 9 14 6 C17 4 20 3 24 3 Z" fill="#a8201a" stroke="#1c1410" stroke-width="3"/><circle cx="24" cy="24" r="12" fill="#c8302a" stroke="#6a1008" stroke-width="2"/><path d="M24 16 V32 M18 20 L24 24 L30 20 M19 30 H29" fill="none" stroke="#ffcdb0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 14 A14 14 0 0 1 20 9" fill="none" stroke="#ff9a80" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>';
+}

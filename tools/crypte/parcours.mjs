@@ -225,6 +225,11 @@ for (const ecran of ECRANS) {
   await page.waitForTimeout(150);
   await photo('7-gardien');
   for (const l of N.boss.answer) await page.tap(`[data-k="${l}"]`);
+  // Démasqué (1.9.0) : ses trois sceaux, sans la lettre d'or déjà posée.
+  if (!(await etat()).demasque) faute('son nom ne démasque pas le gardien');
+  for (const sc of N.boss.sceaux || []) {
+    for (let i = 0; i < sc.answer.length; i++) if (!(sc.impose && sc.impose[0] === i)) await page.tap(`[data-k="${sc.answer[i]}"]`);
+  }
   const s = await etat();
   if (!s.won) faute('le gardien n’est pas vaincu');
   if (!(await page.getAttribute('#bete', 'class'))?.includes('revele')) faute('le gardien vaincu ne se montre pas');

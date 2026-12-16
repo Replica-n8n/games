@@ -372,9 +372,132 @@ function avancer(niveau, s, k, confirme, ev) {
  */
 function toucherBoss(niveau, s, i, confirme, ev) {
   const nb = niveau.rooms.length;
-  if (s.open < nb || i < 0 || i >= s.bossT.length) return;
+  const t = s.demasque && s.sceauT ? s.sceauT : s.bossT;
+  if (s.open < nb || i < 0 || i >= t.length) return;
   if (!entrer(niveau, s, nb, confirme, ev)) return;
+  if (s.demasque) {
+    const pierre = s.pierre || (s.pierre = {});
+    if (pierre[i]) {
+      // Une lettre pétrifiée se brise à coups de doigt ; brisée, on peut y écrire.
+      pierre[i]--;
+      ev.push({ type: 'pierreFrappee', i, reste: pierre[i] });
+      if (pierre[i] > 0) return;
+      delete pierre[i];
+    } else if (impose(niveau, s, i)) {
+      s.sel = { boss: true, i: libreApres(niveau, s, i) };
+      return;
+    }
+  }
   s.sel = { boss: true, i };
+}
+
+// ---------- le gardien démasqué : ses sceaux (1.9.0) ----------
+
+/** Le sceau en cours. @param {Niveau} niveau @param {Etat} s */
+const sceauIci = (niveau, s) => /** @type {import('./types.js').Sceau[]} */ (niveau.boss.sceaux)[s.sceau || 0];
+/** La case i du sceau en cours porte la lettre imposée. @param {Niveau} niveau @param {Etat} s @param {number} i */
+function impose(niveau, s, i) {
+  const im = sceauIci(niveau, s).impose;
+  return !!im && im[0] === i;
+}
+/** On peut écrire dans la case i : ni imposée, ni pétrifiée. @param {Niveau} niveau @param {Etat} s @param {number} i */
+const libre = (niveau, s, i) => !impose(niveau, s, i) && !(s.pierre && s.pierre[i]);
+/** La première case libre à partir de i (en revenant au début), sinon i. @param {Niveau} niveau @param {Etat} s @param {number} i */
+function libreApres(niveau, s, i) {
+  const n = /** @type {string[]} */ (s.sceauT).length;
+  for (let j = 0; j < n; j++) if (libre(niveau, s, (i + j) % n)) return (i + j) % n;
+  return i;
+}
+/** Les cases d'un sceau neuf : vides, sauf la lettre imposée. @param {import('./types.js').Sceau} sc */
+function casesSceau(sc) {
+  const t = Array(sc.answer.length).fill('');
+  if (sc.impose) t[sc.impose[0]] = sc.impose[1];
+  return t;
+}
+/** Un sceau neuf : ses cases, et les pouvoirs du sceau d'avant retombent. @param {Niveau} niveau @param {Config} config @param {Etat} s */
+function sceauSuivant(niveau, config, s) {
+  s.sceauT = casesSceau(sceauIci(niveau, s));
+  s.pierre = {};
+  s.chant = false;
+  s.brule = false;
+  if (niveau.boss.pouvoir === 'sang') s.soif = config.pouvoirs.soif[niveau.difficulty - 1];
+  s.sel = { boss: true, i: libreApres(niveau, s, 0) };
+}
+
+/**
+ * @param {Niveau} niveau @param {Config} config @param {Etat} s @param {string} ch
+ * @param {Evenement[]} ev
+ */
+function lettreSceau(niveau, config, s, ch, ev) {
+  const sb = /** @type {import('./types.js').SelBoss} */ (s.sel);
+  const t = /** @type {string[]} */ (s.sceauT);
+  if (!libre(niveau, s, sb.i)) sb.i = libreApres(niveau, s, sb.i);
+  if (!libre(niveau, s, sb.i)) return;
+  t[sb.i] = ch;
+  // Case suivante : la prochaine libre plus loin, sinon la première libre restée vide.
+  let nx = -1;
+  for (let j = sb.i + 1; j < t.length; j++) if (libre(niveau, s, j)) { nx = j; break; }
+  if (nx < 0) nx = t.findIndex((x, j) => !x && libre(niveau, s, j));
+  if (nx >= 0) sb.i = nx;
+  if (!t.every(Boolean)) return;
+  const sc = sceauIci(niveau, s);
+  const saisie = t.join('');
+  if (saisie === sc.answer) {
+    s.sceau = (s.sceau || 0) + 1;
+    ev.push({ type: 'sceauBrise', n: s.sceau });
+    if (s.sceau >= /** @type {import('./types.js').Sceau[]} */ (niveau.boss.sceaux).length) {
+      s.won = true;
+      s.sel = null;
+      ev.push({ type: 'victoire' });
+    } else sceauSuivant(niveau, config, s);
+    return;
+  }
+  const coeurPerdu = erreur(s, config, 'sceau' + (s.sceau || 0));
+  s.sceauT = casesSceau(sc);
+  const pouvoir = niveau.boss.pouvoir;
+  /** @type {{type: 'sceauFaux', saisie: string, coeurPerdu: boolean, pouvoir?: import('./types.js').Pouvoir, i?: number}} */
+  const e = { type: 'sceauFaux', saisie, coeurPerdu };
+  if (pouvoir === 'pierre') {
+    // Une case libre devient pierre ; laquelle, sans hasard, dépend du nombre d'erreurs.
+    const libres = s.sceauT.map((_, j) => j).filter((j) => libre(niveau, s, j));
+    if (libres.length > 1) {
+      const i = libres[(Object.values(s.erreurs).reduce((a, b) => a + b, 0) * 5 + 1) % libres.length];
+      s.pierre = { ...s.pierre, [i]: config.pouvoirs.pierre[niveau.difficulty - 1] };
+      e.i = i;
+    }
+  }
+  if (pouvoir === 'chant') s.chant = true;
+  if (pouvoir === 'feu') s.brule = true;
+  if (pouvoir && pouvoir !== 'sang') e.pouvoir = pouvoir;
+  ev.push(e);
+  s.sel = { boss: true, i: libreApres(niveau, s, 0) };
+  if (s.lost) { s.sel = null; ev.push({ type: 'defaite' }); }
+}
+
+/** @param {Niveau} niveau @param {Etat} s */
+function effacerSceau(niveau, s) {
+  const sb = /** @type {import('./types.js').SelBoss} */ (s.sel);
+  const t = /** @type {string[]} */ (s.sceauT);
+  if (!(libre(niveau, s, sb.i) && t[sb.i])) {
+    for (let j = sb.i - 1; j >= 0; j--) if (libre(niveau, s, j)) { sb.i = j; break; }
+  }
+  if (libre(niveau, s, sb.i)) t[sb.i] = '';
+}
+
+/**
+ * Le temps passe : le vampire boit un cœur chaque fois que sa soif tombe à zéro.
+ * @param {Niveau} niveau @param {Config} config @param {Etat} s @param {number} sec @param {Evenement[]} ev
+ */
+function temps(niveau, config, s, sec, ev) {
+  if (!s.demasque || niveau.boss.pouvoir !== 'sang' || !(sec > 0)) return;
+  const pas = config.pouvoirs.soif[niveau.difficulty - 1];
+  s.soif = (s.soif ?? pas) - sec;
+  while (s.soif <= 0 && !s.lost) {
+    s.soif += pas;
+    s.pv = Math.max(0, s.pv - 1);
+    ev.push({ type: 'morsure' });
+    if (s.pv === 0) { s.lost = true; s.sel = null; ev.push({ type: 'defaite' }); }
+  }
 }
 
 /**
@@ -386,13 +509,20 @@ function lettre(niveau, config, s, ch, ev) {
     ev.push({ type: 'refus', raison: 'pasDeSelection' });
     return;
   }
+  if ('boss' in s.sel && s.demasque) { lettreSceau(niveau, config, s, ch, ev); return; }
   if ('boss' in s.sel) {
     const sb = s.sel;
     s.bossT[sb.i] = ch;
     sb.i = Math.min(sb.i + 1, s.bossT.length - 1);
     if (s.bossT.every(Boolean)) {
       const saisie = s.bossT.join('');
-      if (saisie === niveau.boss.answer) {
+      if (saisie === niveau.boss.answer && niveau.boss.sceaux && niveau.boss.sceaux.length) {
+        // Son nom le démasque ; il faut encore briser ses sceaux.
+        s.demasque = true;
+        s.sceau = 0;
+        ev.push({ type: 'demasque' });
+        sceauSuivant(niveau, config, s);
+      } else if (saisie === niveau.boss.answer) {
         s.won = true;
         s.sel = null;
         ev.push({ type: 'victoire' });
@@ -430,6 +560,7 @@ function lettre(niveau, config, s, ch, ev) {
  */
 function effacer(niveau, s) {
   if (!s.sel) return;
+  if ('boss' in s.sel && s.demasque) { effacerSceau(niveau, s); return; }
   if ('boss' in s.sel) {
     const sb = s.sel;
     if (!s.bossT[sb.i] && sb.i > 0) sb.i--;
@@ -546,6 +677,9 @@ export function jouer(niveau, config, etat, action) {
       break;
     case 'objet':
       objet(niveau, config, s, action.nom, ev);
+      break;
+    case 'temps':
+      temps(niveau, config, s, action.s, ev);
       break;
   }
   return { etat: s, ev };

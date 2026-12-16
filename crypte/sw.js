@@ -20,6 +20,7 @@ var SHELL = [
   "./engine/niveau.js",
   "./engine/config.js",
   "./engine/jour.js",
+  "./engine/gardiens.js",
   "./ui/dessins.js",
   "./niveaux/pack-1.json",
   "./niveaux/pack-2.json",
