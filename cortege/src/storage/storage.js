@@ -11,8 +11,9 @@ const blank = () => ({
   bestWave: 0,
   prefs: { sound: true, slow: false },
   /** Ce qui se MONTRE une fois au lieu de s’écrire : le geste de départ, l’échange
-   * de deux héros (montré jusqu’à 3 fois, tant que le joueur ne l’a pas fait). */
-  seen: { geste: false, echange: false, demos: 0 },
+   * de deux héros (montré jusqu’à 3 fois, tant que le joueur ne l’a pas fait), la bulle
+   * de la première jauge pleine (1.8.1). */
+  seen: { geste: false, echange: false, demos: 0, pouvoir: false },
   /** Le voyage (1.8.0) : rang du lieu le plus loin jamais atteint sur la route (CARTE). */
   loin: 0,
 });
@@ -29,6 +30,7 @@ export function normalize(raw) {
     d.seen.geste = raw.seen.geste === true;
     d.seen.echange = raw.seen.echange === true;
     d.seen.demos = Math.min(9, num(raw.seen.demos));
+    d.seen.pouvoir = raw.seen.pouvoir === true;
   }
   if (raw.prefs) { d.prefs.sound = raw.prefs.sound !== false; d.prefs.slow = raw.prefs.slow === true; }
   return d;

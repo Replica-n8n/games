@@ -368,13 +368,25 @@ test('bastion : il encaisse le choc contre un mur, la file tourne sans perdre so
 test('vigie : son trait traverse l\'arène et touche tout ce qui est sur la ligne', () => {
   const S = calme([[6, 18]]);
   S.heroes[0] = makeHero(S, 'archer', 6, 18, 3);
-  const L = [2, 6, 10].map((y) => { const e = spawn(S, 'orc'); e.x = 6.5; e.y = y; e.hp = e.max = 999; e.sp = 0; return e; });
+  // Le plus proche est à 5,5 cases (portée TIER3.vigieRange) : le trait part vers lui et
+  // continue à travers l'arène, jusqu'au monstre à 16 cases.
+  const L = [2, 8, 13].map((y) => { const e = spawn(S, 'orc'); e.x = 6.5; e.y = y; e.hp = e.max = 999; e.sp = 0; return e; });
   const cote = spawn(S, 'orc'); cote.x = 11.5; cote.y = 10; cote.hp = cote.max = 999; cote.sp = 0;
   S.heroes[0].cd = 0;
   heroesAttack(S, TICK);
   assert.ok(L.every((e) => e.hp < 999), 'les trois monstres de la ligne, même à 16 cases');
   assert.equal(cote.hp, 999);
   assert.equal(events(S, EV.beam).length, 1);
+});
+
+test('vigie : elle ne vise plus partout (1.8.1) ; rien à portée, pas de trait', () => {
+  const S = calme([[6, 18]]);
+  S.heroes[0] = makeHero(S, 'archer', 6, 18, 3);
+  const loin = spawn(S, 'orc'); loin.x = 6.5; loin.y = 18.5 - TIER3.vigieRange - 1.5; loin.hp = loin.max = 999; loin.sp = 0;
+  S.heroes[0].cd = 0;
+  heroesAttack(S, TICK);
+  assert.equal(loin.hp, 999);
+  assert.equal(events(S, EV.beam).length, 0);
 });
 
 test('flamboyant : la traîne brûle le monstre qui s\'y trouve', () => {

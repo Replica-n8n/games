@@ -108,9 +108,20 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
 .jauge.non { animation: non .3s; }
 @keyframes non { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 .jauge.pleine { box-shadow: var(--biseau), 0 0 0 2px #6fd6f0; }
-/* Prêtes : cerclées de cristal (fixe), et qui battent quand le mouvement est permis. */
-.syn.pret .chip:not(:disabled) { box-shadow: var(--biseau), 0 0 0 3px #9ef0ff; animation: pret .8s ease-in-out infinite alternate; }
-@keyframes pret { to { box-shadow: var(--biseau), 0 0 0 4px #d8fbff, 0 0 16px #6fd6f0; } }
+/* Prêtes (1.8.1, version C choisie par Julie sur docs/cortege/tuiles/planche.png) : un fin anneau
+   qui battait ne disait pas « bouton ». Elles deviennent des boutons de cristal en relief, l'icône
+   grossit et la tuile dit le pouvoir qu'elle lance au lieu de sa classe. */
+.chip .pw { display: none; }
+.syn.pret .chip:not(:disabled) { background: linear-gradient(180deg, #e6fdff 0 18%, #9ef0ff 18% 70%, #5cc6e6 70%); box-shadow: inset -3px -3px 0 #2e86b8, inset 3px 3px 0 #ffffff, 0 4px 0 var(--fond-noir); transform: translateY(-4px); }
+.syn.pret .chip:not(:disabled):active { transform: translateY(-1px); }
+.syn.pret .chip:not(:disabled) b, .syn.pret .chip:not(:disabled) span { color: #00261a; }
+.syn.pret .chip:not(:disabled) .cl { display: none; }
+.syn.pret .chip:not(:disabled) .pw { display: block; }
+.syn.pret .chip:not(:disabled) canvas { width: 24px; height: 24px; }
+/* La première jauge pleine d'un joueur, une seule fois : une bulle au-dessus de la jauge. */
+.jauge { position: relative; }
+.astuce { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 14px; width: max-content; max-width: 92vw; background: #e6fdff; color: #00261a; padding: 8px 12px; font-size: 17px; line-height: 1.3; text-align: center; box-shadow: inset -3px -3px 0 #5cc6e6, inset 3px 3px 0 #fff, 0 4px 0 var(--fond-noir); pointer-events: none; z-index: 3; }
+.astuce::after { content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 10px solid transparent; border-top-color: #e6fdff; }
 .gemvol { position: fixed; left: 0; top: 0; width: 24px; height: 21px; image-rendering: pixelated; pointer-events: none; z-index: 5; }
 
 /* ---------- Écrans en surimpression. Pas de flou pendant le jeu (coûteux sur téléphone). ---------- */
@@ -176,7 +187,7 @@ button:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
   .syn { height: 64px; padding-bottom: 8px; }
   .jauge { padding: 3px 8px; }
   .jauge i { height: 8px; }
-  .chip b { display: none; }
+  .chip b, .syn.pret .chip:not(:disabled) .pw { display: none; }
   .card h1 .logo { width: 168px; height: 48px; }
   .card { padding: 12px 14px; }
   .card p { margin: 4px 0 8px; font-size: 14px; }

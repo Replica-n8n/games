@@ -207,7 +207,7 @@ export function heroesAttack(S, dt) {
       }
     }
     const vigie = h.cls === 'archer' && h.tier >= 3;
-    const tg = nearest(S, h.vx, h.vy, vigie ? 99 : c.rng);
+    const tg = nearest(S, h.vx, h.vy, vigie ? TIER3.vigieRange : c.rng);
     if (!tg) { h.cd = COMBAT.retarget; continue; }
     h.cd = c.cd;
     const crit = critique(S, h), dc = crit ? dm * CRIT.mult : dm;
@@ -217,7 +217,7 @@ export function heroesAttack(S, dt) {
       emit(S, EV.slash, tg.x, tg.y, 0, '', h.tier >= 2);
       emit(S, EV.hitSound);
     } else if (vigie) {
-      beam(S, h, i, tg, dc, crit);
+      beam(S, h, i, tg, dc * TIER3.vigieDmg, crit);
     } else {
       const t2 = h.tier >= 2;
       fire(S, h.cls, h.vx, h.vy, tg, dc, h.cls === 'archer' && t2 ? POWERS.bounces : 0, h.cls === 'mage' && t2 ? POWERS.mageRadiusBig : COMBAT.mageRadius, t2, crit);
