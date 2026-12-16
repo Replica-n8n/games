@@ -91,6 +91,31 @@ const formatPortes = {};
   console.log(`porte ${e} : ${portes[i].w}×${portes[i].h} en (${portes[i].a}, ${portes[i].haut})`);
 });
 
+// ---------- objets de décor : vraie transparence + voile, une boîte par objet ----------
+/** Boîtes des objets dans objets.png (x, y, largeur, hauteur), trouvées par composantes connexes
+ *  de l'alpha (> 140), libellés exclus. */
+export const OBJETS = {
+  'banniere-rouge': [40, 40, 132, 224], 'banniere-violette': [180, 40, 132, 224], 'niche-1': [364, 56, 136, 188],
+  'niche-2': [520, 56, 140, 188], tonneaux: [728, 52, 264, 204], chaines: [1084, 56, 184, 200], os: [56, 352, 244, 140],
+  flaque: [356, 360, 316, 136], coffre: [748, 328, 212, 168], 'sac-caisse': [1056, 340, 236, 152],
+  debris: [320, 564, 320, 140], bougies: [768, 556, 160, 150],
+};
+const objets = await page.evaluate(async ({ src, OBJETS }) => {
+  const w = /** @type {any} */ (window);
+  const { im } = await w.charger(src);
+  return Object.fromEntries(Object.entries(OBJETS).map(([id, [x, y, l, h]]) => {
+    const M = 6, t = document.createElement('canvas'); t.width = l + 2 * M; t.height = h + 2 * M;
+    const k = t.getContext('2d', { willReadFrequently: true }); k.drawImage(im, x - M, y - M, t.width, t.height, 0, 0, t.width, t.height);
+    const px = k.getImageData(0, 0, t.width, t.height); for (let i = 3; i < px.data.length; i += 4) if (px.data[i] < 90) px.data[i] = 0;
+    k.putImageData(px, 0, 0);
+    return [id, { l: t.width, h: t.height, webp: w.sortir(t, 'image/webp', 0.88) }];
+  }));
+}, { src: url('objets.png'), OBJETS });
+/** @type {Record<string, number>} */
+const formatObjets = {};
+for (const [id, o] of Object.entries(objets)) { ecrire(path.join(JEU, `decors/objet-${id}.webp`), o.webp); formatObjets[id] = +(o.l / o.h).toFixed(3); }
+console.log('objets :', JSON.stringify(formatObjets));
+
 // ---------- icônes : fond gris uni détouré par remplissage depuis le bord de chaque case ----------
 const icones = await page.evaluate(async (src) => {
   const w = /** @type {any} */ (window);
@@ -189,5 +214,5 @@ await nav.close();
 const fd = path.join(JEU, 'ui/dessins.js');
 const js = fs.readFileSync(fd, 'utf8');
 if (!js.includes('/*ARCHES*/')) throw new Error('repère /*ARCHES*/ absent de dessins.js');
-fs.writeFileSync(fd, js.replace(/\/\*ARCHES\*\/[\s\S]*?\/\*FIN\*\//, `/*ARCHES*/${JSON.stringify({ arches, portes: formatPortes })}/*FIN*/`));
+fs.writeFileSync(fd, js.replace(/\/\*ARCHES\*\/[\s\S]*?\/\*FIN\*\//, `/*ARCHES*/${JSON.stringify({ arches, portes: formatPortes, objets: formatObjets })}/*FIN*/`));
 console.log('arches et portes écrites dans dessins.js');

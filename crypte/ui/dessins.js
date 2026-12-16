@@ -1479,7 +1479,9 @@ export function monstre(nom, o) {
 }
 
 /** Arches et torches des fonds peints, format des portes : écrits par tools/crypte/decoupe-decors.mjs. */
-const DECOR = /** @type {{arches: Record<string, {x0:number,x1:number,y0:number,y1:number,torches:number[][]}>, portes: Record<string, number>}} */ (/*ARCHES*/{"arches":{"caves":{"x0":151.8,"x1":209.3,"y0":71.3,"y1":116.3,"torches":[[73.5,69.5],[285.5,69.5]]},"crypte":{"x0":152.5,"x1":210,"y0":74.3,"y1":119.3,"torches":[[76,76],[284,75.5]]},"catacombes":{"x0":150,"x1":210,"y0":71.8,"y1":120,"torches":[[76.5,67.5],[283.5,68.5]]},"abime":{"x0":150.5,"x1":208.8,"y0":73,"y1":116.8,"torches":[[75.5,73],[284.5,73]]},"salle":{"x0":151.3,"x1":210,"y0":72.5,"y1":116.3,"torches":[[80.5,67],[279.5,68.5]]}},"portes":{"fermee":0.592,"ouverte":0.586,"grille":0.614}}/*FIN*/);
+const DECOR = /** @type {{arches: Record<string, {x0:number,x1:number,y0:number,y1:number,torches:number[][]}>, portes: Record<string, number>, objets: Record<string, number>}} */ (/*ARCHES*/{"arches":{"caves":{"x0":151.8,"x1":209.3,"y0":71.3,"y1":116.3,"torches":[[73.5,69.5],[285.5,69.5]]},"crypte":{"x0":152.5,"x1":210,"y0":74.3,"y1":119.3,"torches":[[76,76],[284,75.5]]},"catacombes":{"x0":150,"x1":210,"y0":71.8,"y1":120,"torches":[[76.5,67.5],[283.5,68.5]]},"abime":{"x0":150.5,"x1":208.8,"y0":73,"y1":116.8,"torches":[[75.5,73],[284.5,73]]},"salle":{"x0":151.3,"x1":210,"y0":72.5,"y1":116.3,"torches":[[80.5,67],[279.5,68.5]]}},"portes":{"fermee":0.592,"ouverte":0.586,"grille":0.614},"objets":{"banniere-rouge":0.61,"banniere-violette":0.61,"niche-1":0.74,"niche-2":0.76,"tonneaux":1.278,"chaines":0.925,"os":1.684,"flaque":2.216,"coffre":1.244,"sac-caisse":1.512,"debris":2.184,"bougies":1.062}}/*FIN*/);
+/** Proportions (largeur / hauteur) des objets de décor peints, crypte/decors/objet-<id>.webp. */
+export const FORMATS_DECOR = DECOR.objets;
 
 /** Fond peint de chaque difficulté (1 Facile … 4 Expert) ; la salle nue sert à l'écran titre. */
 export const AMBIANCE = /** @type {Record<number, string>} */ ({ 1: 'caves', 2: 'crypte', 3: 'catacombes', 4: 'abime' });
