@@ -59,10 +59,13 @@ export function synergies(S) {
     d.title = label + ch;
     d.setAttribute('aria-label', label + ch);
     d.addEventListener('click', () => onSuper(k));
-    const nm = document.createElement('b'), s = document.createElement('span');
-    nm.textContent = t.name;
+    // Deux noms : la classe, et le pouvoir qu'elle lance, montré seulement jauge pleine (1.8.1,
+    // Julie : on ne voyait pas qu'une tuile pouvait se lancer). Le CSS choisit (.syn.pret).
+    const nm = document.createElement('b'), pw = document.createElement('b'), s = document.createElement('span');
+    nm.className = 'cl'; nm.textContent = t.name;
+    pw.className = 'pw'; pw.textContent = n ? sp.name : '';
     s.append(spriteCanvas(spriteKey(k, top)), '×' + n);
-    d.append(nm, s);
+    d.append(nm, pw, s);
     box.appendChild(d);
   }
 }

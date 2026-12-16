@@ -1,7 +1,7 @@
 // Cortège : branche le cœur, le rendu, les commandes, le son, les écrans.
 import { TICK } from './core/balance.js';
 import { steer, applyChoice, resumeWave, createGame, swapHeroes, tick, topClass, touched, useSuper, canSuper, EV } from './core/game.js';
-import { CLASS_KEYS } from './core/balance.js';
+import { CLASS_KEYS, SUPER } from './core/balance.js';
 import { jauge, gemVole, refus, jaugeZero } from './ui/jauge.js';
 import { WORLDS, rangCarte, worldOf } from './core/worlds.js';
 import { montrerCarte } from './ui/carte.js';
@@ -221,13 +221,27 @@ function frame(now) {
     synergies(S);
   }
   jauge(mode === 'menu' || mode === 'over' ? null : S);
+  if (mode === 'play' && S && S.gauge >= SUPER.gauge && !store.get().seen.pouvoir) bulle();
   if (mode !== 'pause') tickFx(dt);
   drawFrame(S, mode === 'play' ? acc * 1000 : 0, now / 1000);
 }
 
 // ---------- Super pouvoirs : une tuile touchée, ou les touches 1 à 4 ----------
+/** Première jauge pleine d'un joueur : une bulle (créée ici : Pages peut servir l'ancienne
+ * page avec ce script) et une vibration, une seule fois ; elle part au premier pouvoir ou après 8 s. */
+function bulle() {
+  store.setSeen('pouvoir', true);
+  const a = document.createElement('div');
+  a.className = 'astuce'; a.id = 'astuce'; a.setAttribute('role', 'status');
+  a.textContent = 'Jauge pleine ! Touche une classe pour lancer son pouvoir';
+  $('jauge').appendChild(a);
+  try { if (navigator.vibrate) navigator.vibrate([40, 60, 40]); } catch { /* refusé : rien */ }
+  setTimeout(() => a.remove(), 8000);
+}
+
 function lancer(k) {
   if (mode !== 'play' || !S) return;
+  document.getElementById('astuce')?.remove();
   if (!canSuper(S, k)) { refus(); return; }
   useSuper(S, k);
   drain();
