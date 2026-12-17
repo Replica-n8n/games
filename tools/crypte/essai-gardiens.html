@@ -34,8 +34,18 @@ const POUVOIR = {
   rebours: 'Une erreur fait écrire le mot de droite à gauche',
   poison: 'Une erreur empoisonne : la suivante coûte deux cœurs',
   reforge: 'Une erreur reforge le sceau d’avant',
+  fausse: 'Une erreur affiche deux définitions, une seule est vraie',
+  crapaud: 'Une erreur change une lettre du clavier en crapaud, qui saute : touchez-le',
+  invisible: 'Une erreur rend vos lettres invisibles',
+  fige: 'Une erreur gèle le clavier quelques secondes',
+  vol: 'Une erreur : elle vole le cœur, rendu si le sceau suivant tombe sans erreur',
+  or: 'Une erreur : il reprend la lettre d’or du dernier sceau',
+  encre: 'Une erreur couvre la moitié du clavier d’encre : frottez',
+  releve: 'S’il vous a touché, il se relève pour un 4e sceau court',
+  toile: 'Une erreur colle la touche Effacer',
 };
-const NOMS = { MEDUSE: 'Méduse', SIRENE: 'Sirène', DRAGON: 'Dragon', VAMPIRE: 'Vampire', MINOTAURE: 'Minotaure', MANTICORE: 'Manticore', CERBERE: 'Cerbère' };
+const NOMS = { MEDUSE: 'Méduse', SIRENE: 'Sirène', DRAGON: 'Dragon', VAMPIRE: 'Vampire', MINOTAURE: 'Minotaure', MANTICORE: 'Manticore', CERBERE: 'Cerbère',
+  CHIMERE: 'Chimère', SORCIERE: 'Sorcière', FANTOME: 'Fantôme', BASILIC: 'Basilic', HARPIE: 'Harpie', GRIFFON: 'Griffon', KRAKEN: 'Kraken', SQUELETTE: 'Squelette', ARAIGNEE: 'Araignée' };
 const DIF = { 1: 'Facile', 2: 'Moyen', 3: 'Difficile', 4: 'Expert' };
 const PACKS = Object.fromEntries(await Promise.all([1, 2, 3, 4].map(async (d) => [d, await (await fetch(`../../crypte/niveaux/pack-${d}.json`)).json()])));
 
@@ -47,6 +57,13 @@ function devant(n) {
   s.mon = s.mon.map(() => 0);
   s.chest = s.chest.map(() => true);
   s.open = s.room = n.rooms.length;
+  if (n.id.startsWith('essai-')) {
+    // Donjon prêté par le serveur d'essai : ses gemmes ne donnent pas ce nom, on part démasqué.
+    s.bossT = [...n.boss.answer];
+    s.demasque = true;
+    s.sceau = 0;
+    s.sceauT = Array(GARDIENS[n.boss.answer].sceaux[0].answer.length).fill('');
+  }
   localStorage.setItem('crypte:regles', '1');
   localStorage.setItem('crypte:partie', JSON.stringify({ id: n.id, etat: s, vue: n.rooms.length }));
   location.href = '../../crypte/index.html';
@@ -61,7 +78,7 @@ for (const [cle, g] of Object.entries(GARDIENS)) {
   el.innerHTML = `<img src="../../crypte/gardiens/${cle.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}-normal.png" alt=""><div><b>${NOMS[cle]}</b><small>${POUVOIR[g.pouvoir]}</small></div>`;
   for (const n of donjons) {
     const b = document.createElement('button');
-    b.textContent = DIF[n.difficulty];
+    b.textContent = n.id.startsWith('essai-') ? 'Démasqué' : DIF[n.difficulty];
     b.addEventListener('click', () => devant(n));
     el.append(b);
   }

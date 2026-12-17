@@ -38,13 +38,13 @@
  * @property {number} seed
  * @property {number} difficulty
  * @property {Salle[]} rooms
- * @property {{answer: string, clue: string, sceaux?: Sceau[], pouvoir?: Pouvoir}} boss
+ * @property {{answer: string, clue: string, sceaux?: Sceau[], pouvoir?: Pouvoir, releve?: Sceau}} boss
  */
 
 /**
  * Un sceau du gardien (1.9.0) : un mot à trouver, peut-être avec une lettre imposée [position, lettre].
- * @typedef {{answer: string, clue: string, impose?: [number, string]}} Sceau
- * @typedef {'pierre'|'chant'|'feu'|'sang'|'rebours'|'poison'|'reforge'} Pouvoir
+ * @typedef {{answer: string, clue: string, impose?: [number, string], leurre?: string}} Sceau
+ * @typedef {'pierre'|'chant'|'feu'|'sang'|'rebours'|'poison'|'reforge'|'fausse'|'crapaud'|'invisible'|'fige'|'vol'|'or'|'encre'|'releve'|'toile'} Pouvoir
  */
 
 /**
@@ -54,7 +54,7 @@
  * @property {Record<Objet, number>} objetsDepart
  * @property {{mot: number, coffre: number, gemme: number, victoire: number, parCoeur: number}} points
  * @property {boolean} penaliteDouce  la première erreur de chaque mot ne coûte pas de cœur
- * @property {{pierre: number[], soif: number[]}} pouvoirs  par difficulté (1 à 4) : coups pour briser une lettre pétrifiée, secondes entre deux morsures du vampire
+ * @property {{pierre: number[], soif: number[], fige: number[], encre: number[]}} pouvoirs  par difficulté (1 à 4) : coups pour briser une lettre pétrifiée, secondes entre deux morsures du vampire, secondes de clavier gelé (basilic), coups de doigt pour essuyer l'encre (kraken)
  * @property {{seuil: number, nom: string}[]} rangs  seuil = part du score maximal (0 à 1), du plus haut au plus bas
  */
 
@@ -87,6 +87,16 @@
  * @property {boolean} [rebours]            le mot s'écrit de droite à gauche jusqu'au prochain sceau (Minotaure)
  * @property {boolean} [poison]             la prochaine erreur coûte deux cœurs (Manticore)
  * @property {number} [soif]                secondes avant la prochaine morsure du vampire
+ * @property {1|2} [fausse]                 deux définitions, la vraie est la 1re ou la 2e (Chimère)
+ * @property {{l: string, sur: string}} [crapaud]  la lettre l manque au clavier, le crapaud est sur la touche sur (Sorcière)
+ * @property {boolean} [invisible]          les lettres tapées ne se voient plus (Fantôme)
+ * @property {number} [fige]                secondes de clavier gelé (Basilic)
+ * @property {number} [vol]                 sceau où la harpie a volé un cœur ; rendu si le suivant est brisé sans erreur
+ * @property {boolean} [sansOr]             le griffon a repris la lettre d'or (tout le combat)
+ * @property {{cote: number, reste: number}} [encre]  encre sur une moitié du clavier (0 gauche, 1 droite), coups pour l'essuyer (Kraken)
+ * @property {boolean} [touche]             une erreur pendant les sceaux (le squelette se relèvera)
+ * @property {boolean} [releve]             le squelette s'est relevé : un sceau de plus
+ * @property {boolean} [toile]              la touche Effacer est collée (Araignée)
  * @property {Record<string, number>} erreurs  "k:wi" ou "boss" -> nombre d'erreurs
  * @property {number} aides
  * @property {boolean} won
@@ -108,13 +118,18 @@
  *  {type: 'salleFermee'} |
  *  {type: 'entree', k: number} |
  *  {type: 'objetUtilise', item: Objet} |
- *  {type: 'refus', raison: 'pasDeSelection'|'pasDObjet'|'lanterneBoss'|'parcheminBoss'|'pleineForme'|'partieFinie'|'caseFigee'} |
+ *  {type: 'refus', raison: 'pasDeSelection'|'pasDObjet'|'lanterneBoss'|'parcheminBoss'|'pleineForme'|'partieFinie'|'caseFigee'|'fige'|'crapaud'|'toile'} |
  *  {type: 'bossFaux', saisie: string, coeurPerdu: boolean} |
  *  {type: 'demasque'} |
  *  {type: 'sceauBrise', n: number} |
  *  {type: 'sceauFaux', saisie: string, coeurPerdu: boolean, pouvoir?: Pouvoir, i?: number} |
  *  {type: 'pierreFrappee', i: number, reste: number} |
  *  {type: 'morsure'} |
+ *  {type: 'crapaudPris', l: string} |
+ *  {type: 'encreEssuyee'} |
+ *  {type: 'degel'} |
+ *  {type: 'rendu'} |
+ *  {type: 'releve'} |
  *  {type: 'victoire'} |
  *  {type: 'defaite'}
  * )} Evenement
@@ -128,7 +143,9 @@
  *  {t: 'lettre', ch: string} |
  *  {t: 'effacer'} |
  *  {t: 'objet', nom: Objet} |
- *  {t: 'temps', s: number}
+ *  {t: 'temps', s: number} |
+ *  {t: 'crapaud'} |
+ *  {t: 'essuyer'}
  * )} Action
  */
 

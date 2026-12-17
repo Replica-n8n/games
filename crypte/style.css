@@ -210,6 +210,42 @@ button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .bas.soif{color:#ff9aaa}
 .bas.rebours{color:#ffc890}
 .bas.poison{color:#b8f070}
+/* Les neuf pouvoirs de 1.10.0 */
+.bas.fige{color:#bfeaff}
+.bas.crapaud{color:#a8e070}
+.bas.encre{color:#a8b8ff}
+.bas.fausse{color:#e8b0ff}
+.bas.invisible{color:#d8e8f0}
+.bas.toile{color:#e0dcd0}
+.bas.vol{color:#ffb0a0}
+.bas.sansor{color:#c8a060}
+.bas.releve{color:#e8e0c8}
+.boss .enigme.deux{display:flex;flex-direction:column;justify-content:center;gap:2px;-webkit-line-clamp:unset;line-clamp:none;font-size:13px;line-height:1.25;max-width:min(350px,96vw);height:48px}
+.enigme.deux span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;border-radius:4px;background:#e8b0ff14;color:#f0d8ff}
+.cases .c.fantome{background:linear-gradient(#d8e4ec,#a8b8c4);box-shadow:inset 0 0 0 2px #6a7a86}
+.cases .c.fantome::after{content:"";position:absolute;left:30%;right:30%;top:28%;bottom:28%;border-radius:50% 50% 30% 30%;background:#ffffffaa;box-shadow:0 0 6px #fff}
+.clavier{position:relative}
+.clavier.fige .k{background:linear-gradient(#cfeaf5,#86b4c8);color:#1a3a4a;box-shadow:inset 0 0 0 1.5px #f0fcff,0 2px 0 #3a5a6a;opacity:.85}
+.k.pris{background:#120e0b;color:#0000;box-shadow:inset 0 0 0 1.5px #3a322b}
+.k.crapaud{background:linear-gradient(#5a7a3a,#2e4a1e);box-shadow:inset 0 0 0 1.5px #a8e070,0 2px 0 #14100d;animation:sautille .9s ease-in-out infinite}
+.k.crapaud svg{width:30px;height:24px}
+@keyframes sautille{50%{transform:translateY(-3px)}}
+.k.toile{background:repeating-radial-gradient(circle at 18% 22%,#0000 0 5px,#e8e4dccc 5.5px 6.5px),repeating-conic-gradient(from 0deg at 18% 22%,#0000 0 13deg,#e8e4dccc 13deg 15deg),#3a322b}
+/* La tache d'encre du kraken : bords en éclaboussures, le centre cache les touches. Pas « .encre » :
+   la ligne du bas porte déjà .bas.encre. */
+.tache-encre{position:absolute;top:-4px;bottom:-2px;width:60%;z-index:2;touch-action:none;cursor:grab;border-radius:46% 54% 40% 60%/55% 42% 58% 45%;background:radial-gradient(circle at 8% 12%,#0b0d1c 0 7%,#0000 8%),radial-gradient(circle at 94% 88%,#0b0d1c 0 6%,#0000 7%),radial-gradient(circle at 90% 8%,#0b0d1c 0 4%,#0000 5%),radial-gradient(ellipse at 50% 50%,#070914 0 58%,#0b0d1ce0 68%,#0000 76%),radial-gradient(ellipse at 25% 70%,#090b18 0 30%,#0000 52%),radial-gradient(ellipse at 75% 30%,#090b18 0 32%,#0000 54%);filter:drop-shadow(0 0 3px #4a5aa088)}
+.tache-encre::after{content:"";position:absolute;left:30%;top:22%;width:22%;height:16%;border-radius:50%;background:#8aa0ff22;transform:rotate(-20deg)}
+.tache-encre.gauche{left:-2px}
+.tache-encre.droite{right:-2px}
+.vue.pouvoir-fausse::after{background:radial-gradient(#0000 40%,#b060e0cc);animation:rouge .7s}
+.vue.pouvoir-crapaud::after{background:radial-gradient(#0000 40%,#60b030cc);animation:rouge .7s}
+.vue.pouvoir-invisible::after{background:radial-gradient(#0000 40%,#e0f0ffcc);animation:rouge .7s}
+.vue.pouvoir-fige::after{background:radial-gradient(#0000 40%,#80d8ffcc);animation:rouge .7s}
+.vue.pouvoir-vol::after{background:radial-gradient(#0000 40%,#e0603acc);animation:rouge .7s}
+.vue.pouvoir-or::after{background:radial-gradient(#0000 40%,#e0b040cc);animation:rouge .7s}
+.vue.pouvoir-encre::after{background:radial-gradient(#0000 30%,#0a0c1aee);animation:rouge .9s}
+.vue.pouvoir-releve::after{background:radial-gradient(#0000 40%,#e8e0c8cc);animation:rouge .7s}
+.vue.pouvoir-toile::after{background:radial-gradient(#0000 40%,#d8d4c8cc);animation:rouge .7s}
 .coeurs.poison span{filter:hue-rotate(95deg) saturate(1.4);animation:poison 1.4s ease-in-out infinite alternate}
 @keyframes poison{to{transform:scale(.9)}}
 .vue.pouvoir-rebours::after{background:radial-gradient(#0000 40%,#c87a2acc);animation:rouge .7s}

@@ -52,6 +52,13 @@ describe('les données', () => {
       expect(g.sceaux[2].answer[imp[0]], nom).toBe(imp[1]);
     }
   });
+  it('chacun son pouvoir, jamais deux fois le même ; la Chimère a ses leurres, le Squelette son sceau court', () => {
+    const p = Object.values(GARDIENS).map((g) => g.pouvoir);
+    expect(p.every(Boolean)).toBe(true);
+    expect(new Set(p).size).toBe(p.length);
+    for (const sc of GARDIENS.CHIMERE.sceaux) expect(sc.leurre && sc.leurre !== sc.clue).toBeTruthy();
+    expect(GARDIENS.SQUELETTE.releve?.answer).toMatch(/^[A-Z]{3,6}$/);
+  });
   it('les gardiens des donjons ont tous leurs sceaux', () => {
     for (const d of [1, 2, 3, 4]) {
       const pack = JSON.parse(fs.readFileSync(fileURLToPath(new URL(`../../crypte/niveaux/pack-${d}.json`, import.meta.url)), 'utf8'));
@@ -218,5 +225,129 @@ describe('pouvoirs', () => {
     expect(t.ev.find((e) => e.type === 'sceauFaux')).toMatchObject({ pouvoir: 'reforge' });
     expect(t.s.sceau).toBe(0);
     expect(t.s.sceauT).toEqual(Array(SC[0].answer.length).fill(''));
+  });
+
+  /** Une erreur pleine sur le sceau en cours. @param {ReturnType<typeof devant>} t */
+  const rater = (t) => t.taper('Z'.repeat(/** @type {string[]} */ (t.s.sceauT).filter((x) => !x).length));
+
+  it('la Chimère montre deux définitions, la vraie à une place qui change', () => {
+    const N = avec('fausse');
+    const t = rater(devant(N).taper(N.boss.answer));
+    expect([1, 2]).toContain(t.s.fausse);
+    const a = t.s.fausse;
+    rater(t);
+    expect(t.s.fausse).not.toBe(a);
+    t.taper(SC[0].answer);
+    expect(t.s.fausse).toBeUndefined();
+  });
+
+  it('la Sorcière : une lettre utile manque, le crapaud saute à chaque lettre, le toucher la rend', () => {
+    const N = avec('crapaud');
+    const t = rater(devant(N).taper(N.boss.answer));
+    const cr = /** @type {{l: string, sur: string}} */ (t.s.crapaud);
+    expect(SC[0].answer).toContain(cr.l);
+    expect(cr.sur).not.toBe(cr.l);
+    t.act({ t: 'lettre', ch: cr.l });
+    expect(t.ev).toEqual([{ type: 'refus', raison: 'crapaud' }]);
+    const autre = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find((x) => x !== cr.l);
+    t.act({ t: 'lettre', ch: /** @type {string} */ (autre) });
+    expect(t.s.crapaud?.sur).not.toBe(cr.sur);
+    expect(t.s.crapaud?.sur).not.toBe(cr.l);
+    t.act({ t: 'crapaud' });
+    expect(t.ev).toEqual([{ type: 'crapaudPris', l: cr.l }]);
+    expect(t.s.crapaud).toBeUndefined();
+  });
+
+  it('le Fantôme rend les lettres invisibles jusqu’au prochain sceau', () => {
+    const N = avec('invisible');
+    const t = rater(devant(N).taper(N.boss.answer));
+    expect(t.s.invisible).toBe(true);
+    t.taper(SC[0].answer);
+    expect(t.s.invisible).toBeUndefined();
+  });
+
+  it('le Basilic gèle le clavier quelques secondes', () => {
+    const N = avec('fige');
+    const t = rater(devant(N).taper(N.boss.answer));
+    const d = CONFIG.pouvoirs.fige[N.difficulty - 1];
+    expect(t.s.fige).toBe(d);
+    t.act({ t: 'lettre', ch: 'A' });
+    expect(t.ev).toEqual([{ type: 'refus', raison: 'fige' }]);
+    t.act({ t: 'temps', s: d });
+    expect(t.a('degel')).toBe(true);
+    t.act({ t: 'lettre', ch: SC[0].answer[0] });
+    expect(t.s.sceauT?.[0]).toBe(SC[0].answer[0]);
+  });
+
+  it('la Harpie vole un cœur, rendu si le sceau suivant tombe sans erreur', () => {
+    const N = avec('vol');
+    const t = rater(devant(N).taper(N.boss.answer));
+    expect(t.s.pv).toBe(4);
+    expect(t.s.vol).toBe(0);
+    t.taper(SC[0].answer);
+    expect(t.a('rendu')).toBe(false);     // le sceau du vol ne compte pas
+    t.taper(SC[1].answer);
+    expect(t.a('rendu')).toBe(true);
+    expect(t.s.pv).toBe(5);
+    expect(t.s.vol).toBeUndefined();
+  });
+
+  it('la Harpie garde le cœur si on se trompe encore', () => {
+    const N = avec('vol');
+    const t = rater(devant(N).taper(N.boss.answer)).taper(SC[0].answer);
+    rater(t);
+    expect(t.s.vol).toBe(1);
+    t.taper(SC[1].answer);
+    expect(t.a('rendu')).toBe(false);
+    expect(t.s.pv).toBe(3);
+  });
+
+  it('le Griffon reprend la lettre d’or, une seule fois', () => {
+    const N = avec('or');
+    const t = rater(devant(N).taper(N.boss.answer));
+    expect(t.ev.find((e) => e.type === 'sceauFaux')).toMatchObject({ pouvoir: 'or' });
+    rater(t);
+    expect(t.ev.find((e) => e.type === 'sceauFaux')).not.toHaveProperty('pouvoir');
+    t.taper(SC[0].answer).taper(SC[1].answer);
+    expect(t.s.sceauT).toEqual(Array(SC[2].answer.length).fill(''));
+    t.taper(SC[2].answer);
+    expect(t.s.won).toBe(true);
+  });
+
+  it('le Kraken couvre une moitié du clavier d’encre, essuyée à coups de doigt', () => {
+    const N = avec('encre');
+    const t = rater(devant(N).taper(N.boss.answer));
+    const n = CONFIG.pouvoirs.encre[N.difficulty - 1];
+    expect(t.s.encre).toEqual({ cote: expect.any(Number), reste: n });
+    for (let i = 1; i < n; i++) t.act({ t: 'essuyer' });
+    expect(t.s.encre?.reste).toBe(1);
+    t.act({ t: 'essuyer' });
+    expect(t.a('encreEssuyee')).toBe(true);
+    expect(t.s.encre).toBeUndefined();
+  });
+
+  it('le Squelette touché se relève pour un sceau court ; jamais touché, il tombe', () => {
+    const releve = { answer: 'TOMBE', clue: 'Il en ressort une dernière fois' };
+    const N = { ...avec('releve'), boss: { ...avec('releve').boss, releve } };
+    const net = devant(N).taper(N.boss.answer);
+    for (const sc of SC) net.taper(aTaper(sc));
+    expect(net.s.won).toBe(true);
+    const t = rater(devant(N).taper(N.boss.answer));
+    expect(t.ev.find((e) => e.type === 'sceauFaux')).toMatchObject({ pouvoir: 'releve' });
+    for (const sc of SC) t.taper(aTaper(sc));
+    expect(t.a('releve')).toBe(true);
+    expect(t.s.won).toBe(false);
+    expect(t.s.sceau).toBe(3);
+    expect(t.s.sceauT).toEqual(Array(5).fill(''));
+    t.taper('TOMBE');
+    expect(t.s.won).toBe(true);
+  });
+
+  it('l’Araignée colle la touche Effacer jusqu’au prochain sceau', () => {
+    const N = avec('toile');
+    const t = rater(devant(N).taper(N.boss.answer));
+    t.act({ t: 'lettre', ch: 'Q' }).act({ t: 'effacer' });
+    expect(t.ev).toEqual([{ type: 'refus', raison: 'toile' }]);
+    expect(t.s.sceauT?.[0]).toBe('Q');
   });
 });

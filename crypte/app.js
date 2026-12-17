@@ -1,6 +1,6 @@
 // Lettres & Dragons : l'écran. Toutes les règles sont dans engine/ (pur) ; ici on dessine
 // l'état, on traduit les gestes en actions et les événements en effets.
-import { nouvellePartie, restaurer, jouer, score, rang, gemmesRecoltees, cleGravee } from './engine/moteur.js';
+import { nouvellePartie, restaurer, jouer, score, rang, gemmesRecoltees, cleGravee, nbSceaux } from './engine/moteur.js';
 import { preparer, P, motsDeDefinition } from './engine/niveau.js';
 import { CONFIG, configAvec } from './engine/config.js';
 import { avecSceaux } from './engine/gardiens.js';
@@ -196,7 +196,7 @@ function rendre() {
     const cle = `boss:${s.won}:${!!s.demasque}`;
     if (cle !== cleBete) { poserBete(bete, nomPropre(N.boss.answer), s.won ? 'battu' : s.demasque ? 'normal' : 'ombre'); cleBete = cle; }
     bete.className = 'bete' + (s.won ? ' revele' : s.demasque ? '' : ' ombre') + (bete.querySelector('img.peint') ? ' peinte' : '');
-    const nbS = N.boss.sceaux ? N.boss.sceaux.length : 0;
+    const nbS = nbSceaux(N, s);
     const vie = s.won ? 0 : nbS - (s.sceau || 0);
     $('cible').innerHTML = `<div class="nom">${s.won || s.demasque ? nomPropre(N.boss.answer) : 'Le gardien'}</div>`
       + (s.demasque && !s.won ? `<div class="pv" role="meter" aria-valuemin="0" aria-valuemax="${nbS}" aria-valuenow="${vie}" aria-label="Sceaux restants"><i style="width:${(100 * vie) / nbS}%"></i></div>` : '');
@@ -208,6 +208,37 @@ function rendre() {
   $('indice').innerHTML = indice();
   $('clavier').classList.toggle('inactif', !s.sel || s.won || s.lost);
   clavier(vue >= nb && !!s.chant && !s.won && !s.lost);
+  etatClavier(vue >= nb && !!s.demasque && !s.won && !s.lost);
+}
+
+const CRAPAUD = '<svg viewBox="0 0 40 32" aria-hidden="true"><ellipse cx="20" cy="21" rx="16" ry="10" fill="#5a9a3a" stroke="#1e3a12" stroke-width="2"/><circle cx="12" cy="11" r="6" fill="#6aaa44" stroke="#1e3a12" stroke-width="2"/><circle cx="28" cy="11" r="6" fill="#6aaa44" stroke="#1e3a12" stroke-width="2"/><circle cx="12" cy="11" r="2.6" fill="#1a1a10"/><circle cx="28" cy="11" r="2.6" fill="#1a1a10"/><path d="M11 23q9 6 18 0" fill="none" stroke="#1e3a12" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="18" r="1.6" fill="#3e7a2a"/><circle cx="26" cy="25" r="1.8" fill="#3e7a2a"/></svg>';
+/**
+ * Ce que les pouvoirs font au clavier (1.10.0) : gel du basilic, lettre prise et crapaud de la
+ * sorcière, touche Effacer collée par l'araignée, encre du kraken (calque à frotter).
+ * @param {boolean} combat
+ */
+function etatClavier(combat) {
+  const cl = $('clavier');
+  const cr = combat ? s.crapaud : undefined;
+  cl.classList.toggle('fige', combat && !!s.fige);
+  /** @type {NodeListOf<HTMLElement>} */ (cl.querySelectorAll('.k')).forEach((b) => {
+    const k = b.dataset.k;
+    const pris = !!cr && k === cr.l, saute = !!cr && k === cr.sur;
+    b.classList.toggle('pris', pris);
+    if (saute !== b.classList.contains('crapaud')) {
+      b.classList.toggle('crapaud', saute);
+      b.innerHTML = saute ? CRAPAUD : k === '⌫' ? EFFACER : /** @type {string} */ (k);
+      b.setAttribute('aria-label', saute ? 'Le crapaud : touchez-le' : k === '⌫' ? 'Effacer' : /** @type {string} */ (k));
+    }
+    if (k === '⌫') b.classList.toggle('toile', combat && !!s.toile);
+  });
+  const en = $('encre');
+  const n = cfg().pouvoirs.encre[N.difficulty - 1];
+  en.hidden = !(combat && s.encre);
+  if (combat && s.encre) {
+    en.className = 'tache-encre ' + (s.encre.cote ? 'droite' : 'gauche');
+    en.style.opacity = String(0.35 + (0.65 * s.encre.reste) / n);
+  }
 }
 
 const RANGS_CLAVIER = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'];
@@ -344,7 +375,8 @@ function grille(k) {
 
 function panneauBoss() {
   const sel = s.sel && 'boss' in s.sel ? s.sel : null;
-  const sceaux = N.boss.sceaux || [];
+  // Le squelette relevé ajoute un sceau, court.
+  const sceaux = [...(N.boss.sceaux || []), ...(s.releve && N.boss.releve ? [N.boss.releve] : [])];
   const brises = s.won ? sceaux.length : s.sceau || 0;
   const ligne = sceaux.length ? `<div class="sceaux${s.demasque || s.won ? '' : ' dorment'}" aria-label="${brises} sceaux brisés sur ${sceaux.length}">${sceaux.map((_, i) =>
     `<span class="${i < brises ? 'brise' : i === brises && s.demasque ? 'ici' : ''}">${D.sceau(i < brises ? 'brise' : i === brises && s.demasque ? 'ici' : 'intact')}</span>`).join('')}</div>` : '<div class="sceaux"></div>';
@@ -353,15 +385,23 @@ function panneauBoss() {
     const t = s.sceauT || [];
     const cases = t.map((l, i) => {
       const cls = ['c', 'lt'];
-      const im = sc.impose && sc.impose[0] === i;
+      const im = !s.sansOr && sc.impose && sc.impose[0] === i;
       const pierre = s.pierre && s.pierre[i];
       if (im) cls.push('imposee');
       else if (pierre) cls.push('pierre');
       else if (sel) cls.push(sel.i === i ? 'cur' : 'hl');
-      const quoi = im ? 'lettre donnée' : pierre ? `pierre, ${pierre} coup${pierre > 1 ? 's' : ''}` : l || 'vide';
-      return `<button class="${cls.join(' ')}" data-boss="${i}"${pierre ? ` data-reste="${Math.min(pierre, 4)}"` : ''} aria-label="Lettre ${i + 1} : ${quoi}">${pierre ? '' : l}</button>`;
+      // Le fantôme : la case est remplie, la lettre ne se voit plus.
+      const cache = !im && !!l && !!s.invisible;
+      if (cache) cls.push('fantome');
+      const quoi = im ? 'lettre donnée' : pierre ? `pierre, ${pierre} coup${pierre > 1 ? 's' : ''}` : cache ? 'lettre invisible' : l || 'vide';
+      return `<button class="${cls.join(' ')}" data-boss="${i}"${pierre ? ` data-reste="${Math.min(pierre, 4)}"` : ''} aria-label="Lettre ${i + 1} : ${quoi}">${pierre || cache ? '' : l}</button>`;
     }).join('');
-    return `<div class="boss">${ligne}<p class="enigme${s.brule ? ' brule' : ''}">${s.brule ? '' : sc.clue}</p><div class="cases" id="cases" style="--n:${t.length}">${cases}</div>${basSceau(sc)}</div>`;
+    // La Chimère : deux définitions, la vraie à la place `fausse` (1 ou 2).
+    const deux = s.fausse ? [sc.clue, sc.leurre || '…'] : null;
+    if (deux && s.fausse === 2) deux.reverse();
+    const enigme = deux ? `<p class="enigme deux"><span>${deux[0]}</span><span>${deux[1]}</span></p>`
+      : `<p class="enigme${s.brule ? ' brule' : ''}">${s.brule ? '' : sc.clue}</p>`;
+    return `<div class="boss">${ligne}${enigme}<div class="cases" id="cases" style="--n:${t.length}">${cases}</div>${basSceau(sc)}</div>`;
   }
   if (s.won && sceaux.length) {
     const der = sceaux[sceaux.length - 1].answer;
@@ -385,21 +425,32 @@ function basSceau(sc) {
     const pas = cfg().pouvoirs.soif[N.difficulty - 1];
     return `<div class="bas soif"><span>Soif du vampire</span><span class="jauge"><i id="soif" style="width:${(100 * Math.max(0, s.soif ?? pas)) / pas}%"></i></span></div>`;
   }
+  if (s.fige) return `<div class="bas fige">Clavier gelé : ${Math.ceil(s.fige)} s</div>`;
+  if (s.crapaud) return `<div class="bas crapaud">Touchez le crapaud pour rendre le ${s.crapaud.l}</div>`;
+  if (s.encre) return '<div class="bas encre">Frottez l’encre pour l’essuyer</div>';
   if (s.brule) return '<div class="bas cendre">La définition est en cendres</div>';
   if (s.pierre && Object.keys(s.pierre).length) return '<div class="bas pierre">Touchez la pierre pour la briser</div>';
+  if (s.fausse) return '<div class="bas fausse">Une des deux définitions ment</div>';
+  if (s.invisible) return '<div class="bas invisible">Vos lettres sont invisibles</div>';
+  if (s.toile) return '<div class="bas toile">La toile colle la touche Effacer</div>';
+  if (s.vol !== undefined) return `<div class="bas vol">${s.vol < (s.sceau || 0) ? 'Sans erreur, la harpie rend le cœur' : 'La harpie tient votre cœur'}</div>`;
+  if (s.releve && (s.sceau || 0) >= (N.boss.sceaux || []).length) return '<div class="bas releve">Il s’est relevé : un dernier sceau</div>';
   if (s.chant) return '<div class="bas chant">Le chant a mélangé le clavier</div>';
   if (s.rebours) return '<div class="bas rebours">← Le mot s’écrit à rebours</div>';
   if (s.poison) return '<div class="bas poison">Poison : la prochaine erreur coûte deux cœurs</div>';
+  if (sc.impose && s.sansOr) return '<div class="bas sansor">Le griffon garde la lettre d’or</div>';
   if (sc.impose) return '<div class="bas or">La lettre d’or est donnée</div>';
   return '<div class="bas"></div>';
 }
 
 /** Les secondes passent pour le vampire (jamais en pause, menu ouvert ou téléphone en veille). */
 setInterval(() => {
-  if (ecran !== 'jeu' || ouverte() || document.hidden || !N || vue < NB() || !s.demasque || s.won || s.lost || N.boss.pouvoir !== 'sang') return;
+  if (ecran !== 'jeu' || ouverte() || document.hidden || !N || vue < NB() || !s.demasque || s.won || s.lost) return;
+  if (N.boss.pouvoir !== 'sang' && !s.fige) return;
+  const gele = !!s.fige;
   const r = jouer(N, cfg(), s, { t: 'temps', s: 1 });
   s = r.etat;
-  if (r.ev.length) { sauver(); rendre(); effets(r.ev); return; }
+  if (r.ev.length || gele) { sauver(); rendre(); effets(r.ev); return; }
   const j = document.getElementById('soif');
   if (j) j.style.width = `${(100 * Math.max(0, s.soif ?? 0)) / cfg().pouvoirs.soif[N.difficulty - 1]}%`;
 }, 1000);
@@ -425,7 +476,7 @@ function indice() {
     return `<button class="suite" data-suite>${ou}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
   }
   if (s.sel && 'boss' in s.sel && s.demasque) {
-    const n = N.boss.sceaux ? N.boss.sceaux.length : 3, k = s.sceau || 0;
+    const n = nbSceaux(N, s), k = s.sceau || 0;
     const quel = k === n - 1 ? 'Dernier sceau' : ['Premier sceau', 'Deuxième sceau', 'Troisième sceau'][k] || `Sceau ${k + 1}`;
     return `<span class="fl">◆</span><span>${quel}</span><span class="nb">${(s.sceauT || []).length} lettres</span>`;
   }
@@ -559,6 +610,9 @@ function effets(ev, pv = [...s.mon]) {
           pleineForme: 'Déjà en pleine forme',
           partieFinie: 'La partie est finie',
           caseFigee: 'Cette lettre est déjà gravée',
+          fige: 'Le clavier est gelé',
+          crapaud: 'Le crapaud a pris cette lettre',
+          toile: 'La toile colle la touche Effacer',
         }[e.raison]);
         ton = 'mal';
         break;
@@ -593,6 +647,15 @@ function effets(ev, pv = [...s.mon]) {
           rebours: `${nomPropre(N.boss.answer)} charge : écrivez à rebours`,
           poison: `${nomPropre(N.boss.answer)} pique : son poison coule`,
           reforge: `${nomPropre(N.boss.answer)} : une tête reforge un sceau`,
+          fausse: `${nomPropre(N.boss.answer)} ment : une des deux définitions est fausse`,
+          crapaud: `${nomPropre(N.boss.answer)} jette un sort : le ${s.crapaud ? s.crapaud.l : ''} devient crapaud`,
+          invisible: `${nomPropre(N.boss.answer)} souffle : vos lettres s’effacent`,
+          fige: `${nomPropre(N.boss.answer)} vous fixe : le clavier gèle`,
+          vol: `${nomPropre(N.boss.answer)} vole un cœur ! Brisez le sceau suivant sans erreur`,
+          or: `${nomPropre(N.boss.answer)} reprend la lettre d’or`,
+          encre: `${nomPropre(N.boss.answer)} crache son encre : frottez pour l’essuyer`,
+          releve: `${nomPropre(N.boss.answer)} vous touche : il se relèvera`,
+          toile: `${nomPropre(N.boss.answer)} tisse : la touche Effacer est collée`,
         })[e.pouvoir || ''] || 'Le gardien frappe : ce n’est pas ça');
         if (e.pouvoir) rejouer($('vue'), 'pouvoir-' + e.pouvoir);
         if (e.pouvoir === 'reforge') rejouer(/** @type {HTMLElement|null} */ (document.querySelector('.sceaux .ici')), 'casse');
@@ -604,6 +667,16 @@ function effets(ev, pv = [...s.mon]) {
         if (!e.reste) dits.push('La pierre se brise');
         break;
       }
+      case 'crapaudPris': dits.push(`Le crapaud rend le ${e.l}`); ton = 'bien'; break;
+      case 'encreEssuyee': dits.push('L’encre est essuyée'); ton = 'bien'; break;
+      case 'degel': dits.push('Le clavier dégèle'); break;
+      case 'rendu': dits.push(`${nomPropre(N.boss.answer)} lâche votre cœur`); ton = 'bien'; break;
+      case 'releve':
+        rejouer($('bete'), 'apparait');
+        rejouer($('vue'), 'pouvoir-releve');
+        dits.push(`${nomPropre(N.boss.answer)} se relève ! Un dernier sceau`);
+        ton = 'mal';
+        break;
       case 'morsure':
         coupRecu();
         rejouer($('vue'), 'pouvoir-sang');
@@ -870,6 +943,7 @@ $('jeu').addEventListener('click', (e) => {
   const cel = /** @type {HTMLElement|null} */ (t.closest('#plateau [data-r]'));
   if (cel) { agir({ t: 'toucherCase', k: vue, r: Number(cel.dataset.r), c: Number(cel.dataset.c) }); return; }
   const k = /** @type {HTMLElement|null} */ (t.closest('[data-k]'));
+  if (k && k.classList.contains('crapaud')) { agir({ t: 'crapaud' }); return; }
   if (k) { k.dataset.k === '⌫' ? agir({ t: 'effacer' }) : agir({ t: 'lettre', ch: /** @type {string} */ (k.dataset.k) }); }
 });
 function avancer() {
@@ -912,7 +986,23 @@ $('voile').addEventListener('click', (e) => { if (e.target === $('voile')) ferme
 
 const EFFACER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9l5 6m0-6l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 $('clavier').innerHTML = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN⌫'].map((rg) => `<div class="rang">${[...rg].map((k) =>
-  k === '⌫' ? `<button class="k large" data-k="⌫" aria-label="Effacer">${EFFACER}</button>` : `<button class="k" data-k="${k}">${k}</button>`).join('')}</div>`).join('');
+  k === '⌫' ? `<button class="k large" data-k="⌫" aria-label="Effacer">${EFFACER}</button>` : `<button class="k" data-k="${k}">${k}</button>`).join('')}</div>`).join('')
+  + '<div id="encre" class="tache-encre" hidden aria-label="Encre du kraken : frottez pour l’essuyer"></div>';
+{
+  // L'encre du kraken s'essuie en frottant : un coup tous les 45 px parcourus du doigt.
+  const en = $('encre');
+  let x = 0, y = 0, fait = 0, tient = false;
+  en.addEventListener('pointerdown', (e) => { tient = true; x = e.clientX; y = e.clientY; fait = 0; en.setPointerCapture(e.pointerId); e.preventDefault(); });
+  en.addEventListener('pointermove', (e) => {
+    if (!tient) return;
+    fait += Math.hypot(e.clientX - x, e.clientY - y);
+    x = e.clientX; y = e.clientY;
+    while (fait >= 45 && s.encre) { fait -= 45; agir({ t: 'essuyer' }); }
+  });
+  const lacher = () => { tient = false; };
+  en.addEventListener('pointerup', lacher);
+  en.addEventListener('pointercancel', lacher);
+}
 
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { if (ouverte()) fermer(); else if (ecran === 'jeu') pause(); return; }

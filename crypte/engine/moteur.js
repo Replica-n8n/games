@@ -419,9 +419,19 @@ function toucherBoss(niveau, s, i, confirme, ev) {
 // ---------- le gardien démasqué : ses sceaux (1.9.0) ----------
 
 /** Le sceau en cours. @param {Niveau} niveau @param {Etat} s */
-const sceauIci = (niveau, s) => /** @type {import('./types.js').Sceau[]} */ (niveau.boss.sceaux)[s.sceau || 0];
+const sceauIci = (niveau, s) => {
+  const sx = /** @type {import('./types.js').Sceau[]} */ (niveau.boss.sceaux);
+  const k = s.sceau || 0;
+  return k >= sx.length && niveau.boss.releve ? niveau.boss.releve : sx[k];
+};
+/** Le nombre de sceaux à briser : un de plus quand le squelette s'est relevé. @param {Niveau} niveau @param {Etat} s */
+export const nbSceaux = (niveau, s) => (niveau.boss.sceaux || []).length + (s.releve ? 1 : 0);
+/** Le total des erreurs de la partie : sert de « hasard » sans hasard. @param {Etat} s */
+const nbErreurs = (s) => Object.values(s.erreurs).reduce((a, b) => a + b, 0);
+const AZERTY = 'AZERTYUIOPQSDFGHJKLMWXCVBN';
 /** La case i du sceau en cours porte la lettre imposée. @param {Niveau} niveau @param {Etat} s @param {number} i */
 function impose(niveau, s, i) {
+  if (s.sansOr) return false;
   const im = sceauIci(niveau, s).impose;
   return !!im && im[0] === i;
 }
@@ -436,20 +446,22 @@ function libreApres(niveau, s, i) {
 }
 /** La première case libre du sens d'écriture : la dernière quand on écrit à rebours. @param {Niveau} niveau @param {Etat} s */
 const debut = (niveau, s) => libreApres(niveau, s, s.rebours ? /** @type {string[]} */ (s.sceauT).length - 1 : 0);
-/** Les cases d'un sceau neuf : vides, sauf la lettre imposée. @param {import('./types.js').Sceau} sc */
-function casesSceau(sc) {
+/** Les cases d'un sceau neuf : vides, sauf la lettre imposée (que le griffon a pu reprendre).
+ *  @param {import('./types.js').Sceau} sc @param {Etat} s */
+function casesSceau(sc, s) {
   const t = Array(sc.answer.length).fill('');
-  if (sc.impose) t[sc.impose[0]] = sc.impose[1];
+  if (sc.impose && !s.sansOr) t[sc.impose[0]] = sc.impose[1];
   return t;
 }
 /** Un sceau neuf : ses cases, et les pouvoirs du sceau d'avant retombent. @param {Niveau} niveau @param {Config} config @param {Etat} s */
 function sceauSuivant(niveau, config, s) {
-  s.sceauT = casesSceau(sceauIci(niveau, s));
+  s.sceauT = casesSceau(sceauIci(niveau, s), s);
   s.pierre = {};
   s.chant = false;
   s.brule = false;
   s.rebours = false;
   s.poison = false;
+  for (const p of /** @type {const} */ (['fausse', 'crapaud', 'invisible', 'fige', 'encre', 'toile'])) delete s[p];
   if (niveau.boss.pouvoir === 'sang') s.soif = config.pouvoirs.soif[niveau.difficulty - 1];
   s.sel = { boss: true, i: debut(niveau, s) };
 }
@@ -461,9 +473,19 @@ function sceauSuivant(niveau, config, s) {
 function lettreSceau(niveau, config, s, ch, ev) {
   const sb = /** @type {import('./types.js').SelBoss} */ (s.sel);
   const t = /** @type {string[]} */ (s.sceauT);
+  // Le regard du basilic gèle le clavier ; le crapaud de la sorcière a pris une lettre.
+  if (s.fige) { ev.push({ type: 'refus', raison: 'fige' }); return; }
+  if (s.crapaud && ch === s.crapaud.l) { ev.push({ type: 'refus', raison: 'crapaud' }); return; }
   if (!libre(niveau, s, sb.i)) sb.i = libreApres(niveau, s, sb.i);
   if (!libre(niveau, s, sb.i)) return;
   t[sb.i] = ch;
+  if (s.crapaud) {
+    // Il saute sur une autre touche à chaque lettre tapée (jamais sur la sienne).
+    let j = (AZERTY.indexOf(s.crapaud.sur) * 7 + 11) % 26;
+    if (AZERTY[j] === s.crapaud.l || AZERTY[j] === s.crapaud.sur) j = (j + 1) % 26;
+    if (AZERTY[j] === s.crapaud.l) j = (j + 1) % 26;
+    s.crapaud = { l: s.crapaud.l, sur: AZERTY[j] };
+  }
   // Case suivante : la prochaine libre plus loin, sinon la première libre restée vide.
   let nx = -1;
   const pas = s.rebours ? -1 : 1;
@@ -474,9 +496,21 @@ function lettreSceau(niveau, config, s, ch, ev) {
   const sc = sceauIci(niveau, s);
   const saisie = t.join('');
   if (saisie === sc.answer) {
-    s.sceau = (s.sceau || 0) + 1;
+    const brise = s.sceau || 0;
+    s.sceau = brise + 1;
     ev.push({ type: 'sceauBrise', n: s.sceau });
-    if (s.sceau >= /** @type {import('./types.js').Sceau[]} */ (niveau.boss.sceaux).length) {
+    if (s.vol !== undefined && s.vol < brise) {
+      // La harpie lâche le cœur volé : sceau suivant brisé sans erreur.
+      delete s.vol;
+      s.pv = Math.min(config.coeursMax, s.pv + 1);
+      ev.push({ type: 'rendu' });
+    }
+    if (s.sceau >= nbSceaux(niveau, s) && niveau.boss.pouvoir === 'releve' && s.touche && !s.releve && niveau.boss.releve) {
+      // Le squelette vous a touché : il se relève pour un dernier sceau, court.
+      s.releve = true;
+      ev.push({ type: 'releve' });
+      sceauSuivant(niveau, config, s);
+    } else if (s.sceau >= nbSceaux(niveau, s)) {
       s.won = true;
       s.sel = null;
       ev.push({ type: 'victoire' });
@@ -493,7 +527,12 @@ function lettreSceau(niveau, config, s, ch, ev) {
     s.sceau = (s.sceau || 0) - 1;
     s.pierre = {};
   }
-  s.sceauT = casesSceau(sceauIci(niveau, s));
+  // Le griffon reprend la lettre d'or, une fois pour tout le combat.
+  const orPris = pouvoir === 'or' && !s.sansOr && !!(niveau.boss.sceaux || []).some((x) => x.impose);
+  if (orPris) s.sansOr = true;
+  const premiereTouche = !s.touche;
+  s.touche = true;
+  s.sceauT = casesSceau(sceauIci(niveau, s), s);
   const sc2 = sceauIci(niveau, s);
   /** @type {{type: 'sceauFaux', saisie: string, coeurPerdu: boolean, pouvoir?: import('./types.js').Pouvoir, i?: number}} */
   const e = { type: 'sceauFaux', saisie, coeurPerdu };
@@ -510,14 +549,35 @@ function lettreSceau(niveau, config, s, ch, ev) {
   if (pouvoir === 'feu') s.brule = true;
   if (pouvoir === 'rebours') s.rebours = true;
   if (pouvoir === 'poison') s.poison = true;
-  if (pouvoir && pouvoir !== 'sang' && (pouvoir !== 'reforge' || sc2 !== sc)) e.pouvoir = pouvoir;
+  if (pouvoir === 'fausse') s.fausse = nbErreurs(s) % 2 === 0 ? 1 : 2;
+  if (pouvoir === 'invisible') s.invisible = true;
+  if (pouvoir === 'toile') s.toile = true;
+  if (pouvoir === 'fige') s.fige = config.pouvoirs.fige[niveau.difficulty - 1];
+  if (pouvoir === 'encre') s.encre = { cote: nbErreurs(s) % 2, reste: config.pouvoirs.encre[niveau.difficulty - 1] };
+  if (pouvoir === 'vol' && coeurPerdu && !s.lost) s.vol = s.sceau || 0;
+  let crapaud = false;
+  if (pouvoir === 'crapaud') {
+    // Une lettre dont le sceau a besoin saute du clavier ; le crapaud s'assoit sur une autre touche.
+    const besoin = [...new Set([...sc2.answer].filter((_, j) => libre(niveau, s, j)))];
+    if (besoin.length) {
+      const l = besoin[(nbErreurs(s) * 3) % besoin.length];
+      let j = (nbErreurs(s) * 11 + 5) % 26;
+      if (AZERTY[j] === l) j = (j + 1) % 26;
+      s.crapaud = { l, sur: AZERTY[j] };
+      crapaud = true;
+    }
+  }
+  const montre = pouvoir === 'reforge' ? sc2 !== sc : pouvoir === 'or' ? orPris : pouvoir === 'vol' ? s.vol !== undefined
+    : pouvoir === 'releve' ? premiereTouche : pouvoir === 'crapaud' ? crapaud : pouvoir !== 'sang';
+  if (pouvoir && montre) e.pouvoir = pouvoir;
   ev.push(e);
   s.sel = { boss: true, i: debut(niveau, s) };
   if (s.lost) { s.sel = null; ev.push({ type: 'defaite' }); }
 }
 
-/** @param {Niveau} niveau @param {Etat} s */
-function effacerSceau(niveau, s) {
+/** @param {Niveau} niveau @param {Etat} s @param {Evenement[]} ev */
+function effacerSceau(niveau, s, ev) {
+  if (s.toile) { ev.push({ type: 'refus', raison: 'toile' }); return; }
   const sb = /** @type {import('./types.js').SelBoss} */ (s.sel);
   const t = /** @type {string[]} */ (s.sceauT);
   if (!(libre(niveau, s, sb.i) && t[sb.i])) {
@@ -532,7 +592,12 @@ function effacerSceau(niveau, s) {
  * @param {Niveau} niveau @param {Config} config @param {Etat} s @param {number} sec @param {Evenement[]} ev
  */
 function temps(niveau, config, s, sec, ev) {
-  if (!s.demasque || niveau.boss.pouvoir !== 'sang' || !(sec > 0)) return;
+  if (!s.demasque || !(sec > 0)) return;
+  if (s.fige) {
+    s.fige = Math.max(0, s.fige - sec);
+    if (!s.fige) { delete s.fige; ev.push({ type: 'degel' }); }
+  }
+  if (niveau.boss.pouvoir !== 'sang') return;
   const pas = config.pouvoirs.soif[niveau.difficulty - 1];
   s.soif = (s.soif ?? pas) - sec;
   while (s.soif <= 0 && !s.lost) {
@@ -600,11 +665,11 @@ function lettre(niveau, config, s, ch, ev) {
 
 /**
  * Efface la lettre de la case, ou recule d'une case libre et l'efface.
- * @param {Niveau} niveau @param {Etat} s
+ * @param {Niveau} niveau @param {Etat} s @param {Evenement[]} ev
  */
-function effacer(niveau, s) {
+function effacer(niveau, s, ev) {
   if (!s.sel) return;
-  if ('boss' in s.sel && s.demasque) { effacerSceau(niveau, s); return; }
+  if ('boss' in s.sel && s.demasque) { effacerSceau(niveau, s, ev); return; }
   if ('boss' in s.sel) {
     const sb = s.sel;
     if (!s.bossT[sb.i] && sb.i > 0) sb.i--;
@@ -717,7 +782,16 @@ export function jouer(niveau, config, etat, action) {
       break;
     }
     case 'effacer':
-      effacer(niveau, s);
+      effacer(niveau, s, ev);
+      break;
+    case 'crapaud':
+      if (s.demasque && s.crapaud) { ev.push({ type: 'crapaudPris', l: s.crapaud.l }); delete s.crapaud; }
+      break;
+    case 'essuyer':
+      if (s.demasque && s.encre) {
+        s.encre = { ...s.encre, reste: s.encre.reste - 1 };
+        if (s.encre.reste <= 0) { delete s.encre; ev.push({ type: 'encreEssuyee' }); }
+      }
       break;
     case 'objet':
       objet(niveau, config, s, action.nom, ev);
