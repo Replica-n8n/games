@@ -1,4 +1,4 @@
-// Les monstres animés (essai, planche docs/cortege/anim/planche.png) : ils marchaient
+// Les monstres animés (1.8.3, version B de la planche docs/cortege/anim/planche.png) : ils marchaient
 // d'une seule image, glissaient sur le sol, et leurs coups ne se voyaient pas (Julie,
 // 2026-12-16 : « on ne les voit même pas marcher ou faire des attaques »).
 // Rien ici ne touche à la partie : la pose se déduit de ce que le cœur sait déjà (position,
@@ -8,7 +8,7 @@ import { vignettes } from './sprites.js';
 import { COMBAT } from '../core/balance.js';
 
 /** '' : comme avant ; 'a' : marche et élan ; 'b' : en plus, image de coup, griffure, poussière. */
-export const ANIM = { variante: '' };
+export const ANIM = { variante: 'b' };
 
 /** Un pied levé d'un pixel (gauche ou droite), à partir de la rangée y0 : les jambes. */
 const pied = (m, gauche, y0) => m.map((r, y) => (y < y0 ? r : [...r].map((c, x) => ((x < 8) !== gauche ? c : (m[y + 1] ? m[y + 1][x] : '.'))).join('')));
