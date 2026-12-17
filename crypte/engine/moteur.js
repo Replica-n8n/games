@@ -78,6 +78,12 @@ export function restaurer(brut, niveau, config) {
 function selBoss(niveau, s) {
   if (s.won || s.lost || s.room !== niveau.rooms.length) return;
   if (s.sel && 'boss' in s.sel) return;
+  if (s.demasque && s.sceauT) {
+    const st = s.sceauT;
+    const vide = st.findIndex((x, j) => !x && libre(niveau, s, j));
+    s.sel = { boss: true, i: vide < 0 ? debut(niveau, s) : libreApres(niveau, s, vide) };
+    return;
+  }
   const i = s.bossT.findIndex((x) => !x);
   s.sel = { boss: true, i: i < 0 ? 0 : i };
 }
