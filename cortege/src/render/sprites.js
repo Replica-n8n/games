@@ -91,14 +91,28 @@ for (const [k, oeil] of Object.entries(YEUX)) {
  */
 export const RAPPEL = { bat: 0.6, mini: 0.35, flammeche: 0.35, tetard: 0.35, rat: 0.35, autre: 0.5 };
 export const LISERE = { bat: 1, mini: 0.45, flammeche: 0.45, tetard: 0.45, rat: 0.45, autre: 0.7 };
-/** @type {Record<string, HTMLCanvasElement>} */
-export const NUIT = {};
-for (const k of Object.keys(YEUX)) {
+/** La vignette de nuit d'un dessin 16×16 du monstre k (miroir : retourné). */
+function nuitDe(m, k, miroir = false) {
+  const oeil = YEUX[k], t = trace16(m), lettre = (x, y) => (m[y - 1] && m[y - 1][x - 1]) || '.';
+  const reflet = make(t.map((r, y) => r.map((_, x) => (oeil.includes(lettre(x, y)) && lettre(x, y) !== '.' ? PAL16[lettre(x, y)] : null))), false, miroir);
+  const contour = make(t.map((r, y) => r.map((c, x) => (c && lettre(x, y) === '.' ? '#9ec9ff' : null))), false, miroir);
   const c = document.createElement('canvas');
   c.width = c.height = SPRITE_PX;
   const g = c.getContext('2d');
-  g.globalAlpha = RAPPEL[k] || RAPPEL.autre; g.drawImage(SPR[k], 0, 0);
-  g.globalAlpha = LISERE[k] || LISERE.autre; g.drawImage(CONTOUR[k], 0, 0);
-  g.globalAlpha = 1; g.drawImage(REFLET[k], 0, 0);
-  NUIT[k] = c;
+  g.globalAlpha = RAPPEL[k] || RAPPEL.autre; g.drawImage(make(m, false, miroir), 0, 0);
+  g.globalAlpha = LISERE[k] || LISERE.autre; g.drawImage(contour, 0, 0);
+  g.globalAlpha = 1; g.drawImage(reflet, 0, 0);
+  return c;
+}
+/** @type {Record<string, HTMLCanvasElement>} */
+export const NUIT = {};
+for (const k of Object.keys(YEUX)) NUIT[k] = nuitDe(MAPS16[k], k);
+
+/**
+ * Une image d'un monstre animé (render/anim.js) : normale, blanche (touché) et de nuit,
+ * dessinée depuis une carte 16×16 ; miroir = tourné vers la gauche.
+ * @param {string[]} m @param {string} k @param {boolean} [miroir]
+ */
+export function vignettes(m, k, miroir = false) {
+  return { n: make(m, false, miroir), w: make(m, true, miroir), nuit: YEUX[k] ? nuitDe(m, k, miroir) : null };
 }

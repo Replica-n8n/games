@@ -108,6 +108,7 @@ export function updateEnemies(S, dt) {
     } else if (e.leap > 0) e.leap = 0;
     if (d < reach && e.cd <= 0 && S.shield > 0) {
       // Rempart : le coup ne passe pas, le monstre rebondit.
+      e.hx = best.vx; e.hy = best.vy; // pour l'écran : vers qui il a frappé
       e.x -= ((best.vx - e.x) / d) * 0.9; e.y -= ((best.vy - e.y) / d) * 0.9;
       e.cd = COMBAT.enemyHitCooldown;
       emit(S, EV.thorns, best.vx, best.vy);
@@ -116,6 +117,7 @@ export function updateEnemies(S, dt) {
       best.hp -= got;
       best.fl = 0.15;
       e.cd = COMBAT.enemyHitCooldown;
+      e.hx = best.vx; e.hy = best.vy;
       // boss = true : coup amorti par un chevalier voisin (chiffre bleu).
       emit(S, EV.heroHit, best.vx, best.vy - 0.5, Math.max(1, Math.round(got)), best.cls, best.g < 1);
       if (best.cls === 'knight' && best.tier >= 2) { hurt(S, e, thornsDamage(S, e)); emit(S, EV.thorns, e.x, e.y); }
