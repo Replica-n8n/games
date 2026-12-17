@@ -827,6 +827,18 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   la largeur de l'arche, pied au bas des jambages, coupée par la voûte (`couloir`). Icônes et cases
   sont une `<image>` DANS un SVG : tout le CSS d'avant s'applique. Planches en jeu et contrôle des
   images chargées : `planche-decors.mjs`. Objets de décor (`objets.png`) pas encore posés.
+  **Combat du gardien** (1.9.0, maquette validée `docs/crypte-maquette-gardien.png`) : le nom
+  trouvé le DÉMASQUE (`demasque`), puis trois sceaux un par un (`sceau`, `sceauT`), le 3e avec une
+  lettre d'or (`impose`). Les sceaux et le pouvoir vivent dans `engine/gardiens.js` (`GARDIENS`),
+  ajoutés au chargement par `avecSceaux` : les JSON du pack ne changent pas, ni les grilles ni les
+  ids. Pouvoirs (sur une erreur) : `pierre`, `chant`, `feu`, `sang` (soif continue, action
+  `temps` envoyée chaque seconde par `app.js`), `rebours`, `poison`, `reforge` ; tous remis à zéro
+  par `sceauSuivant`. Neuf gardiens n'ont pas encore de pouvoir. Le curseur se pose SEUL
+  (`selBoss`, 1.8.2 : il fallait toucher une case avant de taper). ⚠️ La zone peinte et le panneau
+  des sceaux gardent la MÊME hauteur à chaque étape (demande de Julie) : `.boss` est une grille à
+  rangées fixes, banc `combat-gardien.mjs`. Accords au féminin : `FEMININS`/`accord` de `app.js`.
+  Essai local d'un combat (jamais en ligne) : `node tools/crypte/serveur-essai.mjs` puis
+  `tools/crypte/essai-gardiens.html`. Tests `sceaux.test.js`.
   Le donjon d'exemple ne vit plus que dans les tests
   (`tools/crypte/exemple.json`).
   **Donjon du jour, statistiques, partage, réglages** (étape 5, 1.4.0) : tout le calcul est
