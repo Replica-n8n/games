@@ -833,12 +833,17 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   ajoutés au chargement par `avecSceaux` : les JSON du pack ne changent pas, ni les grilles ni les
   ids. Pouvoirs (sur une erreur) : `pierre`, `chant`, `feu`, `sang` (soif continue, action
   `temps` envoyée chaque seconde par `app.js`), `rebours`, `poison`, `reforge` ; tous remis à zéro
-  par `sceauSuivant`. Neuf gardiens n'ont pas encore de pouvoir. Le curseur se pose SEUL
+  par `sceauSuivant`. Depuis 1.10.0 chacun des 16 a le sien, jamais deux fois le même (test) :
+  `fausse` (leurre écrit dans `leurre`), `crapaud` (action `crapaud`), `invisible`, `fige` (dégel par
+  `temps`), `vol` (pas remis à zéro : rendu au sceau SUIVANT sans erreur), `or` (`sansOr`, tout le
+  combat), `encre` (calque `#encre` frotté, action `essuyer` ; classe `.tache-encre` : `.encre` est
+  prise par la ligne du bas), `releve` (4e sceau `boss.releve`, `nbSceaux`), `toile`. Soif du
+  vampire : 15 s (choix de Julie). Le curseur se pose SEUL
   (`selBoss`, 1.8.2 : il fallait toucher une case avant de taper). ⚠️ La zone peinte et le panneau
   des sceaux gardent la MÊME hauteur à chaque étape (demande de Julie) : `.boss` est une grille à
   rangées fixes, banc `combat-gardien.mjs`. Accords au féminin : `FEMININS`/`accord` de `app.js`.
   Essai local d'un combat (jamais en ligne) : `node tools/crypte/serveur-essai.mjs` puis
-  `tools/crypte/essai-gardiens.html`. Tests `sceaux.test.js`.
+  `tools/crypte/essai-gardiens.html` (ce serveur prête un donjon au Kraken et au Squelette). Tests `sceaux.test.js`.
   Le donjon d'exemple ne vit plus que dans les tests
   (`tools/crypte/exemple.json`).
   **Donjon du jour, statistiques, partage, réglages** (étape 5, 1.4.0) : tout le calcul est

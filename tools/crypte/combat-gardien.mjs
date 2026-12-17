@@ -113,7 +113,8 @@ for (const ecran of ECRANS) {
     }
     if (cas.nom === 'Dragon' && !(await page.$('.enigme.brule'))) faute('la définition ne brûle pas');
     if (cas.nom === 'Vampire') {
-      await page.clock.runFor(N.boss.pouvoir === 'sang' ? 1000 * 36 : 0);
+      // La soif se lit dans la partie : son réglage change (45 s, puis 15 s en 1.10.0).
+      await page.clock.runFor(1000 * Math.max(0, ((await etat()).soif ?? 0) - 3));
       if ((await etat()).pv !== s1.pv) faute('le vampire a mordu trop tôt');
     }
     await photo('3-pouvoir');
@@ -126,7 +127,7 @@ for (const ecran of ECRANS) {
     }
     if (cas.nom === 'Vampire') {
       const pv = (await etat()).pv;
-      await page.clock.runFor(1000 * 12);
+      await page.clock.runFor(1000 * 4);
       if ((await etat()).pv !== pv - 1) faute('le vampire ne mord pas quand sa soif est à zéro');
       await page.waitForTimeout(100);
       await photo('3b-morsure');

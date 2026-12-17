@@ -7,7 +7,7 @@ export const CONFIG = {
   objetsDepart: { lanterne: 1, parchemin: 0, potion: 0 },
   points: { mot: 1, coffre: 2, gemme: 2, victoire: 10, parCoeur: 2 },
   penaliteDouce: false,
-  pouvoirs: { pierre: [2, 3, 3, 4], soif: [45, 35, 30, 25], fige: [2, 3, 3, 4], encre: [3, 4, 5, 6] },
+  pouvoirs: { pierre: [2, 3, 3, 4], soif: [15, 15, 15, 15], fige: [2, 3, 3, 4], encre: [3, 4, 5, 6] },
   rangs: [
     { seuil: 0.9, nom: 'Maître de la crypte' },
     { seuil: 0.7, nom: 'Gardien des glyphes' },
