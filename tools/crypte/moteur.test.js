@@ -356,6 +356,19 @@ describe('boss', () => {
     return t;
   }
 
+  it('devant le gardien, on tape sans toucher de case (entrée, reprise, frappe)', () => {
+    const t = partie();
+    for (let k = 0; k < N.rooms.length; k++) viderSalle(t, k);
+    t.act({ t: 'entrer', k: N.rooms.length, confirme: true });
+    expect(t.s.sel).toEqual({ boss: true, i: 0 });
+    t.act({ t: 'lettre', ch: N.boss.answer[0] });
+    const repris = restaurer(JSON.parse(JSON.stringify(t.s)), N, CONFIG);
+    expect(repris.sel).toEqual({ boss: true, i: 1 });
+    t.s = { ...t.s, sel: null };
+    t.act({ t: 'lettre', ch: N.boss.answer[1] });
+    expect(t.s.bossT.slice(0, 2).join('')).toBe(N.boss.answer.slice(0, 2));
+  });
+
   it('lanterne et parchemin n\'agissent pas sur le boss', () => {
     const t = jusquAuBoss(partie());
     t.act({ t: 'objet', nom: 'lanterne' });

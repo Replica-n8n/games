@@ -65,7 +65,21 @@ export function restaurer(brut, niveau, config) {
     if (Object.keys(g).some((p) => !(p in pr[k].sol))) return neuf;
     if (Object.keys(l).some((p) => l[p] && g[p] !== pr[k].sol[p])) return neuf;
   }
-  return { ...neuf, ...s, sel: null };
+  const r = /** @type {Etat} */ ({ ...neuf, ...s, sel: null });
+  selBoss(niveau, r);
+  return r;
+}
+
+/**
+ * Devant le gardien, le curseur est déjà sur la première case vide de son nom :
+ * avant, il fallait toucher une case avant de pouvoir taper (Julie, 2026-12-17).
+ * @param {Niveau} niveau @param {Etat} s
+ */
+function selBoss(niveau, s) {
+  if (s.won || s.lost || s.room !== niveau.rooms.length) return;
+  if (s.sel && 'boss' in s.sel) return;
+  const i = s.bossT.findIndex((x) => !x);
+  s.sel = { boss: true, i: i < 0 ? 0 : i };
 }
 
 // ---------- lecture de l'état ----------
@@ -360,9 +374,14 @@ function toucherCase(niveau, s, k, r, c, confirme, ev) {
  */
 function avancer(niveau, s, k, confirme, ev) {
   if (k < 0 || k > niveau.rooms.length || k > s.open) return;
-  if (k <= s.room) { ev.push({ type: 'entree', k }); return; }
+  if (k <= s.room) {
+    if (k === niveau.rooms.length) selBoss(niveau, s);
+    ev.push({ type: 'entree', k });
+    return;
+  }
   if (!entrer(niveau, s, k, confirme, ev)) return;
   if (s.sel && !('boss' in s.sel) && s.sel.k < s.room) s.sel = null;
+  if (k === niveau.rooms.length) selBoss(niveau, s);
   ev.push({ type: 'entree', k });
 }
 
@@ -382,6 +401,7 @@ function toucherBoss(niveau, s, i, confirme, ev) {
  * @param {Evenement[]} ev
  */
 function lettre(niveau, config, s, ch, ev) {
+  if (!s.sel) selBoss(niveau, s);
   if (!s.sel) {
     ev.push({ type: 'refus', raison: 'pasDeSelection' });
     return;
