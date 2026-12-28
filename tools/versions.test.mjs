@@ -13,6 +13,7 @@ const JEUX = [
   { doc: 'arcade', sw: 'sw.js', prefixe: 'arcade-' },
   { doc: 'bataille', sw: 'bataille/sw.js', prefixe: 'V' },
   { doc: 'crownfall', sw: 'crownfall/sw.js', prefixe: 'crownfall-' },
+  { doc: 'carreau', sw: 'carreau/sw.js', prefixe: 'carreau-' },
   { doc: 'conviction', sw: 'conviction/sw.js', prefixe: 'conviction-' },
   { doc: 'crypte', sw: 'crypte/sw.js', prefixe: 'crypte-' },
   { doc: 'cortege', sw: 'cortege/sw.js', prefixe: 'cortege-' },

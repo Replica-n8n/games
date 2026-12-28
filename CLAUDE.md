@@ -962,6 +962,15 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   Une fouille à l'essai se photographie SANS entrer dans le jeu : la mettre dans
   `tools/dig-maquettes-libres.js` et lancer `tools/dig-maquettes.mjs`.
 
+- **`carreau/`** : puzzle de blocs 8 × 8 né d'une POC. `engine.js` est PUR (plateau en deux
+  entiers 32 bits, tirage à graine : annuler ne change jamais la main) et ne reçoit ni le
+  score ni le record ; `jeu.js` porte l'écran. `VERSION` n'existe que dans `sw.js`. Au doigt,
+  la pièce flotte ENTIÈRE au-dessus de lui, et relâchée dans la réserve elle ne joue rien.
+  La consigne (`say`) prend la place du record : une ligne, 32 caractères au plus. PAS dans
+  l'Arcade (choix de Julie, 2026-12-28). Polices Bowlby One et Figtree (SIL OFL). Bancs :
+  `node tools/carreau-moteur.cjs` (chaque main et chaque niveau jouables),
+  `node tools/carreau-pwa.mjs` (au doigt, fins de partie, hors ligne ; `--enligne`).
+
 ## L'arcade (la page d'accueil)
 
 `index.html` à la racine est une app installable, « Arcade », qui réunit les jeux :

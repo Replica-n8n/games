@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Carreau</title>
+<meta name="description" content="Puzzle de carreaux de faïence sur un plateau de huit cases sur huit : pose les pièces, remplis lignes et colonnes, enchaîne les combos. Hors ligne, sans publicité.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f3ab93">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@font-face{font-family:Bowlby;src:url(bowlby.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Figtree;src:url(figtree.woff2) format('woff2');font-weight:300 900;font-display:swap}
+:root{--bg:#f3ab93;--ink:#33142b;--board:#33142b;--panel:#fff3ea;--pink:#33142b;--act:#d8321f;--on:#fff;color-scheme:light}
+:root[data-skin=nuit]{--bg:#1c1030;--ink:#f7e9ff;--board:#0d0619;--panel:#2d1c49;--pink:#f7e9ff;--act:#ff6b4a;--on:#1c1030;color-scheme:dark}
+:root[data-skin=lagon]{--bg:#0a767b;--ink:#fff;--board:#063c45;--panel:#e9fbf6;--pink:#06343c;--act:#ffd23f;--on:#06343c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+h1,h2,.num{font-family:Bowlby,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;font-weight:700;color:inherit;background:none;border:0;border-radius:12px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 100 % et non 100dvh : sur le Pixel, 100dvh comptait la barre de navigation */
+#game{height:100%;max-width:560px;margin:auto;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom))}
+#top{position:relative;display:flex;align-items:center;gap:8px}
+#top button{width:44px;flex:none;display:grid;place-items:center}
+#mid{flex:1;text-align:center}
+#score{font-size:34px}
+#sub{font-size:14px;min-height:20px}
+#goals{display:flex;justify-content:center;gap:16px;font-weight:800;font-size:20px;min-height:36px;align-items:center}
+#goals span{display:flex;align-items:center;gap:5px}#goals .ok{opacity:.45}
+#stage{flex:1;position:relative;min-height:0;margin:4px 0}
+#cv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;border-radius:16px}
+#tools{display:flex;justify-content:center;gap:8px;padding-bottom:4px}
+#tools button{flex:1;max-width:130px;display:flex;align-items:center;justify-content:center;gap:6px;background:color-mix(in srgb,var(--ink) 12%,transparent);font-size:14px}
+#tools button[aria-pressed=true]{background:var(--act);color:var(--on)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* la consigne prend la place du record : en bas, elle cachait les pièces */
+#msg{position:absolute;left:0;right:0;bottom:-5px;text-align:center;pointer-events:none}
+#msg b{display:inline-block;background:var(--panel);color:var(--pink);padding:4px 12px;border-radius:12px;font-size:14px;line-height:1.35}
+.over{position:fixed;inset:0;display:flex;flex-direction:column;z-index:2}
+#home{background:var(--bg);align-items:center;overflow-y:auto}
+#mural{width:100%;flex:1 1 0;min-height:120px;display:block}
+#home div{width:100%;max-width:440px;padding:16px 20px max(16px,env(safe-area-inset-bottom));display:grid;gap:10px}
+#home h1{font-size:clamp(44px,15vw,68px);text-align:center}
+#home p{margin:0;text-align:center;font-size:14px}
+#installer{background:color-mix(in srgb,var(--ink) 12%,transparent);min-height:48px}
+.big{background:var(--act);color:var(--on);font-size:19px;min-height:58px;padding:8px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left}
+.big small{font-weight:600;font-size:14px}
+.alt{background:var(--ink);color:var(--bg)}
+.sheet{justify-content:flex-end;background:rgba(20,5,18,.35)}
+.sheet>div{background:var(--panel);color:var(--pink);width:100%;max-width:560px;margin:0 auto;border-radius:24px 24px 0 0;padding:20px 20px max(24px,env(safe-area-inset-bottom));display:grid;gap:10px;max-height:92%;overflow-y:auto}
+.sheet h2{font-size:26px}.sheet p{margin:0}
+.sheet .alt{background:var(--pink);color:var(--panel)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1;padding:0 10px;background:color-mix(in srgb,var(--pink) 12%,transparent)}
+.row button[aria-pressed=true]{background:var(--pink);color:var(--panel)}
+#lost{pointer-events:none;background:none}#lost>div{pointer-events:auto;box-shadow:0 -10px 40px rgba(20,5,18,.4)}
+</style>
+</head>
+<body>
+<main id="game">
+  <div id="top">
+    <button id="bHome" aria-label="Accueil"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="mid"><div id="score" class="num">0</div><div id="goals" hidden></div><div id="sub"></div></div>
+    <button id="bSet" aria-label="Réglages"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+    <div id="msg" role="status" aria-live="polite"></div>
+  </div>
+  <div id="stage">
+    <canvas id="cv" tabindex="0" role="application" aria-label="Plateau. Touches 1 à 3 pour choisir une pièce, flèches pour la déplacer, Entrée pour poser, U pour annuler."></canvas>
+  </div>
+  <div id="tools">
+    <button id="bUndo" aria-label="Annuler le dernier coup"><svg class="i" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11H9"/></svg><span id="nUndo"></span></button>
+    <button id="bHint" aria-label="Indice"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 15a6.5 6.5 0 117 0z"/></svg><span id="nHint"></span></button>
+    <button id="bBomb" aria-label="Bombe, zone de 3 sur 3" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><circle cx="10" cy="14" r="7"/><path d="M15 9l3-3M18 3v1M21 6h-1"/></svg><span id="nBomb"></span></button>
+    <button id="bZap" aria-label="Éclair, ligne et colonne" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg><span id="nZap"></span></button>
+  </div>
+</main>
+
+<section id="home" class="over">
+  <canvas id="mural" aria-hidden="true"></canvas>
+  <div>
+    <h1>Carreau</h1>
+    <button class="big" id="goClassic"><span>Classique</span><small id="hClassic"></small></button>
+    <button class="big alt" id="goAdv"><span>Aventure</span><small id="hAdv"></small></button>
+    <button id="installer" hidden>Installer le jeu</button>
+    <p id="aide" role="status" hidden></p>
+    <p id="version"></p>
+  </div>
+</section>
+
+<section id="settings" class="over sheet" role="dialog" aria-modal="true" aria-label="Réglages" hidden><div>
+  <h2>Réglages</h2>
+  <p>Décor</p>
+  <div class="row" id="skins"></div>
+  <div class="row" id="flags"></div>
+  <p id="fair"></p>
+  <div class="row"><button id="bRestart"></button><button id="bQuit">Accueil</button></div>
+  <button class="big alt" id="bClose"><span>Fermer</span></button>
+</div></section>
+
+<section id="lost" class="over sheet" role="dialog" aria-label="Partie terminée" hidden><div>
+  <h2 id="lTitle"></h2><p id="lText"></p>
+  <div class="row"><button id="lSol">Voir la solution</button><button id="lUndo">Annuler</button></div>
+  <button class="big" id="lNext"><span id="lNextT"></span></button>
+</div></section>
+
+<script src="engine.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>
