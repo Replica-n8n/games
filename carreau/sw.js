@@ -4,7 +4,7 @@
    Trois chiffres, majeur.mineur.correctif (docs/carreau-versions.md) : du nouveau =
    mineur, une correction = correctif. L'accueil l'affiche.
    tools/carreau-pwa.mjs vérifie que SHELL contient tout ce que le jeu charge. */
-var VERSION = "carreau-1.0.0";
+var VERSION = "carreau-1.1.0";
 /* Tous nos jeux partagent l'origine replica-n8n.github.io, donc le même
    CacheStorage : le cache porte le nom du jeu et de sa portée, et l'activation ne
    supprime QUE les siens. */
@@ -18,6 +18,8 @@ var SHELL = [
   "./jeu.js",
   "./bowlby.woff2",
   "./figtree.woff2",
+  "./lilita.woff2",
+  "./yeseva.woff2",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable-512.png"

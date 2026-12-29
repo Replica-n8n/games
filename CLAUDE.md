@@ -970,6 +970,11 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   l'Arcade (choix de Julie, 2026-12-28). Polices Bowlby One et Figtree (SIL OFL). Bancs :
   `node tools/carreau-moteur.cjs` (chaque main et chaque niveau jouables),
   `node tools/carreau-pwa.mjs` (au doigt, fins de partie, hors ligne ; `--enligne`).
+  **Bestioles et Azulejos** (1.1.0) : `best()`/`azul()` dans `jeu.js`. Une pièce posée garde son
+  numéro par case (`S.pid`, absent des vieilles parties : chaque case est alors une petite bestiole).
+  Le décor se choisit à l'accueil (`echantillons`, créé par le script). Azulejos n'a pas de bouton
+  « Motifs ». Un nouveau décor = `NAMES`, `SKINS`, couleur de `skin()`, variables CSS (dont
+  `--titre`) et son échantillon. Banc : `node tools/carreau-themes.mjs`.
 
 ## L'arcade (la page d'accueil)
 

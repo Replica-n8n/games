@@ -13,14 +13,16 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 @font-face{font-family:Bowlby;src:url(bowlby.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Lilita;src:url(lilita.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Yeseva;src:url(yeseva.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Figtree;src:url(figtree.woff2) format('woff2');font-weight:300 900;font-display:swap}
-:root{--bg:#f3ab93;--ink:#33142b;--board:#33142b;--panel:#fff3ea;--pink:#33142b;--act:#d8321f;--on:#fff;color-scheme:light}
+:root{--bg:#f3ab93;--ink:#33142b;--board:#33142b;--panel:#fff3ea;--pink:#33142b;--act:#d8321f;--on:#fff;--titre:Bowlby,Impact,sans-serif;color-scheme:light}
 :root[data-skin=nuit]{--bg:#1c1030;--ink:#f7e9ff;--board:#0d0619;--panel:#2d1c49;--pink:#f7e9ff;--act:#ff6b4a;--on:#1c1030;color-scheme:dark}
 :root[data-skin=lagon]{--bg:#0a767b;--ink:#fff;--board:#063c45;--panel:#e9fbf6;--pink:#06343c;--act:#ffd23f;--on:#06343c}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-h1,h2,.num{font-family:Bowlby,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1,h2,.num{font-family:var(--titre);font-weight:400;line-height:1.05;margin:0}
 button{font:inherit;font-weight:700;color:inherit;background:none;border:0;border-radius:12px;min-height:44px;cursor:pointer;touch-action:manipulation}
 button:focus-visible,canvas:focus-visible{outline:3px solid var(--act);outline-offset:2px}
 button:disabled{opacity:.35;cursor:default}
@@ -61,6 +63,31 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1;padding:0 10px;background:color-mix(in srgb,var(--pink) 12%,transparent)}
 .row button[aria-pressed=true]{background:var(--pink);color:var(--panel)}
 #lost{pointer-events:none;background:none}#lost>div{pointer-events:auto;box-shadow:0 -10px 40px rgba(20,5,18,.4)}
+#skins button{flex:1 1 30%}
+[data-skin=lagon] :is(#tools button:not([aria-pressed=true]),#installer){background:#086368}
+/* Deux thèmes dessinés : Bestioles et Azulejos */
+:root[data-skin=bestioles]{--bg:#ffd02e;--ink:#1a2050;--board:#1a2050;--panel:#fff6dc;--pink:#1a2050;--act:#d9302a;--on:#fff;--titre:Lilita,Impact,sans-serif}
+:root[data-skin=azulejos]{--bg:#e9edf2;--ink:#17306f;--board:#1d3f94;--panel:#fbf9f1;--pink:#17306f;--act:#1d3f94;--on:#fff;--titre:Yeseva,Georgia,serif}
+[data-skin=bestioles] :is(.big,#tools button,.row button){border:3px solid var(--ink);border-radius:18px;box-shadow:0 4px 0 var(--ink)}
+[data-skin=bestioles] :is(.big,#tools button,.row button):active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+[data-skin=bestioles] .big span{font-family:var(--titre);font-weight:400}
+[data-skin=bestioles] .big span{font-size:23px}[data-skin=bestioles] :is(#tools button,.row button){background:#fff6dc}
+[data-skin=bestioles] :is(#tools,.row) button[aria-pressed=true]{background:#8bd93a;color:var(--ink)}
+[data-skin=bestioles] #home{background:#ffd02e}[data-skin=bestioles] #mural{border-bottom:5px solid var(--ink)}
+[data-skin=bestioles] .alt{background:#26357c;color:#fff}[data-skin=bestioles] #home h1{letter-spacing:.01em;font-size:64px}
+[data-skin=azulejos] :is(.big,#tools button,.row button){border-radius:3px;border:1.5px solid var(--ink);outline-offset:3px}
+[data-skin=azulejos] .big{box-shadow:inset 0 0 0 3px var(--act),inset 0 0 0 4.5px #e0a021;border-color:var(--act)}
+[data-skin=azulejos] .big span{font-family:var(--titre);font-weight:400;font-size:21px}
+[data-skin=azulejos] .big.alt{background:#fbf9f1;color:var(--ink);box-shadow:inset 0 0 0 3px #fbf9f1,inset 0 0 0 4.5px #e0a021}
+[data-skin=azulejos] :is(#tools button,.row button){background:#fbf9f1}[data-skin=azulejos] :is(#tools,.row) button[aria-pressed=true]{background:var(--act);color:#fff}
+[data-skin=azulejos] #mural{border-bottom:6px double #e0a021;background:#1d3f94}[data-skin=azulejos] .sheet>div{border-radius:4px 4px 0 0;border-top:6px double #e0a021}
+[data-skin=azulejos] body{background-image:radial-gradient(circle at 0 0,#d7dfec 0 9px,#0000 10px 15px,#d7dfec 16px 18px,#0000 19px),radial-gradient(circle at 48px 0,#d7dfec 0 9px,#0000 10px 15px,#d7dfec 16px 18px,#0000 19px),radial-gradient(circle at 0 48px,#d7dfec 0 9px,#0000 10px 15px,#d7dfec 16px 18px,#0000 19px),radial-gradient(circle at 48px 48px,#d7dfec 0 9px,#0000 10px 15px,#d7dfec 16px 18px,#0000 19px),linear-gradient(#dde4ee 1px,#0000 1px),linear-gradient(90deg,#dde4ee 1px,#0000 1px);background-size:48px 48px}
+:is([data-skin=bestioles],[data-skin=azulejos]) #stage{margin:6px 0 10px}:is([data-skin=bestioles],[data-skin=azulejos]) #msg b{border:1.5px solid var(--ink)}
+:is([data-skin=bestioles],[data-skin=azulejos]) #installer{background:#fff6dc;border:2px solid var(--ink)}
+[data-skin=azulejos] #cv{border-radius:3px}[data-skin=azulejos] #score{font-size:30px;padding-bottom:5px}
+#home #decors{display:flex;justify-content:center;gap:8px;padding:0}
+#decors button{width:52px;height:52px;flex:none;display:grid;place-items:center;padding:0;border:3px solid transparent;border-radius:14px}
+#decors button[aria-pressed=true]{border-color:var(--ink)}#decors canvas{width:40px;height:40px}
 </style>
 </head>
 <body>
