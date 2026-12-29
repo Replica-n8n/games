@@ -39,6 +39,7 @@ for (const f of FICHIERS) {
 
 /* 2. le jeu se lance */
 await p.goto(BASE, { waitUntil: "networkidle" });
+await p.waitForFunction(() => window.pret, null, { timeout: 40000 });
 await p.waitForTimeout(2000);
 const enLigne = await p.evaluate(() => {
   const partie = window.jeu.partie();
@@ -78,6 +79,7 @@ const perimes = Object.entries(ranges.fichiers)
 /* 3. hors ligne */
 await ctx.setOffline(true);
 await p.reload({ waitUntil: "domcontentloaded" });
+await p.waitForFunction(() => window.pret, null, { timeout: 40000 });
 await p.waitForTimeout(1200);
 const horsLigne = await p.evaluate(() => {
   const partie = window.jeu.partie();

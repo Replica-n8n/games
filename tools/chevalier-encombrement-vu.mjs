@@ -21,7 +21,7 @@ const nav = await chromium.launch();
 const page = await (await nav.newContext({ ...devices["Pixel 9"] })).newPage();
 const erreurs = [];
 page.on("pageerror", (e) => { erreurs.push(String(e)); console.log("ERREUR " + e); });
-await page.goto(site.jeu, { waitUntil: "networkidle" });
+await page.goto(site.classique, { waitUntil: "networkidle" });
 
 await page.evaluate((p) => {
   window.jeu.choisirPerso("chevalier");

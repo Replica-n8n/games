@@ -1,0 +1,41 @@
+// La limace, les légumes, l'étoile, le chaton et le chat géant. node chat.mjs [largeur hauteur jour|nuit]
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const { chromium } = await import('playwright');
+const CAP = fileURLToPath(new URL('../captures/', import.meta.url)); fs.mkdirSync(CAP, { recursive: true });
+const revue = process.argv[2] === 'revue', [L, H, DUREE, TOURS, GR] = revue ? [1200, 760, 0, 1, 7] : [+(process.argv[2] || 412), +(process.argv[3] || 838), 0, +(process.argv[5] || 1), +(process.argv[6] || 7)];
+const rac = fileURLToPath(new URL('../../serpentin/', import.meta.url)), ty = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2' };
+const s = http.createServer((q, r) => fs.readFile(path.join(rac, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': ty[path.extname(q.url.split('?')[0]) || '.html'] || 'text/plain' }); r.end(d); })); await new Promise((r) => s.listen(0, '127.0.0.1', r));
+const nav = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'] }), p = await nav.newPage({ viewport: { width: L, height: H }, deviceScaleFactor: revue ? 1 : 2 }), err = [];
+p.on('pageerror', (e) => err.push(e.message + (e.stack || '').slice(0, 300))); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/favicon|status of 404|GPU stall/i.test(m.text())) err.push(m.text().slice(0, 5000)); });
+const photo = async (n) => {  await p.screenshot({ path: path.join(CAP, `chat${L}-${n}.png`) }); await p.evaluate(() => { __essai.P.joueur.invincibleJusqua = 1e9; }); };
+  await p.goto(`http://127.0.0.1:${s.address().port}/?banc=1&graine=${GR}&muet=1`); await p.waitForFunction(() => window.__essai && !document.getElementById('jouer').disabled, null, { timeout: 25000 }); await p.waitForTimeout(900);
+try {
+  await p.goto(`http://127.0.0.1:${s.address().port}/?banc=1&graine=${GR}&muet=1`); await p.waitForFunction(() => window.__essai && !document.getElementById('jouer').disabled, null, { timeout: 25000 }); await p.waitForTimeout(900);
+  const dit = (m, ok) => { console.log(ok ? 'ok  ' : 'RATÉ', m); if (!ok) err.push(m); };
+  await p.click('#jouer'); await p.waitForTimeout(1200);
+  const net = (nuit) => p.evaluate((nuit) => { const x = __essai, P = x.P, j = P.joueur; if ((P.meteo.nom === 'nuit') !== nuit) { P.changerMeteo(nuit ? 'nuit' : 'beau'); } P.temps = 5; P.duree = 1e6; P.meteoFin = 1e9; P.xp = 0; P.xpProchain = 1e9; document.getElementById('annonce').style.visibility = 'hidden'; for (const k of ['bestioles', 'plaques', 'tirs', 'toiles', 'nuees', 'graines', 'objets', 'crachats', 'flaques']) if (P[k]) P[k].length = 0; P.gelJusqua = -1; P.etoileJusqua = -1; P.freineJusqua = -1; j.x = j.y = 0; j.invincibleJusqua = 1e9; j.coeurs = j.coeursMax; Object.assign(P.chat, { chaton: null, chatonA: 1e9, pattes: [false, false, false], pret: false, utilise: false, objectifTues: 1e9, objectifSerie: 1e9 }); }, nuit);
+  const foule = () => p.evaluate(() => { [['escargot', -110, -130], ['escargot', -80, 110], ['abeille', 120, -60], ['herisson', 40, -190], ['crapaud', -130, 10], ['papillon', 110, 100], ['escargot', 60, -90], ['lucane', -50, -250]].forEach(([n, X, Y]) => __essai.faireNaitre(n, X, Y)); });
+  for (const nuit of [process.argv[4] === 'nuit']) { const m = nuit ? 'nuit-' : '';
+    await net(nuit); await p.waitForTimeout(nuit ? 2500 : 500);
+    await p.evaluate(() => { __essai.A.armes.length = 0; __essai.A.projectiles.length = 0; __essai.faireNaitre('limace', 100, -110, { tours: 0, prochain: __essai.P.temps + 1 }); __essai.faireNaitre('limace', -100, -150, { tours: 2, prochain: __essai.P.temps + 1 }); });
+    await p.waitForTimeout(450); await photo(m + '1-limaces');
+    await p.waitForFunction(() => __essai.P.bestioles.some((b) => b.etat === 'gonfle'), null, { timeout: 12000 }); await p.waitForTimeout(250); await photo(m + '2-gonfle');
+    await p.waitForFunction(() => __essai.P.crachats.length > 1, null, { timeout: 6000 }); await p.waitForTimeout(330); await photo(m + '3-crachats');
+    await p.waitForFunction(() => __essai.P.flaques.length > 0, null, { timeout: 6000 }); await p.evaluate(() => { const P = __essai.P, f = P.flaques[0]; P.flaques.length = 0; P.flaques.push({ ...f, x: -75, y: 85, sorte: 'glaire', ne: P.temps - 1 }, { ...f, x: 80, y: 60, sorte: 'acide', ne: P.temps - 1, i: 3 }); }); await p.waitForTimeout(400); await photo(m + '4-flaques');
+    if (!nuit) { await p.evaluate(() => { const P = __essai.P; P.bestioles.length = 0; __essai.faireNaitre('limace', 0, -120); P.geler(P.bestioles[0], 5); P.flaques.length = 0; __essai.A.armes.length = 0; }); await p.waitForTimeout(400); await photo('5-gelee'); }
+    await net(nuit); await p.evaluate(() => { const P = __essai.P; Moteur.LEGUMES.forEach((nom, i) => { const a = i * 1.257 - 1.57; const o = { sorte: nom, x: Math.cos(a) * 95, y: Math.sin(a) * 120, r: 1, ne: P.temps }; P.objets.push(o); P.panier[nom] = i % 2 === 0; }); }); await p.waitForTimeout(300); await photo(m + '6-legumes');
+    await net(nuit); await foule(); await p.evaluate(() => { const P = __essai.P; P.etoileJusqua = P.temps + 9; }); await p.waitForTimeout(500); await photo(m + '7-etoile');
+    await net(nuit); await p.evaluate(() => { const P = __essai.P; P.chat.chaton = { x: 85, y: -100, ne: P.temps }; P.chat.pattes = [true, false, false]; P.chat.objectifSerie = 100; P.chat.serie = 60; }); await p.waitForTimeout(400); await photo(m + '8-chaton');
+    { await p.evaluate((nuit) => { __essai.P.chat.chaton = nuit ? { x: 130, y: 190, ne: 0 } : { x: 900, y: 500, ne: 0 }; }, nuit); await p.waitForTimeout(300); await photo(m + '9-fleche'); }
+    await net(nuit); await foule(); await p.evaluate(() => { const c = __essai.P.chat; c.pattes = [true, true, true]; c.pret = true; }); await p.waitForTimeout(400); await photo(m + '10-pret');
+    const bt = await p.evaluate(() => { const r = document.getElementById('b-chat').getBoundingClientRect(); return [r.width, r.right <= innerWidth, r.bottom <= innerHeight]; }); dit('bouton du chat ' + bt, bt[0] >= 44 && bt[1] && bt[2]);
+    const av = await p.evaluate(() => [__essai.P.temps, __essai.P.bestioles.length]); await p.evaluate(() => { document.getElementById('b-chat').click(); });
+    for (const [n, a] of [['a', .55], ['b', .82], ['c', 1.24], ['d', 1.66], ['e', 1.95], ['f', 2.4]]) { await p.waitForFunction((a) => __essai.tc >= a || __essai.etat !== 'chat', a); await photo(m + '11' + n); if (n === 'c') await p.evaluate(() => { __essai.tc = Math.min(__essai.tc, 1.5); }); if (n === 'd') await p.evaluate(() => { __essai.tc = Math.min(__essai.tc, 1.75); }); if (n === 'e') await p.evaluate(() => { __essai.tc = Math.min(__essai.tc, 2.2); }); }
+    await p.waitForFunction(() => __essai.etat === 'jeu', null, { timeout: 5000 }); await p.waitForTimeout(300); await photo(m + '12-apres');
+    const ap = await p.evaluate(() => [__essai.P.chat.utilise, __essai.P.bestioles.filter((b) => b.vivante).length, document.getElementById('b-chat').hidden, document.getElementById('pattes').hidden]); dit('le chat balaie ' + av[1] + ' bestioles, il en reste ' + ap[1], ap[0] && ap[1] < 4 && ap[2] && ap[3]);
+  }
+  if (process.argv[4] !== 'nuit') { /* l'acide, pour de vrai : le héros marche dedans, une arme baisse */
+    await net(false); await p.evaluate(() => { const A = __essai.A, P = __essai.P; P.joueur.invincibleJusqua = -1; A.armes.length = 0; for (let i = 0; i < 3; i++) A.donner(A.perso?.arme || 'epee'); window.__av = JSON.stringify(A.armes.map((a) => [a.nom, a.niveau])); P.flaques.push({ x: 0, y: 0, r: 46, sorte: 'acide', ne: P.temps - 1, i: 2 }); });
+    await p.waitForTimeout(450); await photo('13-malus'); const m = await p.evaluate(() => [__av, JSON.stringify(__essai.A.armes.map((a) => [a.nom, a.niveau])), document.getElementById('malus').textContent, document.getElementById('malus').hidden]); console.log(m); dit('l’acide fait baisser une arme et le dit', m[0] !== m[1] && !m[3] && /niveau/.test(m[2])); }
+} catch (e) { err.push(String(e).slice(0, 500)); await photo('erreur').catch(() => {}); }
+console.log(err.length ? [...new Set(err)].slice(0, 6) : 'aucune erreur'); await nav.close(); s.close(); process.exit(err.length ? 1 : 0);

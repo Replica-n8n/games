@@ -21,7 +21,7 @@ const erreurs = [], rates = [];
 page.on('pageerror', (e) => { erreurs.push(String(e)); console.log('ERREUR ' + e); });
 function verifier(ok, nom) { console.log((ok ? 'ok    ' : 'RATE  ') + nom); if (!ok) rates.push(nom); }
 
-await page.goto(site.jeu, { waitUntil: 'networkidle' });
+await page.goto(site.classique, { waitUntil: 'networkidle' });
 
 /* 3a. l'explication, depuis le choix du personnage */
 await page.locator('#depart .aideChatOuvrir').click();

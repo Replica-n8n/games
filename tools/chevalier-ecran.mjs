@@ -35,7 +35,7 @@ async function mesurer(nom, options, monde) {
   const ctx = await nav.newContext(options);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => erreurs.push(String(e)));
-  await page.goto(site.jeu, { waitUntil: 'networkidle' });
+  await page.goto(site.classique, { waitUntil: 'networkidle' });
   const r = await page.evaluate(async (m) => {
     window.jeu.choisirPerso('chevalier'); window.jeu.choisirMonde(m); window.jeu.commencer(9);
     window.jeu.partie().joueur.invincibleJusqua = 1e9;

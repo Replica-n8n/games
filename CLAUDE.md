@@ -30,6 +30,21 @@ répète pas : il donne ce qu'il faut savoir pour y toucher sans rien casser.
   deuxième source mais un TÉMOIN, gardé exprès : la page vient du réseau, les
   scripts du cache, et le menu propose « Réparer » quand le service ne dit pas
   comme la page. Le menu affiche « Version x.y.z ».
+- **`serpentin/` : le jeu en 3D (2.0.0).** `index.html` + `modeles.js` (formes, icônes) +
+  `scene.js` (tout l'écran) ; `lib/three.min.js` est la copie de `dig/lib/`. Le moteur
+  (`moteur.js`, `armes.js`, `bestioles.js`, `meteo.js`, `mondes.js`, `sons.js`) ne sait
+  rien de la 3D et n'a pas changé. L'ancien dessin vit dans `classique.html`, ouvert tout
+  seul si l'appareil n'a pas de 3D ou si un fichier 3D manque : `VERSION` y est un TROISIÈME
+  témoin. Une arme, une bestiole ou un objet ajouté se dessine dans les DEUX.
+  Les réglages par l'adresse (`?banc`, `?graine`, `?monde`, `?perso`, `?muet`) ne marchent
+  qu'en local. La netteté baisse d'elle-même sous 51 puis sous 41 images par seconde ; le Labo
+  (tenir le numéro de version 2 s en pause) dit les images par seconde et la netteté.
+  Le piège s'ouvre et se referme en l'attendant : l'enfant doit comprendre rien qu'en regardant.
+  Pièces, gel et icônes ont été jugés trop petits ou mal lus une fois : planche avant toute
+  retouche. Bancs : `chevalier-3d.mjs` (hors ligne, passage depuis la 2D, secours, retour),
+  `tools/chevalier3d/` (un par sujet ; `lourd`, `cout` et `demarrage` se lancent SEULS),
+  `chevalier-flashs.mjs --3d`. Les `chevalier-*.mjs` plus anciens visent `classique.html`
+  ou le moteur.
 - **`paper-race/` : le dessin est dans `rendu.js`, le jeu dans `ui.js`** (scripts
   classiques : ils partagent leurs noms globaux, et `rendu.js` se charge AVANT
   `ui.js` car il donne `$`, le canevas et `render()`. Les branchements de

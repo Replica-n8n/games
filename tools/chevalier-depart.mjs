@@ -27,7 +27,7 @@ async function ouvrir(options) {
   const p = await ctx.newPage();
   p.on("console", (m) => { if (m.type() === "error") erreurs.push(m.text()); });
   p.on("pageerror", (e) => erreurs.push("pageerror: " + e.message));
-  await p.goto(site.jeu, { waitUntil: "networkidle" });
+  await p.goto(site.classique, { waitUntil: "networkidle" });
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(300);
   return { ctx, p };

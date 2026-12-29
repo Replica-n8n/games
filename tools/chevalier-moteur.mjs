@@ -883,7 +883,7 @@ essai("le tableau des armes montre les valeurs reellement utilisees", () => {
 essai("plus aucun reglage ne passe par l adresse", () => {
   /* le parametre d URL servait au jeu de serpent ; il permettait aussi de
      figer l onglet avec un reglage a zero */
-  const page = fs.readFileSync(path.join(HERE, "..", "serpentin", "index.html"), "utf8");
+  const page = fs.readFileSync(path.join(HERE, "..", "serpentin", "classique.html"), "utf8");
   vrai(page.indexOf("reglagesDeLAdresse") < 0, "la lecture des reglages par l adresse est encore la");
   vrai(page.indexOf('get("mesure")') > 0, "?mesure=1 a disparu, il sert a mesurer sur le telephone");
 });
@@ -935,10 +935,23 @@ essai("ce que les bestioles lancent se voit sur l herbe", () => {
   vrai(rayonBulle >= 9, "la bulle ne fait que " + rayonBulle + " de rayon");
 });
 
+essai("la page 3D porte la meme version, et fait un bruit pour les memes evenements", () => {
+  const lire = (f) => fs.readFileSync(path.join(HERE, "..", "serpentin", f), "utf8");
+  const v = (f) => (lire(f).match(/var VERSION = "([^"]+)"/) || [])[1];
+  vrai(v("index.html") && v("index.html") === v("sw.js"), "la page 3D dit " + v("index.html") + " et le service " + v("sw.js"));
+  /* les traductions de sons des deux pages : ce que l'une tait ou renomme, l'autre aussi */
+  const table = (f, debut) => { const t = lire(f), i = t.indexOf(debut); vrai(i >= 0, f + " n a pas de table SON_DE"); const o = {}, b = t.slice(i, t.indexOf("}", i)), re = /["']?([a-z][a-z ]*)["']?\s*:\s*["']([a-z]*)["']/g; let m; while ((m = re.exec(b))) o[m[1].trim()] = m[2]; return o; };
+  const deux = table("classique.html", "var SON_DE = {"), trois = table("scene.js", "const SON_DE = {");
+  Object.keys(deux).forEach((n) => vrai((trois[n] === undefined ? n : trois[n]) === deux[n], "« " + n + " » joue « " + trois[n] + " » en 3D et « " + deux[n] + " » en 2D"));
+  /* chaque fichier de la page 3D est range pour le hors ligne */
+  const sw = lire("sw.js"), page = lire("index.html"); const l = page.slice(page.indexOf("var liste = ["), page.indexOf("];", page.indexOf("var liste = ["))).match(/"[^"]+\.js"/g);
+  vrai(l && l.length === 10, "la liste des scripts de la page est introuvable"); l.forEach((f) => vrai(sw.indexOf('"./' + f.slice(1)) > 0, f + " manque dans SHELL"));
+});
+
 essai("la version de la page et celle du service worker sont les memes", () => {
   /* Sinon on ne sait plus ce qui tourne sur le telephone, et c est arrive :
      elle a joue deux corrections en retard sans le savoir. */
-  const page = fs.readFileSync(path.join(HERE, "..", "serpentin", "index.html"), "utf8");
+  const page = fs.readFileSync(path.join(HERE, "..", "serpentin", "classique.html"), "utf8");
   const sw = fs.readFileSync(path.join(HERE, "..", "serpentin", "sw.js"), "utf8");
   const dansPage = (page.match(/var VERSION = "([^"]+)"/) || [])[1];
   const dansSw = (sw.match(/var VERSION = "([^"]+)"/) || [])[1];
@@ -948,7 +961,7 @@ essai("la version de la page et celle du service worker sont les memes", () => {
 });
 
 essai("la page se recharge quand une nouvelle version prend la main", () => {
-  const page = fs.readFileSync(path.join(HERE, "..", "serpentin", "index.html"), "utf8");
+  const page = fs.readFileSync(path.join(HERE, "..", "serpentin", "classique.html"), "utf8");
   vrai(page.indexOf("controllerchange") > 0,
        "rien ne recharge la page : une version installee servirait son cache indefiniment");
   vrai(page.indexOf("reg.update()") > 0, "on ne demande jamais s il y a du neuf");
@@ -1335,7 +1348,7 @@ essai("personne ne perce le canvas", () => {
      dessin en cours : il troue TOUT ce qui est dessous. La lune du cadran a
      ainsi perce son fond et le decor. */
   const SAUT = String.fromCharCode(10);
-  ["meteo.js", "bestioles.js", "armes.js", "mondes.js", "index.html"].forEach((f) => {
+  ["meteo.js", "bestioles.js", "armes.js", "mondes.js", "classique.html"].forEach((f) => {
     const texte = fs.readFileSync(path.join(HERE, "..", "serpentin", f), "utf8");
     texte.split(SAUT).forEach((ligne, n) => {
       /* on ne cherche que l affectation : le mot dans un commentaire est
@@ -2028,7 +2041,7 @@ essai("la roue ne montre que les armes du personnage", () => {
   /* ⚠️ Trouve a la revue : la roue listait `Object.keys(Armes.CATALOGUE)`,
      donc les SIX armes. Un magicien y voyait defiler l'epee, le bouclier et
      l'arc qu'il n'aura jamais. */
-  const source = fs.readFileSync(path.join(HERE, "..", "serpentin", "index.html"), "utf8");
+  const source = fs.readFileSync(path.join(HERE, "..", "serpentin", "classique.html"), "utf8");
   const bloc = source.slice(source.indexOf("function segmentsDeLaRoue"),
                             source.indexOf("function lancerRoue"));
   /* ⚠️ On enleve les commentaires AVANT de chercher : cet essai echouait sur
@@ -2052,7 +2065,7 @@ essai("on voit qu on est freine, et le moteur le dit", () => {
   seconde(p, Moteur.REGLAGES.eclosionFlaque + 0.1);   /* le temps qu elle s etale */
   vrai(p.freineJusqua > p.temps, "le moteur ne dit pas qu il est freine");
 
-  const source = fs.readFileSync(path.join(HERE, "..", "serpentin", "index.html"), "utf8");
+  const source = fs.readFileSync(path.join(HERE, "..", "serpentin", "classique.html"), "utf8");
   vrai(source.indexOf("partie.freineJusqua") >= 0,
        "l affichage ne lit jamais `freineJusqua` : le freinage reste invisible");
 });
@@ -2161,7 +2174,7 @@ essai("le mode difficile s appelle difficile a l ecran", () => {
      stockage, et qu'un enfant qui a deja choisi son mode ne doit pas le perdre
      parce qu'on a renomme une variable. Mais a l'ECRAN il doit dire ce qu'il
      est : un mode difficile, pas un outil de mise au point. */
-  const source = fs.readFileSync(path.join(HERE, "..", "serpentin", "index.html"), "utf8");
+  const source = fs.readFileSync(path.join(HERE, "..", "serpentin", "classique.html"), "utf8");
   const code = source.replace(/\/\*[\s\S]*?\*\//g, "");
   vrai(code.indexOf('id="modeEssai" type="button">Difficile<') >= 0,
        "le bouton ne s appelle pas Difficile");
@@ -3088,7 +3101,7 @@ essai("on peut repeter le combat de CHAQUE boss sans jouer huit minutes", () => 
      crabe ni le dragon, alors que ce bouton existe exactement pour ca. La
      rangee se remplit depuis `Mondes.tous`, donc ce controle verifie qu elle
      change de MONDE et que chaque monde a boss y a sa place. */
-  const source = fs.readFileSync(path.join(HERE, "..", "serpentin", "index.html"), "utf8");
+  const source = fs.readFileSync(path.join(HERE, "..", "serpentin", "classique.html"), "utf8");
   const code = source.replace(/\/\*[\s\S]*?\*\//g, "");
   vrai(code.indexOf('id="basculeBoss"') >= 0, "la rangee du mode boss n existe pas");
   vrai(code.indexOf("monde = Mondes.tous[nomMonde]") >= 0,
@@ -3187,7 +3200,7 @@ essai("chaque evenement du moteur a son sort du cote du son", () => {
   global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
   global.window = global.window || {};
   const Sons = require(path.join(HERE, "..", "serpentin", "sons.js"));
-  const source = fs.readFileSync(path.join(HERE, "..", "serpentin", "index.html"), "utf8");
+  const source = fs.readFileSync(path.join(HERE, "..", "serpentin", "classique.html"), "utf8");
   const moteur = fs.readFileSync(path.join(HERE, "..", "serpentin", "moteur.js"), "utf8");
 
   /* la table de traduction, telle qu elle est ecrite */

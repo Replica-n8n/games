@@ -12,7 +12,7 @@ import fs from "node:fs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const JEU = path.join(HERE, "..", "serpentin");
 
-const FICHIERS = ["moteur.js", "armes.js", "bestioles.js", "mondes.js", "meteo.js", "index.html"];
+const FICHIERS = ["moteur.js", "armes.js", "bestioles.js", "mondes.js", "meteo.js", "classique.html"];
 const source = {};
 for (const f of FICHIERS) source[f] = fs.readFileSync(path.join(JEU, f), "utf8");
 const tout = FICHIERS.map((f) => source[f]).join("\n");

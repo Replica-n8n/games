@@ -39,7 +39,7 @@ const erreurs = [];
 page.on('pageerror', (e) => erreurs.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()); });
 
-await page.goto(site.jeu, { waitUntil: 'networkidle' });
+await page.goto(site.classique, { waitUntil: 'networkidle' });
 await page.evaluate(() => { window.jeu.choisirPerso('chevalier'); window.jeu.choisirMonde('prairie'); });
 /* `commencer` plutot que le bouton Jouer : la roue du destin est une animation
    de 4,3 s qui n'a rien a voir avec ce qu'on mesure ici */

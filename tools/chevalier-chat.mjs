@@ -18,7 +18,7 @@ const page = await ctx.newPage();
 const erreurs = [];
 page.on('pageerror', (e) => { erreurs.push(String(e)); console.log('ERREUR ' + e); });
 page.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE ' + m.text()); });
-await page.goto(site.jeu, { waitUntil: 'networkidle' });
+await page.goto(site.classique, { waitUntil: 'networkidle' });
 await page.evaluate(() => { window.jeu.choisirPerso('chevalier'); window.jeu.choisirMonde('prairie'); window.jeu.commencer(12); });
 await page.waitForTimeout(400);
 const auDepart = await page.evaluate(() => !document.getElementById('boutonChat').hidden);

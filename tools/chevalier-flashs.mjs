@@ -26,11 +26,16 @@ import { servir } from "./serveur.mjs";
    ⚠️ Seul le canevas est mesure : les ecrans en HTML (roue, cartes, fin) sont
    des panneaux fixes, sans clignotement.
 
-   Scenarios : ceux qui produisent de la lumiere qui change vite. */
+   Scenarios : ceux qui produisent de la lumiere qui change vite.
+
+   node tools/chevalier-flashs.mjs          le dessin 2D (classique.html)
+   node tools/chevalier-flashs.mjs --3d     le jeu en 3D ; ses voiles en HTML (flash blanc du chat,
+                                            or, coup recu, givre) sont ajoutes a l image mesuree. */
+const TROIS = process.argv.includes("--3d"), SEUL = process.argv[3];
 
 const HORLOGE = () => {
   let t = 1000; const file = [];
-  performance.now = () => t;
+  performance.now = () => t; window.__file = file;
   window.requestAnimationFrame = (cb) => { file.push(cb); return file.length; };
   window.__horloge = {
     avancer(ms) { t += ms; const q = file.splice(0); for (const cb of q) cb(t); },
@@ -38,21 +43,26 @@ const HORLOGE = () => {
 };
 
 const site = await servir();
-const nav = await chromium.launch();
+const nav = await chromium.launch(TROIS ? { args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] } : {});
 const ctx = await nav.newContext({ ...devices["Pixel 9"], serviceWorkers: "block" });
 const p = await ctx.newPage();
 const erreurs = [];
 p.on("pageerror", (e) => erreurs.push(e.message));
 await p.addInitScript(HORLOGE);
-await p.goto(site.jeu, { waitUntil: "load" });
+await p.goto(TROIS ? site.jeu : site.classique, { waitUntil: "load" });
+if (TROIS) { /* la page 3D se charge en plusieurs images : on fait tourner l horloge jusqu a ce qu elle soit prete */
+  for (let i = 0; i < 200 && !(await p.evaluate(() => { window.__horloge.avancer(16); return !!window.pret; })); i++) await p.waitForTimeout(100);
+}
 await p.evaluate(() => { for (let i = 0; i < 30; i++) window.__horloge.avancer(1000 / 60); });
 
 /* Joue `secondes` a 60 images par seconde et renvoie, pour le pire carre, le
    plus grand nombre de flashs (general et rouge) trouve dans une seconde. */
 async function mesurer(nom, preparer, secondes, pendant = null, arg = null) {
+  if (SEUL && !nom.includes(SEUL)) return { nom, general: 1, rouge: 0, sautMax: 1 };
   await p.evaluate(preparer, arg);
   const r = await p.evaluate(({ secondes, pendant }) => {
-    const cv = document.getElementById("jeu");
+    const cv = document.getElementById("jeu") || document.getElementById("vue");
+    const voiles = [["flash", "#fff8e1", 1], ["or", "#ffb428", .42], ["rouge", "#c8141e", .6], ["givre", "#d6f3ff", .55]].map(([i, c, f]) => [document.getElementById(i), c, f]).filter((v) => v[0]);
     const [L, H] = window.jeu.taille();
     const CASE = 8, BLOC = 20, PAS = 10;          /* cases de 8 px, carres de 160 px */
     const w = Math.ceil(L / CASE), h = Math.ceil(H / CASE);
@@ -72,6 +82,8 @@ async function mesurer(nom, preparer, secondes, pendant = null, arg = null) {
       const carte = document.querySelector("#ecranMontee:not([hidden]) .carte, .carte");
       if (carte && carte.offsetParent) carte.click();
       g.drawImage(cv, 0, 0, w, h);
+      /* le pire cas : le voile compte partout a sa force maximale, meme s il ne couvre que les bords */
+      for (const [e, c, f] of voiles) { const o = parseFloat(e.style.opacity || 0) * f; if (o > .004) { g.globalAlpha = Math.min(1, o); g.fillStyle = c; g.fillRect(0, 0, w, h); g.globalAlpha = 1; } }
       const d = g.getImageData(0, 0, w, h).data;
       const Lc = new Float32Array(w * h), Rc = new Uint8Array(w * h);
       for (let k = 0, q = 0; k < d.length; k += 4, q++) {
@@ -165,6 +177,11 @@ for (const [monde, quoi] of [["ile", "boss crabe"], ["volcan", "boss dragon"], [
     window.jeu.repeterBoss ? window.jeu.repeterBoss() : g.invoquerBoss(30);
   }, 10, null, monde));
 }
+
+/* 6. des coups recus a la suite : le voile rouge et la secousse */
+if (TROIS) scenarios.push(await mesurer("coups recus", () => {
+  window.jeu.choisirMonde("prairie"); window.jeu.commencer(36);
+}, 5, "const g = window.jeu.partie(); g.joueur.coeurs = g.joueur.coeursMax; if (i % 20 === 0) { const b = g.naitre(\"escargot\"); if (b) { b.x = g.joueur.x + 8; b.y = g.joueur.y; } }"));
 
 await nav.close(); site.arreter();
 

@@ -18,7 +18,7 @@ page.on('pageerror', e => erreurs.push(String(e)));
 page.on('console', m => { if (m.type() === 'error') erreurs.push(m.text()); });
 
 for (const nom of ['prairie', 'ile', 'volcan']) {
-  await page.goto('http://localhost:8102/serpentin/', { waitUntil: 'networkidle' });
+  await page.goto('http://localhost:8102/serpentin/classique.html', { waitUntil: 'networkidle' });
   /* on force le monde par l'API de test exposee par la page */
   const pris = await page.evaluate(n => window.jeu.choisirMonde(n), nom);
   if (!pris) { console.log('monde inconnu :', nom); continue; }

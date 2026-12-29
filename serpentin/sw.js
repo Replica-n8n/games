@@ -1,10 +1,10 @@
 /* Serpentin : service worker.
    ⚠️ Changer VERSION a chaque modification d'un fichier de la liste,
    sinon le telephone garde l'ancienne version en cache, et la meme dans
-   index.html (un temoin, pas une source).
+   index.html et classique.html (des temoins, pas des sources).
    Trois chiffres, majeur.mineur.correctif (docs/serpentin-versions.md) : du
    nouveau = mineur, une correction = correctif. */
-var VERSION = "chevalier-1.38.5";
+var VERSION = "chevalier-2.0.0";
 /* Toutes nos apps partagent l'origine replica-n8n.github.io, donc le meme
    CacheStorage. Le cache porte le nom de l'app et de sa portee, et
    l'activation ne supprime QUE les siens : avant, chaque mise a jour du jeu
@@ -15,6 +15,10 @@ var ANCIENS = ['chevalier-', 'serpentin-v'];
 var SHELL = [
   "./",
   "./index.html",
+  "./classique.html",
+  "./lib/three.min.js",
+  "./modeles.js",
+  "./scene.js",
   "./moteur.js",
   "./mondes.js",
   "./bestioles.js",
@@ -75,8 +79,9 @@ self.addEventListener("activate", function(e){
   );
 });
 
-function coquille(){
-  return caches.open(CACHE).then(function(c){ return c.match("./index.html"); });
+function coquille(req){
+  var f = req && /classique\.html$/.test(new URL(req.url).pathname) ? "./classique.html" : "./index.html";
+  return caches.open(CACHE).then(function(c){ return c.match(f); });
 }
 
 self.addEventListener("fetch", function(e){
@@ -89,8 +94,8 @@ self.addEventListener("fetch", function(e){
   if(req.mode === "navigate"){
     e.respondWith(
       fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
-        .then(function(res){ return res.ok ? res : coquille().then(function(hit){ return hit || res; }); })
-        .catch(coquille)
+        .then(function(res){ return res.ok ? res : coquille(req).then(function(hit){ return hit || res; }); })
+        .catch(function(){ return coquille(req); })
     );
     return;
   }

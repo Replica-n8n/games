@@ -20,7 +20,7 @@ const erreurs = [], rates = [];
 page.on('pageerror', (e) => { erreurs.push(String(e)); console.log('ERREUR ' + e); });
 function verifier(ok, nom) { console.log((ok ? 'ok    ' : 'RATE  ') + nom); if (!ok) rates.push(nom); }
 
-await page.goto(site.jeu, { waitUntil: 'networkidle' });
+await page.goto(site.classique, { waitUntil: 'networkidle' });
 await page.locator('#jouer').click();
 await page.waitForTimeout(300);
 await page.locator('#menuBouton').click({ force: true });

@@ -44,6 +44,8 @@ export async function servir(portVoulu = 0, racine = RACINE) {
   return {
     base: `http://127.0.0.1:${port}/`,
     jeu: `http://127.0.0.1:${port}/serpentin/`,
+    /* le chevalier en 2D : le secours des appareils sans 3D, avec les mêmes règles */
+    classique: `http://127.0.0.1:${port}/serpentin/classique.html`,
     servis,
     arreter: () => serveur.close(),
   };

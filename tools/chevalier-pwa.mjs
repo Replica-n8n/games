@@ -32,7 +32,7 @@ const etat = () => p.evaluate(() => {
 });
 
 /* 1. la page s'ouvre */
-await p.goto(site.jeu, { waitUntil: "networkidle" });
+await p.goto(site.classique, { waitUntil: "networkidle" });
 await p.waitForTimeout(500);
 const ouverture = await etat();
 await p.screenshot({ path: OUT + "serpentin-01-ouverture.png" });
@@ -74,7 +74,7 @@ await p.screenshot({ path: OUT + "serpentin-02-hors-ligne.png" });
    nos yeux (`appinstalled`), le bouton se recachait puis reapparaissait a
    l'ouverture suivante du menu. */
 await ctx.setOffline(false);
-await p.goto(site.jeu, { waitUntil: "networkidle" });
+await p.goto(site.classique, { waitUntil: "networkidle" });
 await p.evaluate(() => { window.jeu.choisirPerso("chevalier"); window.jeu.commencer(5); });
 
 async function boutonInstaller(quoi) {
@@ -111,7 +111,7 @@ await pApp.addInitScript(() => {
         addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; } }
     : vrai.call(window, q);
 });
-await pApp.goto(site.jeu, { waitUntil: "networkidle" });
+await pApp.goto(site.classique, { waitUntil: "networkidle" });
 await pApp.evaluate(() => { window.jeu.choisirPerso("chevalier"); window.jeu.commencer(5); });
 await pApp.evaluate(() => document.getElementById("menuBouton").click());
 await pApp.waitForTimeout(250);

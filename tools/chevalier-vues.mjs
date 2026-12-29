@@ -22,7 +22,7 @@ const erreurs = [];
 p.on("console", (m) => { if (m.type() === "error") erreurs.push(m.text()); });
 p.on("pageerror", (e) => erreurs.push("pageerror: " + e.message));
 
-await p.goto(site.jeu, { waitUntil: "networkidle" });
+await p.goto(site.classique, { waitUntil: "networkidle" });
 await p.waitForTimeout(300);
 /* ⚠️ L'ecran de choix se capture AVANT de cliquer sur Jouer : apres, il n'est
    plus la, et la vue montrait une partie en cours. */

@@ -1,0 +1,16 @@
+// La fluidité au plus lourd d'une vraie partie de 8 min (à lancer SEUL) : foule, armes au max, pièges, neige, puis gardien. node lourd.mjs
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const { chromium } = await import('playwright');
+const CAP = fileURLToPath(new URL('../captures/', import.meta.url)); fs.mkdirSync(CAP, { recursive: true });
+const L = +(process.argv[2] || 412), H = +(process.argv[3] || 838), rac = fileURLToPath(new URL('../../serpentin/', import.meta.url)), ty = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2' };
+const s = http.createServer((q, r) => fs.readFile(path.join(rac, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': ty[path.extname(q.url.split('?')[0]) || '.html'] || 'text/plain' }); r.end(d); })); await new Promise((r) => s.listen(0, '127.0.0.1', r));
+const nav = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'] }), p = await nav.newPage({ viewport: { width: L, height: H }, deviceScaleFactor: 2 }), err = [];
+p.on('pageerror', (e) => err.push(e.message + (e.stack || '').slice(0, 300))); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/favicon|status of 404|GPU stall/i.test(m.text())) err.push(m.text().slice(0, 900)); });
+const photo = (n) => p.screenshot({ path: path.join(CAP, `ico${L}-${n}.png`) }), at = (ms) => p.waitForTimeout(ms);
+try {
+  await p.goto(`http://127.0.0.1:${s.address().port}/?muet=1`); await p.waitForFunction(() => window.__essai && !document.getElementById('jouer').disabled, null, { timeout: 25000 });
+  for (const m of ['prairie', 'ile', 'volcan']) { const r = await p.evaluate(async (m) => { const x = __essai; x.monde = m; x.lancer({ ou: m, prepare() { const { P, A } = x; for (const n of ['epee', 'bouclier', 'arc', 'trappe']) for (let i = 0; i < 6; i++) A.donner(n); P.temps = 440; P.intouchable = true; P.xpProchain = 1e9; P.changerMeteo('neige'); P.meteo.jusqua = 1e9; } });
+    const P = x.P; Object.assign(x.manche, { actif: true, tire: 40, angle: 0 }); const im = []; let a = 0, n = 0, max = 0; const t0 = performance.now(); await new Promise((ok) => { const f = (ms) => { if (a && ms - t0 > 3500) { im.push(ms - a); n += P.bestioles.length; max = Math.max(max, P.bestioles.length); } a = ms; x.manche.angle = ms / 900; while (P.bestioles.length < 55) { const q = P.naitre('escargot'); if (!q) break; } if (ms - t0 > 12500) { P.temps = P.duree; } if (ms - t0 > 17000) return ok(); requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    im.sort((a, b) => a - b); return { monde: m, ips: Math.round(1000 * im.length / im.reduce((a, b) => a + b)), lent5: Math.round(im[im.length * .95 | 0]) + ' ms', bestioles: Math.round(n / im.length), pieges: x.A.projectiles.filter((q) => q.forme === 'trappe').length, gardien: P.boss && P.boss.nom, finesse: x.finesse }; }, m); console.log(JSON.stringify(r)); if (r.ips < 45) err.push(m + ' trop lent'); await photo('lourd-' + m); }
+} catch (e) { err.push(String(e).slice(0, 500)); await photo('erreur').catch(() => {}); }
+console.log(err.length ? [...new Set(err)].slice(0, 6) : 'aucune erreur'); await nav.close(); s.close(); process.exit(err.length ? 1 : 0);

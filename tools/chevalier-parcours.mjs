@@ -45,7 +45,7 @@ const etat = () => p.evaluate(() => {
   };
 });
 
-await p.goto(site.jeu, { waitUntil: "networkidle" });
+await p.goto(site.classique, { waitUntil: "networkidle" });
 await p.waitForTimeout(300);
 const auDepart = await etat();
 await p.screenshot({ path: OUT + "chevalier-01-depart.png" });

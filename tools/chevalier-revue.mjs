@@ -22,7 +22,7 @@ const erreurs = [];
 p.on("console", (m) => { if (m.type() === "error") erreurs.push(m.text()); });
 p.on("pageerror", (e) => erreurs.push("pageerror: " + e.message));
 
-await p.goto(site.jeu, { waitUntil: "networkidle" });
+await p.goto(site.classique, { waitUntil: "networkidle" });
 await p.waitForTimeout(300);
 
 /* --------------------------------------------- 1. le cout du stockage */
@@ -150,7 +150,7 @@ await p.waitForTimeout(2500);
 ajouter(await mesurerVisibles());
 
 /* et l'ecran de depart, sur une page neuve */
-await p.goto(site.jeu, { waitUntil: "networkidle" });
+await p.goto(site.classique, { waitUntil: "networkidle" });
 await p.waitForTimeout(400);
 ajouter(await mesurerVisibles());
 

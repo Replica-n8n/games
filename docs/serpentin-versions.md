@@ -108,3 +108,4 @@ publiés. Correspondance, reconstruite d'après l'historique :
 | 1.38.3 | v82 | 2026-09-17 | Le Labo hors de portée d'un enfant, secousses réduites |
 | 1.38.4 | (aucun) | 2026-10-17 | Le numéro passe en trois chiffres |
 | 1.38.5 | (aucun) | 2026-11-13 | Règle de sécurité : la page ne charge que ses propres fichiers et ne contacte aucun autre serveur; le geste retour d'Android en pleine partie ouvre le menu au lieu de ramener à l'arcade (la partie était perdue), un second le referme |
+| 2.0.0 | (aucun) | 2026-12-29 | Le jeu passe en 3D : les trois mondes, toutes les bestioles, les deux héros, la météo et les icônes refaits en volume. Les règles, les armes et les sons ne changent pas. Le piège s'ouvre et se referme tout seul. L'ancien dessin reste dans `classique.html`, ouvert si l'appareil ne sait pas faire de 3D |
